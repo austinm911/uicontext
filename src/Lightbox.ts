@@ -6,7 +6,10 @@ import { Dialog } from "./Dialog.ts"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { lightboxLabels } from "./locale/en/lightbox.ts"
+
+const { t } = labels(lightboxLabels)
 
 // Lightbox: pictures as thumbnails that open full size, one at a time: a listing's photos, a design
 // review's screens, attachments in a thread, a product's gallery. Arrows, a swipe or the strip

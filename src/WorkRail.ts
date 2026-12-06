@@ -6,7 +6,10 @@ import { choice, color, corner, density, font, motion, space, stroke } from "./t
 import type { SiteTone } from "./Browser.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import type { ChecklistItem } from "./AgentPlan.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { workRailLabels } from "./locale/en/workRail.ts"
+
+const { t } = labels(workRailLabels)
 
 // Work Rail: the rail beside an agent's task, so its progress lives out of the conversation. Three
 // cards that fold:

@@ -5,7 +5,10 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { videoPlayerLabels } from "./locale/en/videoPlayer.ts"
+
+const { t } = labels(videoPlayerLabels)
 
 // VideoPlayer: a video with the page's own controls: a product tour, a lesson, a recorded demo, a
 // clip attached to a bug. Play, back and forward 10 seconds, a position bar that shows what's loaded,

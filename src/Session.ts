@@ -10,7 +10,10 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
 import { color, corner, font, space, density } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { sessionLabels } from "./locale/en/session.ts"
+
+const { t } = labels(sessionLabels)
 
 // The session: who is signed in (`Me`), signing in or making an account from the owner's claim link
 // or an invitation (`AuthScreen`), and signing out (`SignOut`). Apps use these as they are, with

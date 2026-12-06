@@ -6,7 +6,10 @@ import { Input } from "./FormControls.ts"
 import { orderTotals } from "./OrderSummary.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
+import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
+import { cartLabels } from "./locale/en/cart.ts"
+
+const { t } = labels(cartLabels)
 
 // Cart: what someone is about to buy, to change before paying: a shop's bag, a ticket basket, seats
 // and add-ons in a plan. Each line's quantity steps or takes a typed number, stops at what's in

@@ -6,7 +6,10 @@ import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, density } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { conversationViewportLabels } from "./locale/en/conversationViewport.ts"
+
+const { t } = labels(conversationViewportLabels)
 
 // A conversation's scrolling region, anchored to the bottom: it follows new messages until the reader
 // scrolls back, then offers "Jump to latest". Older messages loading above keep the reader's place

@@ -1,0 +1,15 @@
+export const voiceInputLabels = {
+	"voiceInput.cancelDictation": "Cancel dictation",
+	"voiceInput.cancelEsc": "Cancel (Esc)",
+	"voiceInput.close": "Close",
+	"voiceInput.dictate": "Dictate",
+	"voiceInput.dictateHoldToTalk": "Dictate. Hold to talk, let go to send.",
+	"voiceInput.dictation": "Dictation",
+	"voiceInput.finishing": "Finishing…",
+	"voiceInput.listening": "Listening…",
+	"voiceInput.noMicrophoneIsAvailable": "No microphone is available. Connect one, or type instead.",
+	"voiceInput.sendDictation": "Send dictation",
+	"voiceInput.sendEnter": "Send (Enter)",
+	"voiceInput.startingTheMicrophone": "Starting the microphone…",
+	"voiceInput.theMicrophoneIsBlocked": "The microphone is blocked. Allow it in your browser's site settings, then try again.",
+} as const

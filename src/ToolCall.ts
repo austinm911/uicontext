@@ -7,7 +7,10 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { Citation } from "./Cite.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { toolCallLabels } from "./locale/en/toolCall.ts"
+
+const { t } = labels(toolCallLabels)
 
 // Tool Call: what an assistant's tools did, as calm one-line rows in its answer. A finished call
 // reads in the past tense with what it found ("Searched the web · 8 sources"); a running one reads

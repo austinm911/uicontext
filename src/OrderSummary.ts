@@ -3,7 +3,10 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, currencyOf, localeOf, t } from "./Locale.ts"
+import { countLabel, currencyOf, labels, localeOf } from "./Locale.ts"
+import { orderSummaryLabels } from "./locale/en/orderSummary.ts"
+
+const { t } = labels(orderSummaryLabels)
 
 // OrderSummary: what an order or a cart comes to: its lines, then subtotal, discount, shipping, tax
 // and the total. Amounts are whole minor units (cents), so the sums never pick up a stray fraction of a

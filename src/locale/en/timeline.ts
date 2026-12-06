@@ -1,0 +1,14 @@
+export const timelineLabels = {
+	"timeline.bar": "bar",
+	"timeline.dismiss": "Dismiss",
+	"timeline.earlier": "Earlier",
+	"timeline.fmtToFmt": "{fmt} to {fmt2}",
+	"timeline.labelDates": "{label} dates",
+	"timeline.later": "Later",
+	"timeline.nameNoDates": "{name}: no dates",
+	"timeline.nameNoDatesPress": "{name}: no dates. Press an arrow key to schedule it",
+	"timeline.noDates": "No dates",
+	"timeline.scale": "Scale",
+	"timeline.schedule": "Schedule",
+	"timeline.today": "Today",
+} as const

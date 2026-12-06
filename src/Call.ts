@@ -7,7 +7,10 @@ import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { scheme } from "./themes.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeSource, t, withNotes } from "./Locale.ts"
+import { countLabel, labels, localeSource, withNotes } from "./Locale.ts"
+import { callLabels } from "./locale/en/call.ts"
+
+const { t } = labels(callLabels)
 
 // Call: a quick call in a channel or a DM. As a `bar` it docks under the sidebar while you work:
 // who's in it (a ring around whoever's speaking), how long it's run, and mute, video, share and leave.

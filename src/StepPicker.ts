@@ -8,7 +8,12 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, localeSource, t, type LabelKey } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { stepPickerLabels } from "./locale/en/stepPicker.ts"
+
+const english = stepPickerLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Step Picker: what a workflow step does, chosen from a catalog. Search apps and what they do
 // ("send email" finds every app that sends one), browse by category, or open an app and pick its

@@ -5,7 +5,10 @@ import { Button } from "../Button.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, space } from "../tokens.stylex.ts"
 import { touchArea } from "../touch.stylex.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { versionHistoryLabels } from "../locale/en/versionHistory.ts"
+
+const { t } = labels(versionHistoryLabels)
 
 // VersionHistory: a file's saved versions, newest first. Named versions ("Handoff — sprint 14")
 // stand out; autosaves between them fold into one line until opened. Each row shows who and when;

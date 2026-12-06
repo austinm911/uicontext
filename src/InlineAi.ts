@@ -13,7 +13,10 @@ import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { InlineDiff } from "./Diff.ts"
 import { Prose } from "./Prose.ts"
 import { Stream } from "./Stream.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { inlineAiLabels } from "./locale/en/inlineAi.ts"
+
+const { t } = labels(inlineAiLabels)
 
 // Inline AI: generate, rewrite or summarize in place, with keep, try again and discard. The run is
 // the app's: this component asks (`RequestedGenerate` with the prompt), shows what streams back, and

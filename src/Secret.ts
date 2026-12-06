@@ -11,7 +11,10 @@ import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { secretLabels } from "./locale/en/secret.ts"
+
+const { t } = labels(secretLabels)
 
 // Secrets: write-only entry for a credential. A saved value is never shown again: the field says
 // when it was saved and by whom, and offers Replace and Remove.

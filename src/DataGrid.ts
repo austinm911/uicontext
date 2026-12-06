@@ -77,7 +77,10 @@ import {
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { countLabel, localeOf, localeSource, t, withLocale } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale.ts"
+import { tableLabels } from "./locale/en/table.ts"
+
+const { t } = labels(tableLabels)
 
 // Data Grid, the Data Grid: records as rows and fields as typed columns. A real <table> in the
 // WAI-ARIA grid pattern: one Tab stop, arrows move between cells (the header row included), Enter

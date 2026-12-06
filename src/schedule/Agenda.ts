@@ -8,7 +8,10 @@ import { eventAnchor, millis, type Occurrence } from "./Events.ts"
 import { allDayRange, dayStart } from "./Layout.ts"
 import { eventTints } from "./TimeGrid.ts"
 import { anchorName } from "../Anchor.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "../Locale.ts"
+import { labels, localeOf, localeSource, timeZoneOf } from "../Locale.ts"
+import { agendaLabels } from "../locale/en/agenda.ts"
+
+const { t } = labels(agendaLabels)
 
 // Agenda: what's coming, as a list grouped by day. Each day says when it is ("Today", "Tomorrow",
 // then the date) and lists its events in order: all-day ones first, then each with its times, place

@@ -26,7 +26,10 @@ import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKey
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { EmptyState } from "./States.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
+import { labels, localeOf, localeSource, withLocale } from "./Locale.ts"
+import { calendarLabels } from "./locale/en/calendar.ts"
+
+const { t } = labels(calendarLabels)
 
 // Calendar: records on a month of days, by a date field (`view.start`, a database's calendar
 // view). The month is the app's (usually in the URL): Previous, Today and Next ask for another month

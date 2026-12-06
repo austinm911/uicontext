@@ -7,7 +7,10 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { UploadGlyph, RefusalList } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
-import { localeOf, localeSource, t, tParts } from "../Locale.ts"
+import { labels, localeOf, localeSource } from "../Locale.ts"
+import { dropzoneLabels } from "../locale/en/dropzone.ts"
+
+const { t, tParts } = labels(dropzoneLabels)
 
 // Dropzone: where files come in. Drop them on it, click it (or Tab to it and press Space or Enter)
 // to open the picker, or paste. With `page`, a drop or paste anywhere on the page counts too, and

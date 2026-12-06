@@ -10,7 +10,10 @@ import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { requestBuilderLabels } from "./locale/en/requestBuilder.ts"
+
+const { t } = labels(requestBuilderLabels)
 
 // RequestBuilder: an HTTP request to try out and its response: a webhook's test send, an API
 // console in a developer portal, an agent tool's request checked by hand. The method, the URL and

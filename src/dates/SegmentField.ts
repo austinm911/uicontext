@@ -37,7 +37,10 @@ import {
 	type,
 	valueOf,
 } from "./Segments.ts"
-import { localeSource, t, withLocale } from "../Locale.ts"
+import { labels, localeSource, withLocale } from "../Locale.ts"
+import { segmentFieldLabels } from "../locale/en/segmentField.ts"
+
+const { t } = labels(segmentFieldLabels)
 
 // A segmented date or time field: each part (month, day, year; hour, minute, AM/PM) is its own small
 // spin button, in the locale's order. Type digits and the field moves on by itself; the arrow keys

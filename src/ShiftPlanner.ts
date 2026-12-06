@@ -8,7 +8,10 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { shiftPlannerLabels } from "./locale/en/shiftPlanner.ts"
+
+const { t } = labels(shiftPlannerLabels)
 
 // ShiftPlanner: who works when, for a week: a café's rota, a support desk's cover, a clinic's
 // nurses. People down the side, days across; each shift is a block in its cell with its hours.

@@ -6,7 +6,10 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { textAnnotatorLabels } from "./locale/en/textAnnotator.ts"
+
+const { t } = labels(textAnnotatorLabels)
 
 // TextAnnotator: labels on stretches of text: names, companies and amounts in a support email for
 // training a model, clauses in a contract, symptoms in a clinical note. Select words with the

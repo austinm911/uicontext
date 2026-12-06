@@ -11,8 +11,12 @@ import { color, corner, density, elevation, font, space, stroke } from "./tokens
 import type { Tone } from "./variants.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge } from "./StatusBadge.ts"
-import { localeSource, t } from "./Locale.ts"
-import { en, type LabelKey } from "./locale/en.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { connectLabels } from "./locale/en/connect.ts"
+
+const english = connectLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Connections: an outside app, account or server an agent can use, and where it stands.
 //
@@ -167,7 +171,7 @@ const checkedValues = (props: ConnectorCardProps) =>
 
 /** The status in words, as a person and an agent read it. */
 export const connectorStatusText = (props: Pick<ConnectorCardProps, "status" | "statusLabel">) =>
-	props.statusLabel ?? (statusWords[props.status] === null ? undefined : en[statusWords[props.status]!.label]) ?? "Not connected"
+	props.statusLabel ?? (statusWords[props.status] === null ? undefined : english[statusWords[props.status]!.label]) ?? "Not connected"
 
 const agentIdOf = (props: ConnectorCardProps) => props.agentId ?? `connector:${props.id}`
 

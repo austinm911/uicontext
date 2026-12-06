@@ -8,7 +8,10 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { chart, series } from "./chart.stylex.ts"
 import { quietTheme, slotThemes } from "./slots.ts"
 import type { ChartColor, ChartStatus } from "./Data.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { frameLabels } from "../locale/en/frame.ts"
+
+const { t } = labels(frameLabels)
 
 // What every chart shares: measuring its box and following the pointer, the legend, the tooltip,
 // the table twin, the loading, empty and failed states, keyboard steps and the entry motion.

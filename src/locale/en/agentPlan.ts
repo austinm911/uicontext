@@ -1,0 +1,17 @@
+export const agentPlanLabels = {
+	"agentPlan.copy": "Copy",
+	"agentPlan.done": "Done",
+	"agentPlan.failed": "Failed",
+	"agentPlan.inProgress": "In progress",
+	"agentPlan.notStarted": "Not started",
+	"agentPlan.now": "Now",
+	"agentPlan.plan": "Plan",
+	"agentPlan.queued": "Queued",
+	"agentPlan.refused": "Refused",
+	"agentPlan.retry": "Retry",
+	"agentPlan.running": "Running",
+	"agentPlan.skipped": "Skipped",
+	"agentPlan.steps": "Steps",
+	"agentPlan.stopped": "Stopped",
+	"agentPlan.waitingOnAPerson": "Waiting on a person",
+} as const

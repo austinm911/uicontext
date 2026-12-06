@@ -22,7 +22,10 @@ import { ToolCall, ToolCalls } from "./ToolCall.ts"
 import { Reasoning, replyViews, settleStreaming, Thinking } from "./Stream.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { conversationLabels } from "./locale/en/conversation.ts"
+
+const { t } = labels(conversationLabels)
 
 // Conversation: messages from people and agents, in order, with who wrote each, edits, and attribution
 // ("on behalf of Ada"). Messages are the domain's Message: an `actor`, a Markdown `body` and an ISO

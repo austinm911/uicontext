@@ -31,7 +31,10 @@ import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
+import { labels, localeOf, localeSource, withLocale } from "./Locale.ts"
+import { timelineLabels } from "./locale/en/timeline.ts"
+
+const { t } = labels(timelineLabels)
 
 // Timeline: bars over time, one row per record, between two date fields (`view.start` and
 // `view.end`: a project's start and target, a cycle's dates). `view.filter` and `view.sort` choose

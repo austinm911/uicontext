@@ -11,7 +11,10 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
 import { Spoken } from "./Spoken.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { channelHeaderLabels } from "./locale/en/channelHeader.ts"
+
+const { t } = labels(channelHeaderLabels)
 
 // Channel Header: the top of a conversation: its name and topic, who's in it (a few faces and the
 // count), a button to start or join a call, and a menu with the reader's notification level (every

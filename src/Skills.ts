@@ -15,7 +15,10 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { skillsLabels } from "./locale/en/skills.ts"
+
+const { t } = labels(skillsLabels)
 
 // Skills: a library of reusable skills (playbooks, plugins): list them by scope, read and edit one,
 // publish it to others and sync later edits, turn it on per agent, make it a default, accept a draft

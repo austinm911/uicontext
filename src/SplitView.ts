@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { iconStroke } from "./IconStroke.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { splitViewLabels } from "./locale/en/splitView.ts"
+
+const { t } = labels(splitViewLabels)
 
 // SplitView: a list beside the detail of the row that's open: mail and its message, tickets and the
 // ticket, runs and the run. Each side scrolls on its own. Below 640px of its own width, it shows one

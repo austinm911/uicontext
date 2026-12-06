@@ -17,7 +17,10 @@ import { Prose } from "./Prose.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn } from "./Mention.ts"
 import { Reaction, Reactions } from "./Reactions.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
-import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { commentsLabels } from "./locale/en/comments.ts"
+
+const { t } = labels(commentsLabels)
 
 // Comments: threaded comments on an object. Each thread is a discussion (a page's inline
 // discussion has the text it's about); replies follow. Bodies are Markdown through Prose, and

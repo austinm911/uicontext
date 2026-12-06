@@ -8,7 +8,10 @@ import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { type CheckRun, ChecksBadge } from "./Checks.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { branchStripLabels } from "./locale/en/branchStrip.ts"
+
+const { t } = labels(branchStripLabels)
 
 // Branch Strip: the line that anchors shipping, above an agent's composer. Where the work goes and
 // how big it is ("main ← agent/dark-mode +85 −12"), how it stands against the base (behind, or in

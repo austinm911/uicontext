@@ -1,0 +1,17 @@
+export const shiftPlannerLabels = {
+	"shiftPlanner.arrowsMoveBetweenCells": "Arrows move between cells. Enter adds or opens a shift, Delete removes it, Alt and an arrow moves it.",
+	"shiftPlanner.done": "Done",
+	"shiftPlanner.ends": "Ends",
+	"shiftPlanner.formatnumberOfFormatnumberValue": "{formatNumber} of {formatNumber2}{value}",
+	"shiftPlanner.formatnumberOn": "{formatNumber} on",
+	"shiftPlanner.labelShiftsByPerson": "{label}: shifts by person and day",
+	"shiftPlanner.nameLongNoShift": "{name}, {long}, no shift. Enter to add one",
+	"shiftPlanner.overFormatnumber": ", over {formatNumber}",
+	"shiftPlanner.overlaps": "Overlaps",
+	"shiftPlanner.overlapsAnotherShift": ", overlaps another shift",
+	"shiftPlanner.person": "Person",
+	"shiftPlanner.removeShift": "Remove shift",
+	"shiftPlanner.short": ", short",
+	"shiftPlanner.spokenhoursThisWeek": "{spokenHours} this week",
+	"shiftPlanner.starts": "Starts",
+} as const

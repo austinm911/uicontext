@@ -11,7 +11,10 @@ import { color, corner, density, font, motion, space, stroke } from "../tokens.s
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { countLabel, localeOf, localeSource, t } from "../Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "../Locale.ts"
+import { fileFieldLabels } from "../locale/en/fileField.ts"
+
+const { t } = labels(fileFieldLabels)
 
 // File Field: a file input that sits with a form's other fields, the same height and edge. With one
 // file it holds the file itself (its name, size and a remove button); with several it lists them

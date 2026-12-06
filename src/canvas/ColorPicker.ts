@@ -7,7 +7,12 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { hslToRgb, hsvToRgb, parseHex, rgbToHsl, rgbToHsv, toHex, toHex6 } from "./Color.ts"
 import { dragMount, type DragPoint } from "./Drag.ts"
-import { type LabelKey, localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { colorPickerLabels } from "../locale/en/colorPicker.ts"
+
+const english = colorPickerLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // ColorPicker: a saturation and brightness square, hue and alpha sliders, the value as hex, RGB or
 // HSL, the screen eyedropper where the browser has one, and swatches: the document's colors and

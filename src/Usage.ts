@@ -10,7 +10,10 @@ import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { usageLabels } from "./locale/en/usage.ts"
+
+const { t } = labels(usageLabels)
 
 // Usage: spend, credits or tasks against a limit, per scope, and what happens at the limit.
 //

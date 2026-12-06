@@ -9,7 +9,10 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { changeSummaryLabels } from "./locale/en/changeSummary.ts"
+
+const { t } = labels(changeSummaryLabels)
 
 // Changed Files Summary: what an agent's turn changed, as one card at the end of it. "Edited 16 files
 // +824 −317" with Review, then the files with the most change first, each with its own stat, and

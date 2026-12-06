@@ -11,7 +11,10 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Persona, PersonaAvatar, type PersonaColor, personaColors, type PersonaShape, personaShapes, personaWords } from "./Persona.ts"
 import { personaColor } from "./persona.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { agentCreateLabels } from "./locale/en/agentCreate.ts"
+
+const { t } = labels(agentCreateLabels)
 
 // New Agent: make a new agent the way you'd add a contact. Its face first, big, changing as you
 // pick a color and a shape; then a name, and Get started. Below, suggestions for common jobs: one

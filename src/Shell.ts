@@ -13,7 +13,10 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { shellLabels } from "./locale/en/shell.ts"
+
+const { t } = labels(shellLabels)
 
 // Shell Pane: a session's workspace as panes: the shell's output (`Terminal`), the files
 // (`FileTree`), one file (`FileEditor`), and a switcher between panes (`PaneSwitcher`).

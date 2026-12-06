@@ -7,7 +7,10 @@ import { Button } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { dialogLabels } from "./locale/en/dialog.ts"
+
+const { t } = labels(dialogLabels)
 
 // Dialog: a modal window over the page, in the top layer. Focus moves in, stays inside and goes back
 // to where it was; the page behind is dimmed, takes no presses and is hidden from screen readers; and

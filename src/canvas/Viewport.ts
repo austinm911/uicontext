@@ -24,7 +24,10 @@ import {
 } from "./Scene.ts"
 import { headPath, inkOutline, routePath, shapePaths, sketchRoute } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween, snapEdges, snapMove } from "./Snap.ts"
-import { countLabel, localeSource, t, withNotes } from "../Locale.ts"
+import { countLabel, labels, localeSource, withNotes } from "../Locale.ts"
+import { viewportLabels } from "../locale/en/viewport.ts"
+
+const { t } = labels(viewportLabels)
 
 // CanvasViewport: the infinite canvas every canvas product starts from. It draws a scene of shapes
 // (frames, shapes, text, sticky notes, ink, connectors, images, components) on a dotted plane, and

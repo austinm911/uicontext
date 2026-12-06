@@ -1,0 +1,18 @@
+export const checksLabels = {
+	"checks.aFailedCheckGoes": "A failed check goes back to the agent to fix.",
+	"checks.allPassed": "All {n} passed",
+	"checks.autoFix": "Auto-fix",
+	"checks.autoMerge": "Auto-merge",
+	"checks.checks": "Checks",
+	"checks.ciChecks": "CI checks",
+	"checks.mergesOnceEveryRequired": "Merges once every required check passes.",
+	"checks.nFailed": "{n} failed",
+	"checks.nRunning": "{n} running",
+	"checks.noChecks": "No checks",
+	"checks.passed": "Passed",
+	"checks.reRun": "Re-run",
+	"checks.reRunName": "Re-run {name}",
+	"checks.required": "Required",
+	"checks.starting": "Starting…",
+	"checks.waitsOnFormatcount": "Waits on {formatCount}.",
+} as const

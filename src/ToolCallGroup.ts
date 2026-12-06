@@ -9,7 +9,10 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, given, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, given, labels, localeOf, localeSource } from "./Locale.ts"
+import { toolCallGroupLabels } from "./locale/en/toolCallGroup.ts"
+
+const { t } = labels(toolCallGroupLabels)
 
 // Tool Call Group: a run of an agent's tool calls, folded into one receipt. Folded, it reads like a
 // sentence: "Read 4 files, edited 2 files, ran 3 commands". Open, each call is a row in the past

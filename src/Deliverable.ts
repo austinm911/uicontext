@@ -10,7 +10,10 @@ import { type Style, sx, liveRegion } from "./Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { deliverableLabels } from "./locale/en/deliverable.ts"
+
+const { t } = labels(deliverableLabels)
 
 // Deliverable Viewer: the finished file an agent hands back, and a viewer to read it before you take it.
 //

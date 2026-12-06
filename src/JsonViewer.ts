@@ -6,7 +6,10 @@ import { iconStroke } from "./IconStroke.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { type TreeNode, treeKey, visibleRows } from "./TreeView.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { jsonViewerLabels } from "./locale/en/jsonViewer.ts"
+
+const { t } = labels(jsonViewerLabels)
 
 // JsonViewer: a JSON value as a tree you open and close: a tool call's input and result, an API
 // response, a webhook's payload, a record's raw fields. Each row is a key and its value, colored by

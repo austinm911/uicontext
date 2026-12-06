@@ -11,7 +11,10 @@ import { touchArea } from "./touch.stylex.ts"
 import { Actor } from "./domain/Actor.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { mirrorInRtl } from "./Direction.ts"
-import { countLabel, localeOf, localeSource, t, timeZoneOf, tParts } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { activityLabels } from "./locale/en/activity.ts"
+
+const { t, tParts } = labels(activityLabels)
 
 // The timeline shows an object's history oldest first by default, under a heading per day, and
 // groups nearby entries by actor; a long run of one actor's changes folds after three. A long

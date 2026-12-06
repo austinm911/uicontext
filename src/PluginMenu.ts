@@ -5,7 +5,10 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { pluginMenuLabels } from "./locale/en/pluginMenu.ts"
+
+const { t } = labels(pluginMenuLabels)
 
 // Plugin Menu: what a task can draw on, from the composer's + button, and the commands to start
 // one with.

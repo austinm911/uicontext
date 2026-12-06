@@ -19,8 +19,12 @@ import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { anchorName } from "./Anchor.ts"
-import { localeSource, t } from "./Locale.ts"
-import type { LabelKey } from "./locale/en.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { stepPanelLabels } from "./locale/en/stepPanel.ts"
+
+const english = stepPanelLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Step Panel: one step's setup in three stages, Setup › Configure › Test, each marked done, needing
 // attention or not started, with Continue at the foot. Setup chooses what the step does (from a

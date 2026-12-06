@@ -8,7 +8,10 @@ import { type Style, sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { ProductVariant, VariantSet } from "./VariantEditor.ts"
-import { currencyOf, localeOf, t } from "./Locale.ts"
+import { currencyOf, labels, localeOf } from "./Locale.ts"
+import { variantPickerLabels } from "./locale/en/variantPicker.ts"
+
+const { t } = labels(variantPickerLabels)
 
 // VariantPicker: the shopper's side of a VariantEditor's options. One radio group per option, so
 // Tab reaches each once and the arrow keys choose, in either reading direction. An option whose

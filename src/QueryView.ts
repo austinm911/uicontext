@@ -8,7 +8,10 @@ import { SkeletonList } from "./Skeleton.ts"
 import { EmptyState, type RejectionCopy, sentenceOf } from "./States.ts"
 import { sx } from "./Sx.ts"
 import { space } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { queryViewLabels } from "./locale/en/queryView.ts"
+
+const { t } = labels(queryViewLabels)
 
 // A query's four states, each drawn from the kit's own pieces: a skeleton while it loads, the failure
 // in words with a way to try again, an empty state when it came back with nothing, and the content.

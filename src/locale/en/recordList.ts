@@ -1,0 +1,15 @@
+export const recordListLabels = {
+	"recordList.clear": "Clear",
+	"recordList.createInLabel": "{create} in {label}",
+	"recordList.dismiss": "Dismiss",
+	"recordList.filter": "Filter",
+	"recordList.filterLabel": "Filter {label}",
+	"recordList.labelForFormatcount": "{label} for {formatCount}…",
+	"recordList.labelSelectedRows": "{label}: selected rows",
+	"recordList.noLabel": "No {label}",
+	"recordList.noMatches": "No matches",
+	"recordList.peekAtName": "Peek at {name}",
+	"recordList.peekSpace": "Peek (Space)",
+	"recordList.selectTitle": "Select {title}",
+	"recordList.sizeSelected": "{size} selected",
+} as const

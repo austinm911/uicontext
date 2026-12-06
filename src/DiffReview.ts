@@ -9,7 +9,10 @@ import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import { ChangedFiles, type DiffComment, DiffSide, FileLineRef } from "./Diff.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { diffReviewLabels } from "./locale/en/diffReview.ts"
+
+const { t } = labels(diffReviewLabels)
 
 // Code Review: review an agent's change and send it back with notes on its lines. Every changed
 // file as a diff; hover a line (or Tab to it and use the arrows) and press + to write a comment

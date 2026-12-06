@@ -3,7 +3,10 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { Spoken } from "./Spoken.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { runSummaryLabels } from "./locale/en/runSummary.ts"
+
+const { t } = labels(runSummaryLabels)
 
 // Run Summary: an agent's run folded into one line. While it works the line reads "Working · 42s"
 // with what it's on ("Using the browser…") and its receipts show; once it's done it folds to

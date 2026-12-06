@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { agentListLabels } from "./locale/en/agentList.ts"
+
+const { t } = labels(agentListLabels)
 
 // Agent List: agents as a list of conversations. Each row is one agent: its face, its name, when it
 // last spoke, and its latest status in two lines, written as a result and what's next ("Inbox at 3.

@@ -6,7 +6,10 @@ import { Button } from "../Button.ts"
 import { type Step, Stepper } from "../Stepper.ts"
 import { type Style, sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { wizardLabels } from "../locale/en/wizard.ts"
+
+const { t } = labels(wizardLabels)
 
 // FormWizard: a long form split into steps, such as onboarding or an import. The Stepper shows where
 // someone is; each step validates only its own fields before Next; an optional step can be skipped;

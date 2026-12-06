@@ -1,7 +1,10 @@
 import type { Html } from "effect/ui/html"
 import { Menu } from "./Menu.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { modePickerLabels } from "./locale/en/modePicker.ts"
+
+const { t } = labels(modePickerLabels)
 
 // Mode Picker: how the agent takes what you write. Each mode has a name and a line on what it's
 // for ("Work: does the task in your apps", "Ask: answers, changes nothing"); the button shows the

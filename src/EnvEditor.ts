@@ -6,7 +6,10 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { countLabel, localeOf, localeSource, t, tParts } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { envEditorLabels } from "./locale/en/envEditor.ts"
+
+const { t, tParts } = labels(envEditorLabels)
 
 // EnvEditor: the names and values an app, a deploy or an agent's tools run with: API keys, a
 // database's address, feature switches. One row each, a name and a value; a secret's value is

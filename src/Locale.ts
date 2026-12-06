@@ -3,7 +3,8 @@ import { DirectionProvider } from "effect/ui/kit"
 import type { View } from "effect/ui"
 import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
-import { type CountNoun, en, type LabelKey } from "./locale/en.ts"
+import { countLabels } from "./locale/en/count.ts"
+import { localeLabels } from "./locale/en/locale.ts"
 import { LocaleKey, localeSource, LocaleValue } from "./locale/key.ts"
 
 // One locale for the app: its language and formats, its reading direction, and the words pieces say
@@ -13,7 +14,6 @@ import { LocaleKey, localeSource, LocaleValue } from "./locale/key.ts"
 //   LocaleProvider(h, { props: { locale: "de-DE", labels: de }, view: (l) => h.main.attrs({ lang: l.locale, dir: l.direction }).children(...) })
 
 export { LocaleKey, localeSource, LocaleValue }
-export type { LabelKey }
 
 
 const rtlLanguages = new Set(["ar", "dv", "fa", "he", "ku", "ps", "sd", "ug", "ur", "yi"])
@@ -75,9 +75,10 @@ export const LocaleProvider = <M, R = never>(h: Html.H<M>, options: {
 type Vars<S extends string> = S extends `${string}{${infer V}}${infer Rest}` ? (V extends "" ? never : V) | Vars<Rest> : never
 type IsUnion<T, U = T> = T extends unknown ? ([U] extends [T] ? false : true) : never
 type Value = string | number | null | undefined
+type English = Readonly<Record<string, string>>
 // a literal key names its placeholders; a key picked from a table (a union) can't, so its vars are optional
-type VarsArg<K extends LabelKey> = true extends IsUnion<K> ? [vars?: Readonly<Record<string, Value>>]
-	: [Vars<(typeof en)[K]>] extends [never] ? [] : [vars: { readonly [V in Vars<(typeof en)[K]>]: Value }]
+type VarsArg<D extends English, K extends keyof D> = true extends IsUnion<K> ? [vars?: Readonly<Record<string, Value>>]
+	: [Vars<D[K] & string>] extends [never] ? [] : [vars: { readonly [V in Vars<D[K] & string>]: Value }]
 
 /** The locale a piece's `h` or `$` reads, if its component lists `localeSource` in `reads`. */
 export const localeRead = (from: object): LocaleValue | undefined => {
@@ -86,33 +87,43 @@ export const localeRead = (from: object): LocaleValue | undefined => {
 }
 
 /**
- * A label in the reader's language: `t(h, "table.selectRow", { title })`. `h` (or `$`) is the
- * component's; its `reads` must list `locale: localeSource`, or the label stays English.
+ * A piece's labels, from its own English table so it ships no other piece's words:
+ * `const { t, tParts } = labels(tableLabels)`, from `locale/en/table.ts`. Combine tables with a spread.
  */
-export const t = <K extends LabelKey>(from: object, key: K, ...vars: VarsArg<K>): string => {
-	const text: string = localeRead(from)?.labels[key] ?? en[key]
-	const values = vars[0] as Readonly<Record<string, string | number | null | undefined>> | undefined
-	return values === undefined ? text : text.replaceAll(/\{(\w+)\}/gu, (whole, name: string) => (name in values ? String(values[name]) : whole))
-}
+export const labels = <D extends English>(english: D) => ({
+	/**
+	 * A label in the reader's language: `t(h, "table.selectRow", { title })`. `h` (or `$`) is the
+	 * component's; its `reads` must list `locale: localeSource`, or the label stays English.
+	 */
+	t: <K extends keyof D & string>(from: object, key: K, ...vars: VarsArg<D, K>): string => {
+		const text = localeRead(from)?.labels[key] ?? english[key] ?? key
+		const values = vars[0] as Readonly<Record<string, Value>> | undefined
+		return values === undefined ? text : text.replaceAll(/\{(\w+)\}/gu, (whole, name: string) => (name in values ? String(values[name]) : whole))
+	},
+	/**
+	 * A sentence with elements in it, in the translation's order: `tParts(h, "agentEditor.typeToConfirm",
+	 * { name: h.strong.children(name) })` gives `["Type ", <strong>, " to confirm"]`. Pass the pieces to
+	 * `children`, so a language can put the element where its grammar wants it.
+	 */
+	tParts: <V>(from: object, key: keyof D & string, parts: Readonly<Record<string, V | string | number>>): ReadonlyArray<V | string> => {
+		const text = localeRead(from)?.labels[key] ?? english[key] ?? key
+		const out: Array<V | string> = []
+		let last = 0
+		for (const match of text.matchAll(/\{(\w+)\}/gu)) {
+			if (match.index > last) out.push(text.slice(last, match.index))
+			const part = parts[match[1]!]
+			out.push(part === undefined ? match[0] : typeof part === "number" ? String(part) : part)
+			last = match.index + match[0].length
+		}
+		if (last < text.length) out.push(text.slice(last))
+		return out
+	},
+})
 
-/**
- * A sentence with elements in it, in the translation's order: `tParts(h, "agentEditor.typeToConfirm",
- * { name: h.strong.children(name) })` gives `["Type ", <strong>, " to confirm"]`. Pass the pieces to
- * `children`, so a language can put the element where its grammar wants it.
- */
-export const tParts = <V>(from: object, key: LabelKey, parts: Readonly<Record<string, V | string | number>>): ReadonlyArray<V | string> => {
-	const text: string = localeRead(from)?.labels[key] ?? en[key]
-	const out: Array<V | string> = []
-	let last = 0
-	for (const match of text.matchAll(/\{(\w+)\}/gu)) {
-		if (match.index > last) out.push(text.slice(last, match.index))
-		const part = parts[match[1]!]
-		out.push(part === undefined ? match[0] : typeof part === "number" ? String(part) : part)
-		last = match.index + match[0].length
-	}
-	if (last < text.length) out.push(text.slice(last))
-	return out
-}
+const { t } = labels(localeLabels)
+
+/** The nouns `countLabel(h, n, noun)` knows: each has `count.<noun>.one` and `count.<noun>.other`. */
+export type CountNoun = keyof typeof countLabels extends infer K ? K extends `count.${infer N}.other` ? N : never : never
 
 /**
  * A name with the notes that apply to it, for an accessible label: `withNotes(h, "Ada", [muted && t(h,
@@ -147,7 +158,7 @@ export const countLabel = (from: object, n: number, noun: CountNoun, own?: strin
 	const locale = own ?? shared?.locale
 	const labels = shared?.labels ?? {}
 	const text = labels[`count.${noun}.${pluralOf(locale, n)}`] ?? labels[`count.${noun}.other`]
-		?? en[`count.${noun}.${n === 1 ? "one" : "other"}` as LabelKey]
+		?? countLabels[`count.${noun}.${n === 1 ? "one" : "other"}` as keyof typeof countLabels]
 	return text.replaceAll("{n}", formatNumber(n, locale))
 }
 

@@ -35,7 +35,10 @@ import {
 	startOfMonth,
 	UnavailableDates,
 } from "./dates/DateMath.ts"
-import { localeSource, t, withLocale } from "./Locale.ts"
+import { labels, localeSource, withLocale } from "./Locale.ts"
+import { datePickerLabels } from "./locale/en/datePicker.ts"
+
+const { t } = labels(datePickerLabels)
 
 // DatePicker: a DateField with a calendar beside it. The calendar opens from its button or with
 // Alt+ArrowDown: the arrow keys move by day and week, PageUp and PageDown by month (with Shift, by

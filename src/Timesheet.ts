@@ -7,7 +7,10 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { timesheetLabels } from "./locale/en/timesheet.ts"
+
+const { t } = labels(timesheetLabels)
 
 // Timesheet: a week of hours by project, the way people fill them in on a Friday. A row per project
 // with a field per day; type "1.5", "1:30", "90m" or "1h 30m" and it reads them all. Totals run

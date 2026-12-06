@@ -6,7 +6,10 @@ import { sx } from "./Sx.ts"
 import { Prose } from "./Prose.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { citeHost, citeTouch } from "./cite.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { citeLabels } from "./locale/en/cite.ts"
+
+const { t } = labels(citeLabels)
 
 // Citations: links a claim or a number to where it came from: a page, a message, a file, a row, a web
 // page. A chip is a real link when the source has a URL, a button when the app opens it itself

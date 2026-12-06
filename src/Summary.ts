@@ -11,7 +11,10 @@ import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
-import { countLabel, localeSource, t, withLocale } from "./Locale.ts"
+import { countLabel, labels, localeSource, withLocale } from "./Locale.ts"
+import { summaryLabels } from "./locale/en/summary.ts"
+
+const { t } = labels(summaryLabels)
 
 // AI Summary: a summary a model wrote, with the sources it used, a regenerate control, and a stale
 // mark once its inputs changed. Text streams in as it's written (through Stream, with Stop), and

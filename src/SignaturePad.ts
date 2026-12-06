@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { signaturePadLabels } from "./locale/en/signaturePad.ts"
+
+const { t } = labels(signaturePadLabels)
 
 // SignaturePad: sign with a finger, a pen or the mouse, as a contract, a delivery or a consent form
 // asks. Or type your name instead, drawn in a hand: the keyboard and a screen reader have a way to

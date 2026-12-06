@@ -12,7 +12,10 @@ import { pageRow } from "./pageTree.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { pageTreeLabels } from "./locale/en/pageTree.ts"
+
+const { t } = labels(pageTreeLabels)
 
 // PageTree: the pages of a workspace as a tree in the sidebar, in sections: Favorites (pages the
 // person starred, with their subpages), Workspace (pages everyone shares) and Private (the person's

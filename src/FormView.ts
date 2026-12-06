@@ -26,7 +26,10 @@ import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeOf, localeSource, t, tParts } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { formViewLabels } from "./locale/en/formView.ts"
+
+const { t, tParts } = labels(formViewLabels)
 
 // Form View: a public form over a collection. Each response asks to create one record. It's the
 // `form` layout of a View: `view.form` (a FormConfig) says which fields it asks, in what order, with

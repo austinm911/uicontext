@@ -1,0 +1,17 @@
+export const envEditorLabels = {
+	"envEditor.addVariable": "Add variable",
+	"envEditor.env": ".env",
+	"envEditor.hideValue": "Hide value",
+	"envEditor.markAsSecret": "Mark as secret",
+	"envEditor.name": "NAME",
+	"envEditor.nameName": "Name, {name}",
+	"envEditor.pasteFile": "Paste a {file} file into a name to add every line.",
+	"envEditor.remove": "Remove",
+	"envEditor.removeName": "Remove {name}",
+	"envEditor.secretHiddenAfterSaving": "Secret: hidden after saving",
+	"envEditor.secretName": "Secret, {name}",
+	"envEditor.showName": "Show {name}",
+	"envEditor.showValue": "Show value",
+	"envEditor.value": "value",
+	"envEditor.valueName": "Value, {name}",
+} as const

@@ -5,7 +5,10 @@ import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { bannerLabels } from "./locale/en/banner.ts"
+
+const { t } = labels(bannerLabels)
 
 // Banner: one line across the top of an app or a page about the whole product: scheduled
 // maintenance, a trial that ends Friday, a payment that failed, read-only mode during an incident.

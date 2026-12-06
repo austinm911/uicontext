@@ -5,7 +5,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { proseLabels } from "./locale/en/prose.ts"
+
+const { t } = labels(proseLabels)
 
 // Prose: Markdown from people and agents, rendered as elements (never as HTML). Text the parser
 // doesn't accept (raw HTML, unknown syntax) shows as plain text, so nothing an agent writes can

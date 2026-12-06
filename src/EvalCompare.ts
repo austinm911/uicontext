@@ -5,7 +5,10 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { evalCompareLabels } from "./locale/en/evalCompare.ts"
+
+const { t } = labels(evalCompareLabels)
 
 // EvalCompare: two or three versions of a prompt, a model or an agent run on the same test cases,
 // side by side: what each answered, whether its checks passed, its score, how long it took. The

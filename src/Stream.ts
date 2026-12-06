@@ -9,7 +9,10 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { streamLabels } from "./locale/en/stream.ts"
+
+const { t } = labels(streamLabels)
 
 // Streaming Text: a message an agent is still writing. Before the first word it shows a quiet shimmering
 // "Thinking…", never an empty row. Then the text as it arrives, a Stop button while it runs, and a

@@ -21,7 +21,10 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { flowDiagramLabels } from "./locale/en/flowDiagram.ts"
+
+const { t } = labels(flowDiagramLabels)
 
 // Flow Diagram: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS

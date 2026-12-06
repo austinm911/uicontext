@@ -10,7 +10,10 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t, tParts } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { tagInputLabels } from "./locale/en/tagInput.ts"
+
+const { t, tParts } = labels(tagInputLabels)
 
 // TagInput: a field that turns what you type into tags: labels on an issue, people to invite by
 // email, keywords. Type and press Enter or a comma to add; Backspace in the empty field removes the

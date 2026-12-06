@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { calloutLabels } from "./locale/en/callout.ts"
+
+const { t } = labels(calloutLabels)
 
 // Callout: a short message beside the content it's about: why a setting is read-only, that a run
 // was refused, what an import skipped. The tone shows in a small dot; a danger callout is an alert,

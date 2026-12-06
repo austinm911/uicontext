@@ -1,0 +1,18 @@
+export const pageTreeLabels = {
+	"pageTree.actionsForLabel": "Actions for {label}",
+	"pageTree.addAPageInside": "Add a page inside {label}",
+	"pageTree.addAPageInside2": "Add a page inside",
+	"pageTree.copyLink": "Copy link",
+	"pageTree.duplicate": "Duplicate",
+	"pageTree.insideAPage": "Inside a page",
+	"pageTree.loading": "Loading…",
+	"pageTree.moveTo": "Move to",
+	"pageTree.moveToTrash": "Move to trash",
+	"pageTree.newPage": "New page",
+	"pageTree.newPageInSectiontitle": "New page in {sectionTitle}",
+	"pageTree.noPagesInside": "No pages inside",
+	"pageTree.noPagesYet": "No pages yet",
+	"pageTree.pageTitle": "Page title",
+	"pageTree.pagesOnlyYouCan": "Pages only you can see",
+	"pageTree.rename": "Rename",
+} as const

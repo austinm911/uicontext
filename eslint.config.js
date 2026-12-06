@@ -467,7 +467,7 @@ const liveMounted = {
 
 /**
  * Pieces speak the reader's language: English in an aria-label, title, placeholder or alt, or in an
- * element's text, comes from the locale (`t(h, "piece.key")`, with the text in src/locale/en.ts).
+ * element's text, comes from the locale (`t(h, "piece.key")`, with the text in src/locale/en/<piece>.ts).
  */
 const noLiteralLabel = {
 	meta: { type: "problem", schema: [] },
@@ -480,7 +480,7 @@ const noLiteralLabel = {
 			: node?.type === "ConditionalExpression" ? literal(node.consequent) || literal(node.alternate)
 			: node?.type === "LogicalExpression" ? literal(node.left) || literal(node.right)
 			: false
-		const report = (node, name) => context.report({ node, message: `Take the ${name} from the locale: t(h, "piece.key"), with its English in src/locale/en.ts.` })
+		const report = (node, name) => context.report({ node, message: `Take the ${name} from the locale: t(h, "piece.key"), with its English in src/locale/en/<piece>.ts.` })
 		return {
 			Property(node) {
 				const name = node.key.type === "Literal" ? node.key.value : node.key.type === "Identifier" ? node.key.name : null

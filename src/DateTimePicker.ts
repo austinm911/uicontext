@@ -24,7 +24,10 @@ import {
 	zonedInstant,
 	zoneCity,
 } from "./dates/DateMath.ts"
-import { localeSource, t, withLocale } from "./Locale.ts"
+import { labels, localeSource, withLocale } from "./Locale.ts"
+import { dateTimePickerLabels } from "./locale/en/dateTimePicker.ts"
+
+const { t } = labels(dateTimePickerLabels)
 
 // DateTimePicker: a day, a time and, when it matters, a time zone: a meeting, a booking, a release.
 // The value is the wall-clock time in `timeZone` ("2026-12-04T09:30"), and every pick also reports

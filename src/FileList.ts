@@ -3,7 +3,10 @@ import * as stylex from "@stylexjs/stylex"
 import { formatBytes } from "./domain/Upload.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { fileListLabels } from "./locale/en/fileList.ts"
+
+const { t } = labels(fileListLabels)
 
 // Files: what an agent made or fetched, as files. `FileCard` is one file in a conversation: its
 // kind, its name, "12 pages · 1.2 MB", and a download. `FileList` is a task's files panel: every

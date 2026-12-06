@@ -6,7 +6,10 @@ import { direction, inlineKey } from "./Direction.ts"
 import { formatCount, formatNumber, formatPercent } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { cohortTableLabels } from "./locale/en/cohortTable.ts"
+
+const { t } = labels(cohortTableLabels)
 
 // CohortTable: how many of each group came back: customers by the month they signed up, still
 // paying a month, two, three on; users still active each week; revenue kept. A row per cohort, a

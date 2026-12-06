@@ -6,7 +6,10 @@ import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, font, space, stroke, corner } from "./tokens.stylex.ts"
-import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
+import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
+import { pivotTableLabels } from "./locale/en/pivotTable.ts"
+
+const { t } = labels(pivotTableLabels)
 
 // PivotTable: records summed up two ways at once: revenue by region and quarter, tickets by team
 // and priority, hours by person and project. Pick what goes down the side, what goes across, and

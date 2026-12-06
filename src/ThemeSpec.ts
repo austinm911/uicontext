@@ -7,7 +7,10 @@ import { scheme } from "./themes.stylex.ts"
 import type { ThemeValues, TypeRoleName } from "./themeValues.ts"
 import { typeRoleNames } from "./themeValues.ts"
 import { color, corner, density, elevation, family, icon, motion, signal, space, stroke, typography } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { themeSpecLabels } from "./locale/en/themeSpec.ts"
+
+const { t } = labels(themeSpecLabels)
 
 // ThemeSpec: a design language on one sheet, in nine sections: surfaces and ink with their contrast,
 // the type scale, the language's signature piece, elevation, geometry and density, icons, and

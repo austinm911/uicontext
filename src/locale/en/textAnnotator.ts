@@ -1,0 +1,15 @@
+export const textAnnotatorLabels = {
+	"textAnnotator.arrowsMoveWordBy": "Arrows move word by word.",
+	"textAnnotator.cancel": "Cancel",
+	"textAnnotator.changeTo": "Change to",
+	"textAnnotator.labelAs": "Label as",
+	"textAnnotator.labels": "Labels",
+	"textAnnotator.nothingLabeledYet": "Nothing labeled yet.",
+	"textAnnotator.pickAnotherLabelOr": "Pick another label, or Delete to remove it.",
+	"textAnnotator.pickedtextIsValueValue": "“{pickedText}” is {value}. {value2}",
+	"textAnnotator.pressToLengthTo": "Press 1 to {length} to label it.",
+	"textAnnotator.removeLabel": "Remove label",
+	"textAnnotator.selectWordsThenPick": "Select words, then pick a label. Arrows move word by word, Shift and an arrow selects.",
+	"textAnnotator.selectedPickedtextValue": "Selected “{pickedText}”. {value}",
+	"textAnnotator.textToLabel": "text to label",
+} as const

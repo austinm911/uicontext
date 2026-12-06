@@ -8,7 +8,10 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Json } from "./Agent.ts"
 import { AgentPolicy, type AgentPolicyShape, type Step } from "./AgentPage.ts"
-import { localeSource, t, tParts } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { agentConfirmLabels } from "../locale/en/agentConfirm.ts"
+
+const { t, tParts } = labels(agentConfirmLabels)
 
 // AgentConfirm: a person answers before a consequential agent step runs. `AgentConfirm.layer`
 // provides an AgentPolicy that holds each consequential step until someone answers, and the

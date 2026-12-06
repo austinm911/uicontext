@@ -8,7 +8,10 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Dropzone } from "./upload/Dropzone.ts"
 import { only } from "./Emit.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { csvImportLabels } from "./locale/en/csvImport.ts"
+
+const { t } = labels(csvImportLabels)
 
 // CsvImport: bring a spreadsheet's rows into the app: contacts, products, transactions. Drop or
 // choose a CSV (commas, semicolons or tabs, quoted or not, from Excel or Sheets), match its columns

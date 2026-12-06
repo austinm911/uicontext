@@ -8,7 +8,10 @@ import { chart, series as seriesVar } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { Announce, DataTable, frameStyles, Legend, slotOf } from "./Frame.ts"
-import { localeOf, localeSource, t } from "../Locale.ts"
+import { labels, localeOf, localeSource } from "../Locale.ts"
+import { radarLabels } from "../locale/en/radar.ts"
+
+const { t } = labels(radarLabels)
 
 // RadarChart: a few things scored on the same handful of measures, each a shape around one center:
 // two plans by price, speed, support and storage; a candidate against the role; a model's evals this

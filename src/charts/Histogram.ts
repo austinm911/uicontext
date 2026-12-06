@@ -9,7 +9,10 @@ import { chart, series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { Announce, DataTable, frameStyles, keyHelp, navigationKeys, slotOf, stepFor } from "./Frame.ts"
-import { localeOf, localeSource, t, tParts } from "../Locale.ts"
+import { labels, localeOf, localeSource } from "../Locale.ts"
+import { histogramLabels } from "../locale/en/histogram.ts"
+
+const { t, tParts } = labels(histogramLabels)
 
 // Histogram: how a set of numbers is spread: response times, order sizes, prices, ages. The values
 // fall into even bins on a round step, each a bar as tall as how many landed there, with lines for

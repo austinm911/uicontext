@@ -44,7 +44,10 @@ import {
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { only } from "./Emit.ts"
 import { Rating } from "./Rating.ts"
-import { given, localeOf, localeSource, t } from "./Locale.ts"
+import { given, labels, localeOf, localeSource } from "./Locale.ts"
+import { filterLabels } from "./locale/en/filter.ts"
+
+const { t } = labels(filterLabels)
 
 /** "48 deals", or "12 of 48 deals" while a filter hides some: a count says what it counts, in the app's word. */
 const formatCount = (from: object, count: { readonly shown: number; readonly total: number; readonly noun?: { readonly one: string; readonly other: string } | undefined }, filtered: boolean, locale?: string) => {

@@ -11,7 +11,12 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { Presence, PresenceDot } from "./ChannelSidebar.ts"
 import { EmojiPicker } from "./Emoji.ts"
 import { anchorName } from "./Anchor.ts"
-import { localeSource, t, timeZoneOf, type LabelKey } from "./Locale.ts"
+import { labels, localeSource, timeZoneOf } from "./Locale.ts"
+import { presenceLabels } from "./locale/en/presence.ts"
+
+const english = presenceLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Status and Presence: who's around and what they're up to. `StatusPicker` sets the reader's status (an emoji,
 // a few words, and when to clear it, from presets or their own), switches them to away, and pauses

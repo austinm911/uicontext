@@ -7,7 +7,10 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, motion, space, stroke } from "./tokens.stylex.ts"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { carouselLabels } from "./locale/en/carousel.ts"
+
+const { t } = labels(carouselLabels)
 
 // Carousel: a row of slides you swipe, scroll or step through: product shots, onboarding cards,
 // templates to start from. It's a native scroll-snap row, so a finger, a trackpad and a scroll wheel

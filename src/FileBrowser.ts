@@ -6,7 +6,10 @@ import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { fileBrowserLabels } from "./locale/en/fileBrowser.ts"
+
+const { t } = labels(fileBrowserLabels)
 
 // FileBrowser: folders and files to find, open and tidy: a shared drive, a project's documents,
 // what an agent saved to its workspace. The path runs across the top, each folder in it a way back;

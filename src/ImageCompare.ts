@@ -6,7 +6,10 @@ import { direction, inlineKey } from "./Direction.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { imageCompareLabels } from "./locale/en/imageCompare.ts"
+
+const { t } = labels(imageCompareLabels)
 
 // ImageCompare: two pictures of the same thing, one over the other, with a line to drag between
 // them: a photo before and after editing, a page before and after a redesign, a screenshot from the

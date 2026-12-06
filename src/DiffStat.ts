@@ -4,7 +4,10 @@ import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
 import { diffLines } from "./Diff.ts"
-import { countLabel, localeOf, t } from "./Locale.ts"
+import { countLabel, labels, localeOf } from "./Locale.ts"
+import { diffStatLabels } from "./locale/en/diffStat.ts"
+
+const { t } = labels(diffStatLabels)
 
 // Diff Stat: the size of a change, "+297 −2", in green and red. It goes everywhere a change is
 // named: a workspace row, a file in a list, a pull request, a branch. Numbers never truncate and use

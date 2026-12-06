@@ -6,7 +6,10 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space } from "../tokens.stylex.ts"
 import { areaAtZoom, clampArea, coverArea, CropArea, panArea, placement, type Size, zoomArea, zoomOf } from "./crop.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { imageCropLabels } from "../locale/en/imageCrop.ts"
+
+const { t } = labels(imageCropLabels)
 
 // Image Crop: choose the part of a picture to keep. Drag to move it, pinch, scroll or use the
 // slider to zoom, or, from the keyboard, move with the arrow keys (Shift for bigger steps), zoom

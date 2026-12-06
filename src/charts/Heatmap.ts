@@ -8,7 +8,10 @@ import { chart } from "./chart.stylex.ts"
 import { ChartDay, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatTime, formatValue } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, MeasureBox, navigationKeys, type TableData, Tooltip } from "./Frame.ts"
-import { localeOf, localeSource, t } from "../Locale.ts"
+import { labels, localeOf, localeSource } from "../Locale.ts"
+import { heatmapLabels } from "../locale/en/heatmap.ts"
+
+const { t } = labels(heatmapLabels)
 
 // Activity Heatmap: a year of daily activity as a calendar: a column per week, a row per weekday, each day
 // shaded by how much happened. Darker is more, in one hue, with a Less–More key. On a narrow screen

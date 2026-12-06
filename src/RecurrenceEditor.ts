@@ -7,7 +7,10 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { recurrenceEditorLabels } from "./locale/en/recurrenceEditor.ts"
+
+const { t } = labels(recurrenceEditorLabels)
 
 // RecurrenceEditor: when something repeats: a meeting, a report an agent writes every Monday, a
 // backup each night, an invoice on the first of the month. Hourly, daily, weekly or monthly, every

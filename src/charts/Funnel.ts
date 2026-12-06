@@ -7,7 +7,10 @@ import { chart, series } from "./chart.stylex.ts"
 import type { ChartColor, ChartDatum, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { slotOf } from "./Frame.ts"
-import { localeOf, t } from "../Locale.ts"
+import { labels, localeOf } from "../Locale.ts"
+import { funnelLabels } from "../locale/en/funnel.ts"
+
+const { t } = labels(funnelLabels)
 
 // Funnel: how many reach each step, as bars against the first step, with the share that made it
 // and the drop from the step before. Every number is written out, so the list reads the same to

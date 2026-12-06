@@ -6,7 +6,10 @@ import { formatTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { attributionLabels } from "./locale/en/attribution.ts"
+
+const { t } = labels(attributionLabels)
 
 // Attribution: who did this, for whom, and who approved it, under any outward action or AI-made change:
 // "Sent by Scout on behalf of Ana · approved by Ben", "Ana via the API", "Routine: Monday

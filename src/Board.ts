@@ -62,7 +62,10 @@ import { choiceItems, pickedValue } from "./Detail.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { countLabel, localeOf, localeSource, t, withLocale } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale.ts"
+import { boardLabels } from "./locale/en/board.ts"
+
+const { t } = labels(boardLabels)
 
 // Board: records in columns by one field (`view.groupBy`), a card per record. Dragging a card to
 // another column is an edit of that field, sent as a request: the card lands in its new column at

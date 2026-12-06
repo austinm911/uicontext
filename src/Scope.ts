@@ -10,7 +10,10 @@ import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { countLabel, localeSource, t, tParts } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { scopeLabels } from "./locale/en/scope.ts"
+
+const { t, tParts } = labels(scopeLabels)
 
 // Inherited Settings: settings that inherit downward (organization → workspace → team or channel), showing
 // which level a value comes from, with an override control.

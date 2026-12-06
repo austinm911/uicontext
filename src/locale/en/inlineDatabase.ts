@@ -1,0 +1,10 @@
+export const inlineDatabaseLabels = {
+	"inlineDatabase.databaseName": "Database name",
+	"inlineDatabase.loadingTitle": "Loading {title}",
+	"inlineDatabase.new": "New",
+	"inlineDatabase.openAsAPage": "Open as a page",
+	"inlineDatabase.openTitleAsA": "Open {title} as a page",
+	"inlineDatabase.rename": "Rename",
+	"inlineDatabase.titleViews": "{title} views",
+	"inlineDatabase.views": "Views",
+} as const

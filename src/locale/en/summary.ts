@@ -1,0 +1,15 @@
+export const summaryLabels = {
+	"summary.aSummaryIsnT": "A summary isn't available here.",
+	"summary.couldnTWriteThe": "Couldn't write the summary.",
+	"summary.generate": "Generate",
+	"summary.generatedGeneratedtext": "Generated {generatedText}",
+	"summary.itsInputsChangedSince": "Its inputs changed since it was written.",
+	"summary.notGeneratedYet": "Not generated yet.",
+	"summary.nothingToSummarizeYet": "Nothing to summarize yet.",
+	"summary.outOfDate": "Out of date",
+	"summary.regenerate": "Regenerate",
+	"summary.showLess": "Show less",
+	"summary.showMore": "Show more",
+	"summary.stoppedBeforeItFinished": "Stopped before it finished.",
+	"summary.tryAgain": "Try again",
+} as const

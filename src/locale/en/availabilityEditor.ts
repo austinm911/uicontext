@@ -1,0 +1,17 @@
+export const availabilityEditorLabels = {
+	"availabilityEditor.addAnOverride": "Add an override",
+	"availabilityEditor.addDayOff": "Add day off",
+	"availabilityEditor.addThenSetHours": "Add, then set hours",
+	"availabilityEditor.bookingRules": "Booking rules",
+	"availabilityEditor.cancel": "Cancel",
+	"availabilityEditor.dateOverrides": "Date overrides",
+	"availabilityEditor.day": "Day",
+	"availabilityEditor.daysWithOtherHours": "Days with other hours, or off: holidays, a conference, a late start.",
+	"availabilityEditor.formatminuteNextDay": "{formatMinute} (next day)",
+	"availabilityEditor.newOverride": "New override",
+	"availabilityEditor.past": " (past)",
+	"availabilityEditor.timeZone": "Time zone",
+	"availabilityEditor.unavailable": "Unavailable",
+	"availabilityEditor.unavailableAllDay": "Unavailable all day",
+	"availabilityEditor.weeklyHours": "Weekly hours",
+} as const

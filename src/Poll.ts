@@ -7,7 +7,10 @@ import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { pollLabels } from "./locale/en/poll.ts"
+
+const { t } = labels(pollLabels)
 
 // Poll: a question with choices, to vote on and see how it went: lunch in a team channel, a date for
 // the offsite, which feature next. Before voting it's a list of choices (one, or several with

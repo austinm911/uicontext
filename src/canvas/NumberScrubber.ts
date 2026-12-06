@@ -5,7 +5,10 @@ import { Schema } from "effect"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { dragMount } from "./Drag.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { numberScrubberLabels } from "../locale/en/numberScrubber.ts"
+
+const { t } = labels(numberScrubberLabels)
 
 // NumberScrubber: the inspector's number field. Drag its label left or right to change the value
 // (Shift is ten times faster, Alt a tenth), or type: the arrow keys step by 1 and Shift+arrow by 10,

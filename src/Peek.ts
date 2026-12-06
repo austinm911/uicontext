@@ -7,7 +7,10 @@ import { Sheet } from "./Sheet.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
 import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { peekLabels } from "./locale/en/peek.ts"
+
+const { t } = labels(peekLabels)
 
 // Peek: a record's preview beside the view it came from, so triage never leaves the list. Space on
 // a focused row or card, or a row's hover action, opens it; j and k (or the arrows) move to the

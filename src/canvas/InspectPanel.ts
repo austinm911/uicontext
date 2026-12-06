@@ -6,7 +6,10 @@ import { sx } from "../Sx.ts"
 import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import type { Paint, Shape } from "./Scene.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { inspectPanelLabels } from "../locale/en/inspectPanel.ts"
+
+const { t } = labels(inspectPanelLabels)
 
 // InspectPanel: what a developer reads off a layer. Its specs (position in its frame, size, radius,
 // opacity, fills and strokes with their token names, effects, type), and its code as CSS or as a

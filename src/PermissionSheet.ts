@@ -5,7 +5,10 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { AppMark, type WorkConnector } from "./WorkRail.ts"
-import { localeSource, t, tParts } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { permissionSheetLabels } from "./locale/en/permissionSheet.ts"
+
+const { t, tParts } = labels(permissionSheetLabels)
 
 // Permission Sheet: what an agent may do in each of your apps, and the moment it asks.
 //
