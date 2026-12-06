@@ -28,4 +28,5 @@ export const searchCases: ReadonlyArray<readonly [query: string, expected: Reado
 	["approve an agent's tool call", ["tool-confirmation", "approval"]],
 	["translate the UI into French", ["locale", "french-labels"]],
 	["test my app's pages like a person would", ["testing"]],
+	["dark mode toggle", ["themes"]],
 ]
