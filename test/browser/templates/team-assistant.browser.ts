@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { TeamAssistant } from "../../../src/templates/team-assistant/App.ts"
 import { TeamAssistantRoute } from "../../../src/templates/team-assistant/routes.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The team assistant as a whole app on its in-memory Router: channels, a thread by its link, the
@@ -12,14 +12,26 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: TeamAssistantRoute) => {
-	const mounted = mount(TeamAssistant, route === undefined ? {} : { route }, { width: 1280, height: 800, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: TeamAssistantRoute, outage = false) => {
+	const mounted = mount(TeamAssistant, route === undefined ? {} : { route }, {
+		width: 1280, height: 800, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, outage)),
+	})
 	dispose = mounted.dispose
 	return mounted.root
 }
 const text = (root: HTMLElement) => root.textContent ?? ""
 
 describe("team assistant template", () => {
+	it("says so when the channel can’t load, and keeps the sidebar", async () => {
+		const root = start(undefined, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("Couldn’t load #triage") === true, "the failure shows")
+		expect(text(root)).toContain("Scout settings")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+	})
+
 	it("opens on the first channel and follows the sidebar's links", async () => {
 		const root = start()
 		await until(() => text(root).includes("Three new bugs touch checkout"), "triage loads")

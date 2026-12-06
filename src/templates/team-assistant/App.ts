@@ -92,7 +92,7 @@ export const TeamAssistantNoDeps = Html.component({
 			account: { name: me.name, meta: "Product team" },
 			current,
 			sections: [
-				{ label: "Channels", items: channels.map((c) => ({ id: c.id, label: `# ${c.name}`, href: channelHref(c.id), icon: "chat" as const })) },
+				...(channels.length === 0 ? [] : [{ label: "Channels", items: channels.map((c) => ({ id: c.id, label: `# ${c.name}`, href: channelHref(c.id), icon: "chat" as const })) }]),
 				{ label: "Agent", items: [{ id: "settings", label: `${name} settings`, href: settingsHref(), icon: "bot" as const }] },
 			],
 			main: TeamAssistantRoute.match(route, {
