@@ -92,7 +92,7 @@ const guideBlock = (block: GuideBlock, depth: number): string => {
 	// a label that names a file says which file the code goes in
 	if ("code" in block) return `${/^[\w./-]+\.\w+$/u.test(block.label) ? `${code(block.label)}:\n\n` : ""}${fence(block.code, block.lang ?? "ts")}`
 	if ("install" in block) return install(block.install)
-	if ("reference" in block) return [install(block.reference), ...(apiSection(block.reference) ?? [])].flat().filter((part): part is string => typeof part === "string" && part !== "").join("\n\n")
+	if ("reference" in block) return [install(block.reference), apiSection(block.reference)].filter((part): part is string => typeof part === "string" && part !== "").join("\n\n")
 	if ("steps" in block) {
 		return block.steps.map((step, i) => [`${"#".repeat(depth + 1)} ${i + 1}. ${step.title}`, ...step.blocks.map((inner) => guideBlock(inner, depth + 1))].join("\n\n")).join("\n\n")
 	}
