@@ -77,7 +77,7 @@ const styles = stylex.create({
 			inset: 3,
 			borderRadius: corner.pill,
 			backgroundColor: color.focusRing,
-			animationName: breathe,
+			animationName: { default: breathe, "@media (prefers-reduced-motion: reduce)": "none" },
 			animationDuration: "var(--pulse-duration)",
 			animationIterationCount: "infinite",
 			animationTimingFunction: motion.ease,
