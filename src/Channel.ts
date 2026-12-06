@@ -133,6 +133,10 @@ export type ChannelProps = typeof ChannelProps.Type
 const ChannelPopup = Schema.Literals(["react", "more", "sheet", "profile"])
 type ChannelPopup = typeof ChannelPopup.Type
 
+/** The stretch of a long history the reader scrolled back to: its oldest message, and its newest unless it runs into the newest page. */
+const Window = Schema.Struct({ from: Schema.NullOr(Schema.String), to: Schema.NullOr(Schema.String) })
+type Window = typeof Window.Type
+
 const ChannelModel = Schema.Struct({
 	/** the open popup: a message's emoji picker, its menu, or (on touch) its action sheet */
 	open: Schema.NullOr(Schema.Struct({ message: Schema.String, kind: ChannelPopup })),
@@ -143,6 +147,8 @@ const ChannelModel = Schema.Struct({
 	editing: Schema.NullOr(Schema.Struct({ message: Schema.String, draft: Schema.String })),
 	/** the row focus goes back to once an edit closes */
 	returnTo: Schema.NullOr(Schema.String),
+	/** the stretch of a long history drawn once the reader scrolls back; null draws the newest page */
+	window: Schema.NullOr(Window),
 })
 type ChannelModel = typeof ChannelModel.Type
 
@@ -167,6 +173,8 @@ export const ChannelMessages = UiSchema.TaggedEnum({
 	ClickedMarkUnread: { message: Schema.String },
 	ClickedThreadLink: { message: Schema.String },
 	ReceivedEditRequest: { message: Schema.String },
+	ReachedEarlier: { before: Schema.String },
+	ReachedLater: { after: Schema.String },
 	ClickedReplies: { message: Schema.String },
 	ClickedDismiss: { message: Schema.String },
 	ClickedMessageAction: { message: Schema.String, action: Schema.String },
@@ -306,6 +314,7 @@ const styles = stylex.create({
 	},
 	intro: { margin: 0, paddingInline: space.xl, paddingBlock: space.lg, fontSize: font.sm, color: color.muted },
 	older: { margin: 0, paddingInline: space.xl, paddingBlock: space.md, fontSize: font.xs, color: color.faint, textAlign: "center" },
+	gap: { blockSize: "50svh" },
 	separatorLabel: {
 		position: "relative",
 		fontSize: font.xs,
@@ -826,6 +835,81 @@ const ChannelAgent = Agent.contract({
 
 // --- long press --------------------------------------------------------------------------------------
 
+// --- drawing a long history ------------------------------------------------------------------------
+
+/** How many messages are drawn at first, and how many more each time the reader nears an edge. */
+const PAGE = 100
+/** The most messages drawn at once: a reader scrolling back far lets go of the newest. */
+const SPAN = 3 * PAGE
+
+/** The messages a channel shows: one per id, and private notes only to a signed-in reader. */
+const drawable = (props: ChannelProps) => uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
+
+/** Where the newest page starts: far enough back to hold the "New" line, so the first unread message is there. */
+const tailStart = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps) => {
+	const newest = Math.max(0, messages.length - PAGE)
+	const unread = firstUnread(messages, props.lastRead, props.me)
+	return unread === -1 ? newest : Math.min(newest, Math.max(0, unread - 10))
+}
+
+const indexOf = (messages: ReadonlyArray<ChannelMessage>, id: string | null) => (id === null ? -1 : messages.findIndex((m) => m.id === id))
+
+/** The stretch from index `start` to before `end`, as the Model keeps it: `to` is null once it reaches the newest page. */
+const windowOf = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps, start: number, end: number): Window => {
+	const tail = tailStart(messages, props)
+	const from = Math.max(0, Math.min(start, tail))
+	return { from: messages[from]?.id ?? null, to: end >= tail ? null : messages[end - 1]?.id ?? null }
+}
+
+/**
+ * What a channel draws. A history of thousands draws its newest page, and once the reader scrolls back,
+ * the stretch they're in too: up to `SPAN` messages, with a gap before the newest page that fills as
+ * they scroll down. `head` is that stretch, from index `start`, and `gap` the id it ends at, if a gap
+ * follows. Jump to latest and sending land on the newest page, which is always drawn.
+ */
+const drawn = (messages: ReadonlyArray<ChannelMessage>, props: ChannelProps, window: Window | null) => {
+	const tail = props.thread === true ? 0 : tailStart(messages, props)
+	const from = window === null ? -1 : indexOf(messages, window.from)
+	const start = from === -1 ? tail : Math.min(from, tail)
+	const to = window === null ? -1 : indexOf(messages, window.to)
+	const gap = to !== -1 && to + 1 < tail && to >= start
+	const shown = start === 0 && !gap ? messages : gap ? [...messages.slice(start, to + 1), ...messages.slice(tail)] : messages.slice(start)
+	return { start, end: gap ? to + 1 : tail, gap: gap ? { last: messages[to]!.id, next: messages[tail]!.id } : null, shown }
+}
+
+/** The scrolling element a node sits in, or null for the page. */
+const scrollerOf = (node: Element): Element | null => {
+	for (let at = node.parentElement; at !== null; at = at.parentElement) {
+		if (/(auto|scroll)/u.test(getComputedStyle(at).overflowY)) return at
+	}
+	return null
+}
+
+/**
+ * Reports when a marker past the drawn messages comes within a screen of the view, so the next page is
+ * drawn before the reader reaches it. The viewport keeps the row they're reading in place.
+ */
+const NearEdge = Mount.makeStream("Channel.NearEdge", { args: { id: Schema.String, edge: Schema.Literals(["start", "end"]) } }, (node: HTMLElement, initial, changes) =>
+	Stream.callback<true>(Effect.fnUntraced(function* (queue) {
+		const observer = yield* Effect.acquireRelease(
+			Effect.sync(() => {
+				const root = scrollerOf(node)
+				const io = new IntersectionObserver((entries) => {
+					if (entries.some((e) => e.isIntersecting)) Queue.offerUnsafe(queue, true)
+				}, { root, rootMargin: initial.edge === "start" ? `${root?.clientHeight ?? 600}px 0px 0px 0px` : `0px 0px ${root?.clientHeight ?? 600}px 0px` })
+				io.observe(node)
+				return io
+			}),
+			(io) => Effect.sync(() => io.disconnect()),
+		)
+		// a new page drawn: look again, in case the marker is still near (a short page, a tall screen)
+		yield* Stream.runForEach(changes, () => Effect.sync(() => {
+			observer.unobserve(node)
+			observer.observe(node)
+		})).pipe(Effect.forkScoped)
+	})),
+)
+
 const LONG_PRESS_MS = 450
 const LONG_PRESS_SLOP = 10
 
@@ -910,7 +994,7 @@ const ChannelActions = Html.component({
 	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, ...closed }),
 }).make({
-	init: () => ({ ...closed, editing: null, returnTo: null }),
+	init: () => ({ ...closed, editing: null, returnTo: null, window: null }),
 	subscriptions: ($) => {
 		const request = $.props.editRequest
 		// a request for a message still sending waits until it's stored and can be edited
@@ -930,9 +1014,33 @@ const ChannelActions = Html.component({
 		},
 		ReceivedEditRequest: ($, { message }) => {
 			const found = find($.props, message)
-			return found === undefined || !canEdit($.props, found) || $.model.editing?.message === message
-				? $.model
-				: $.evolve({ ...closed, editing: { message, draft: found.body }, returnTo: message }).run(HtmlCommand.focus(EditBox, silent))
+			if (found === undefined || !canEdit($.props, found) || $.model.editing?.message === message) return $.model
+			// a message outside the drawn ones is drawn first, so its edit box is there to focus
+			const messages = drawable($.props)
+			const at = messages.findIndex((m) => m.id === message)
+			const { start, end, gap } = drawn(messages, $.props, $.model.window)
+			const shown = at >= start && (gap === null || at < end || at >= tailStart(messages, $.props))
+			const window = shown ? $.model.window : windowOf(messages, $.props, Math.max(0, at - 10), at + PAGE)
+			return $.evolve({ ...closed, editing: { message, draft: found.body }, returnTo: message, window }).run(HtmlCommand.focus(EditBox, silent))
+		},
+		// the reader neared the top of the drawn messages: draw a page above, and let go of the newest past a few pages
+		ReachedEarlier: ($, { before }) => {
+			const messages = drawable($.props)
+			const at = messages.findIndex((m) => m.id === before)
+			if (at <= 0) return $.model
+			const start = Math.max(0, at - PAGE)
+			// from the newest page, the stretch above it; from the stretch scrolled back to, the page above that
+			const tail = tailStart(messages, $.props)
+			const end = at >= tail ? tail : Math.min(drawn(messages, $.props, $.model.window).end, start + SPAN)
+			return $.evolve({ window: windowOf(messages, $.props, start, end) })
+		},
+		// the gap above the newest page: draw a page below the stretch, and let go of its oldest past a few pages
+		ReachedLater: ($, { after }) => {
+			const messages = drawable($.props)
+			const at = messages.findIndex((m) => m.id === after)
+			if (at === -1) return $.model
+			const end = Math.min(at + 1 + PAGE, tailStart(messages, $.props))
+			return $.evolve({ window: windowOf(messages, $.props, Math.max(drawn(messages, $.props, $.model.window).start, end - SPAN), end) })
 		},
 		ChangedEditDraft: ($, { draft }) =>
 			$.model.editing === null ? $.model : $.evolve({ editing: { message: $.model.editing.message, draft } }),
@@ -1001,6 +1109,9 @@ const ChannelActions = Html.component({
 		pickerCategory: model.pickerCategory,
 		editing: model.editing,
 		returnTo: model.returnTo,
+		window: model.window,
+		earlier: p.part(["div", "li"], (div, before: string) => div.onMount(NearEdge({ id: before, edge: "start" }).pipe(Mount.map(() => ChannelMessages.ReachedEarlier({ before }))))),
+		later: p.part("li", (li, after: string) => li.onMount(NearEdge({ id: after, edge: "end" }).pipe(Mount.map(() => ChannelMessages.ReachedLater({ after }))))),
 		row: p.part("li", (li, message: string) => li.ref(Row.at(message)).onMount(LongPress({}).pipe(Mount.map(() => ChannelMessages.LongPressed({ message }))))),
 		edit: p.part("button", (button, message: string) =>
 			button.ref(EditButton.at(message)).on("click", ChannelMessages.ClickedEdit({ message }))),
@@ -1423,7 +1534,7 @@ export interface ChannelOptions<M> extends View.Child.Options<ChannelProps, Chan
 /** A channel's timeline: days, grouped messages, threads, reactions and private replies. */
 export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 	const props = options.props
-	const messages = uniqueMessages(props.messages).filter((m) => m.ephemeral !== true || props.me !== undefined)
+	const messages = drawable(props)
 	// without `now`, days are labelled from the newest message, so the view stays pure
 	const now = props.now ?? messages.at(-1)?.at ?? "1970-01-01T00:00:00Z"
 	const scope = domId(`ch-${options.key ?? props.label}`)
@@ -1432,9 +1543,17 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 	const unreadLine = domId(scope, "new")
 	const older = options.older
 	// the "New" line goes before the first unread message, which starts a fresh group
-	const rowsOf = (ctx: RowContext<M>, groups: ReadonlyArray<Grouped<ChannelMessage>>) =>
+	// the messages not drawn between the stretch scrolled back to and the newest page: a marker at each
+	// end draws the page next to it as the reader nears
+	const gapOf = (channel: ChannelParts, gap: { readonly last: string; readonly next: string }) => [
+		channel.later(h.li.key(`gap:${gap.last}`).attrs({ "aria-hidden": "true", ...sx(styles.gap) }), gap.last),
+		channel.earlier(h.li.key(`gap-end:${gap.next}`).attrs({ "aria-hidden": "true", ...sx(styles.gap) }), gap.next),
+	]
+	const rowsOf = (ctx: RowContext<M>, groups: ReadonlyArray<Grouped<ChannelMessage>>, gap: { readonly last: string; readonly next: string } | null = null) =>
 		groups.flatMap((g) =>
-			g.message.id !== unreadId
+			g.message.id === gap?.last
+				? [messageRow(ctx, g, false), ...gapOf(ctx.channel, gap)]
+				: g.message.id !== unreadId
 				? [messageRow(ctx, g, false)]
 				: [
 					// a list holds list items, so the separator sits inside one
@@ -1450,6 +1569,8 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 		onFailure: options.onFailure,
 		view: (channel) => {
 			const ctx: RowContext<M> = { h, channel, props, scope, now, renderBody: options.renderBody, profile: options.profile }
+			// a long history draws its newest page, and the stretch the reader scrolled back to
+			const { start, gap, shown } = drawn(messages, props, channel.window)
 			const timeline = props.thread === true
 				? (() => {
 					const [parent, ...replies] = messages
@@ -1468,15 +1589,17 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					)
 				})()
 				: h.div.attrs(sx(styles.timeline)).children(
-					older?.more === true
+					start > 0
+						? channel.earlier(h.div.key("earlier").attrs({ role: "status", ...sx(styles.older) }), shown[0]!.id).children(t(h, "channel.loadingEarlierMessages"))
+						: older?.more === true
 						? h.p.key("older").attrs({ role: "status", ...sx(styles.older) }).children(t(h, "channel.loadingEarlierMessages"))
 						: props.start !== undefined && h.p.key("start").attrs(sx(styles.intro)).children(props.start),
 					messages.length === 0 && h.p.attrs(sx(styles.empty)).children(options.empty ?? t(h, "channel.noMessagesYet")),
-					...channelDays(messages, now, props).map((day) =>
+					...channelDays(shown, now, props).map((day) =>
 						h.section.key(day.key).attrs({ "aria-label": day.label, ...sx(styles.day) }).children(
 							h.h3.attrs(sx(styles.separator)).children(h.span.attrs(sx(styles.separatorLabel)).children(day.label)),
 							h.ol.attrs({ "aria-label": t(h, "channel.messagesLabel", { label: day.label }), ...sx(styles.list) }).children(
-								...rowsOf(ctx, day.messages),
+								...rowsOf(ctx, day.messages, gap),
 							),
 						)),
 					TypingIndicator(h, props.typing ?? []),
@@ -1492,7 +1615,8 @@ export const Channel = <M>(h: Html.H<M>, options: ChannelOptions<M>) => {
 					...(own === undefined ? {} : { latest: own.id }),
 					...(unreadId === undefined || props.thread === true ? {} : { unread: unreadLine, unreadLabel: countLabel(h, unreadCount, "newMessage", localeOf(h, props.locale)) }),
 				},
-				onEmit: { ReachedStart: () => (older?.more === true ? older.request : undefined) },
+				// the app loads older messages only once every message it gave is drawn
+				onEmit: { ReachedStart: () => (older?.more === true && start === 0 ? older.request : undefined) },
 				slots: { content: timeline },
 			})
 		},
