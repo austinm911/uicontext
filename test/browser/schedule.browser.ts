@@ -128,7 +128,14 @@ const ViewsHost = Html.component({ name: "ViewsHost", model: Schema.Struct({}), 
 			TimeGrid(h, {
 				// the now line crosses the review, which runs 10:00 to 11:00 on the 7th
 				props: { label: "Week", views: ["day", "week"], occurrences: expandEvents(events, "2026-12-01T00:00:00Z", "2026-12-20T00:00:00Z"), date: "2026-12-07", view: "week", timeZone: NY, now: at("2026-12-07", "10:20"), weekStart: 1, locale: "en-US", scrollTo: 0 },
-				onEmit: { RequestedDate: () => undefined, RequestedView: () => undefined },
+				onEmit: {
+					RequestedCreate: () => undefined,
+					RequestedChange: () => undefined,
+					RequestedDate: () => undefined,
+					RequestedView: () => undefined,
+					RequestedOpen: () => undefined,
+					RequestedDelete: () => undefined,
+				},
 			}),
 		),
 })
