@@ -55,7 +55,7 @@ export const Commands = Html.component({
 		),
 		CommandCards(h, {
 			commands: plugins.flatMap((p) => p.commands.map((c) => ({ ...c, plugin: p.id, pluginName: p.name }))),
-			onPick: (_plugin, command) => Message.PickedCommand({ command }),
+			onSelect: (_plugin, command) => Message.PickedCommand({ command }),
 		}),
 	),
 })

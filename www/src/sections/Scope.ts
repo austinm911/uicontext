@@ -115,7 +115,7 @@ export const ScopeSection = Html.component({
 							},
 							onEmit: {
 								RequestedInherit: () => Message.PickedParticipation({ value: null }),
-								RequestedValue: ({ value }) => Message.PickedParticipation({ value }),
+								RequestedChange: ({ value }) => Message.PickedParticipation({ value }),
 							},
 						}),
 						ScopeSetting(h, {
@@ -134,7 +134,7 @@ export const ScopeSection = Html.component({
 							},
 							onEmit: {
 								RequestedInherit: () => Message.PickedModel({ value: null }),
-								RequestedValue: ({ value }) => Message.PickedModel({ value }),
+								RequestedChange: ({ value }) => Message.PickedModel({ value }),
 							},
 						}),
 						ScopeSetting(h, {

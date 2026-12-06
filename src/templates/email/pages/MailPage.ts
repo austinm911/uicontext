@@ -753,7 +753,7 @@ const MailView = MailPageDef.view((h, model) => {
 	const backHref = href(listRoute(box, query))
 	const isPlain = query === null && (box === "drafts" || box === "scheduled")
 	const tipFor = (key: string, icon: Parameters<typeof IconButton>[1]["icon"], label: string, message: MailPageMessage, shortcut?: string) =>
-		IconButton(h, { key, icon, label, tip: model.tip, onTip: (tip) => MailPageMessage.ChangedTip({ tip }), onClick: message, ...(shortcut === undefined ? {} : { shortcut }) })
+		IconButton(h, { key, icon, label, tip: model.tip, onTip: (tip) => MailPageMessage.ChangedTip({ tip }), onPress: message, ...(shortcut === undefined ? {} : { shortcut }) })
 	const away = box === "trash" || box === "spam"
 
 	// --- the list's header: search, then the split or the mailbox's name, or the selection's actions

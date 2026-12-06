@@ -7,4 +7,4 @@ import type { DrawStyle } from "../../../../src/canvas/Viewport.ts"
 const Message = UiSchema.TaggedEnum({ PickedStyle: { pick: Schema.Any } })
 
 export const Style = (h: Html.H<typeof Message.Type>, style: DrawStyle) =>
-	StylePanel(h, { value: style, onPick: (pick) => Message.PickedStyle({ pick }) })
+	StylePanel(h, { value: style, onChange: (pick) => Message.PickedStyle({ pick }) })

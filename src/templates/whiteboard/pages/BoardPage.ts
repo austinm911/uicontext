@@ -973,7 +973,7 @@ export const BoardPageNoDeps = Html.component({
 		const toolbar = BoardToolbar(h, {
 			tool,
 			locked: m.toolLocked,
-			onPick: (picked) => BoardPageMessage.PickedTool({ tool: picked }),
+			onToolChange: (picked) => BoardPageMessage.PickedTool({ tool: picked }),
 			onLock: BoardPageMessage.ToggledToolLock(),
 			assistant: { open: m.panel === "assistant", onToggle: BoardPageMessage.ClickedPanel({ panel: "assistant" }) },
 			layout: m.phone ? "phone" : "auto",
@@ -985,7 +985,7 @@ export const BoardPageNoDeps = Html.component({
 			selected: topmost(index, m.canvas.selection).length,
 			grouped: selected.some((s) => s.kind === "group" || s.kind === "frame"),
 			locked: selected.length > 0 && selected.every((s) => s.locked === true),
-			onPick: (pick, group) => BoardPageMessage.PickedStyle({ pick, ...(group !== undefined && { group }) }),
+			onChange: (pick, group) => BoardPageMessage.PickedStyle({ pick, ...(group !== undefined && { group }) }),
 			onArrange: (action) => BoardPageMessage.PickedArrange({ action }),
 			...(m.phone && { style: styles.styleSheetPanel }),
 		})

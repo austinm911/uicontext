@@ -21,7 +21,7 @@ export const MixedWidths = Html.component({
 		h.div.children(
 			NumberScrubber(h, {
 				props: { label: "W", name: "Width", value: widths.every((w) => w === widths[0]) ? widths[0]! : null, min: 1 },
-				onEmit: { RequestedValue: ({ value }) => Message.RequestedSet({ value }), RequestedShift: ({ by }) => Message.RequestedShift({ by }) },
+				onEmit: { RequestedChange: ({ value }) => Message.RequestedSet({ value }), RequestedShift: ({ by }) => Message.RequestedShift({ by }) },
 			}),
 			h.p.children(`Widths: ${widths.join(", ")}`),
 		),

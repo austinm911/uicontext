@@ -13,5 +13,5 @@ export const Mode = (h: Html.H<typeof Message.Type>, mode: string) =>
 			{ id: "ask", label: "Ask", description: "Answers; changes nothing" },
 		],
 		value: mode,
-		onPick: (picked) => Message.PickedMode({ mode: picked }),
+		onChange: (picked) => Message.PickedMode({ mode: picked }),
 	})

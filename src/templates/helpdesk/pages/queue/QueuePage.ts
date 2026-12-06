@@ -346,7 +346,7 @@ export const QueuePageNoDeps = Html.component({
 							TagInput(h, {
 								key: "bulk-tags",
 								props: { label: "Tags to add", tags: bulk.tags, suggestions: knownTags(tickets, macros), placeholder: "Type a tag, then Enter" },
-								onEmit: { RequestedTags: ({ tags }) => QueuePageMessage.ChangedBulkTags({ tags }) },
+								onEmit: { RequestedChange: ({ tags }) => QueuePageMessage.ChangedBulkTags({ tags }) },
 							}),
 							h.p.attrs(sx(styles.bulkHint)).children("Tags are added; tags the tickets already have stay."),
 						)])],

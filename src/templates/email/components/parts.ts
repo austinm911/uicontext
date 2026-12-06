@@ -83,7 +83,7 @@ export interface IconButtonOptions<M> {
 	readonly shortcut?: string
 	readonly tip: string | null
 	readonly onTip: (key: string | null) => M
-	readonly onClick: M
+	readonly onPress: M
 	readonly pressed?: boolean
 	readonly filled?: boolean
 	readonly style?: Style
@@ -106,7 +106,7 @@ export const IconButton = <M>(h: Html.H<M>, options: IconButtonOptions<M>): View
 			"aria-keyshortcuts": options.shortcut,
 			disabled: options.disabled === true ? "" : undefined,
 			...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true }), styles.iconButton, options.pressed === true && options.filled && styles.on, options.style),
-		}).on("click", options.onClick).children(MailIcon(h, options.icon, 16, options.filled === true && options.pressed === true)),
+		}).on("click", options.onPress).children(MailIcon(h, options.icon, 16, options.filled === true && options.pressed === true)),
 	})
 
 /** A label's chip: its color as a dot and a tint, and a remove button when `onRemove` is given. */

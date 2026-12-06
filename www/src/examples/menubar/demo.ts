@@ -100,7 +100,7 @@ export const DocumentEditor = Html.component({
 					label: "Document",
 					menus: [{ name: "File", entries: file }, { name: "Edit", entries: edit }, { name: "View", entries: view }, { name: "Format", entries: format }, { name: "Help", entries: [{ _tag: "Item", value: "shortcuts", label: "Keyboard shortcuts", shortcut: "mod+/" }], disabled: false }],
 					state: model.menus,
-					onState: (state) => Message.ChangedMenus({ state }),
+					onStateChange: (state) => Message.ChangedMenus({ state }),
 					onSelect: (event) =>
 						event._tag === "RequestedToggle" ? Message.Toggled({ value: event.value, checked: event.checked }) : event._tag === "RequestedPickRadio" ? Message.Zoomed({ value: event.value }) : Message.Picked({ value: event.value }),
 				}),

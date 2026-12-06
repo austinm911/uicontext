@@ -116,7 +116,7 @@ type NumberScrubberMessage = typeof NumberScrubberMessage.Type
 
 export const NumberScrubberEvents = UiSchema.TaggedEnum({
 	/** set the value; `live` while scrubbing, false when it's final */
-	RequestedValue: { value: Schema.Number, live: Schema.Boolean },
+	RequestedChange: { value: Schema.Number, live: Schema.Boolean },
 	/** shift each selected value by `by` (a mixed value, scrubbed or stepped); `live` as above */
 	RequestedShift: { by: Schema.Number, live: Schema.Boolean },
 })
@@ -192,7 +192,7 @@ export const NumberScrubber = Html.component({
 		const m = $.model
 		if (p.disabled === true) return m
 		const step = p.step ?? 1
-		const set = (value: number, live: boolean) => NumberScrubberEvents.RequestedValue({ value: clampTo(p, value), live })
+		const set = (value: number, live: boolean) => NumberScrubberEvents.RequestedChange({ value: clampTo(p, value), live })
 		const shift = (by: number, live: boolean) => NumberScrubberEvents.RequestedShift({ by, live })
 		switch (message._tag) {
 			case "UpdatedInput":

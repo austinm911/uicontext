@@ -548,7 +548,7 @@ export const EventEditor = Html.component({
 						TagInput(h, {
 							key: "guests",
 							props: { label: t(h, "eventDetails.guests2"), tags: draft.guests, kind: "email", placeholder: t(h, "eventDetails.addPeopleByEmail"), suggestions: (props.people ?? []).flatMap((p) => (p.email === undefined ? [] : [p.email])) },
-							onEmit: { RequestedTags: ({ tags }) => EventEditorMessage.RequestedGuests({ tags }) },
+							onEmit: { RequestedChange: ({ tags }) => EventEditorMessage.RequestedGuests({ tags }) },
 						}),
 						FormField(h, { id: `${id}-location`, label: t(h, "eventDetails.location"), optional: true }, (attrs) =>
 							Input(h).attrs({ ...attrs, value: draft.location, placeholder: t(h, "eventDetails.roomOrAnAddress"), autocomplete: "off" }).on("input", ({ value }) => EventEditorMessage.ChangedLocation({ value }))),

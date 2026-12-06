@@ -34,7 +34,7 @@ export const DeployRegions = Html.component({
 		h.div.attrs(sx(styles.wrap)).children(
 			MultiSelect(h, {
 				props: { label: "Regions", options: regions, selected: chosen, max: 3, description: "Your plan deploys to three regions." },
-				onEmit: { RequestedSelected: ({ selected }) => Message.ChangedRegions({ selected }) },
+				onEmit: { RequestedChange: ({ selected }) => Message.ChangedRegions({ selected }) },
 			}),
 		),
 })

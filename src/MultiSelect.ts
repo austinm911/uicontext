@@ -17,7 +17,7 @@ import { localeSource, t } from "./Locale.ts"
 // keeps every option, ticked when picked, and stays open so you can pick again. Type to filter.
 //
 //   MultiSelect(h, { props: { label: "Assignees", options: people, selected: model.assignees },
-//     onEmit: { RequestedSelected: ({ selected }) => Msg.ChangedAssignees({ selected }) } })
+//     onEmit: { RequestedChange: ({ selected }) => Msg.ChangedAssignees({ selected }) } })
 //
 // Unlike TagInput, nothing new can be typed in: every pick is one of `options`. The kit's Combobox
 // owns the keys: arrows move through the list, Enter or Space picks and unpicks, Backspace in the
@@ -171,7 +171,7 @@ export const MultiSelectProps = Schema.Struct({
 	/** What's picked: "Assignees", "Regions". */
 	label: Schema.String,
 	options: Schema.Array(MultiSelectOption),
-	/** The picked values, in the order picked. The caller keeps them and stores what `RequestedSelected` asks for. */
+	/** The picked values, in the order picked. The caller keeps them and stores what `RequestedChange` asks for. */
 	selected: Schema.Array(Schema.String),
 	placeholder: Schema.optional(Schema.String),
 	/** A line under the field. */
@@ -186,7 +186,7 @@ export type MultiSelectProps = typeof MultiSelectProps.Type
 
 export const MultiSelectEvents = UiSchema.TaggedEnum({
 	/** The values asked for, all of them: store them and pass them back as `selected`. */
-	RequestedSelected: { selected: Schema.Array(Schema.String) },
+	RequestedChange: { selected: Schema.Array(Schema.String) },
 })
 
 export const MultiSelectMessage = UiSchema.TaggedEnum({
@@ -235,7 +235,7 @@ export const MultiSelect = Html.component({
 			const { selected: next, error } = nextSelected($.props, selected)
 			if (error !== null) return $.evolve({ error })
 			const same = next.length === $.props.selected.length && next.every((v, i) => v === $.props.selected[i])
-			return same ? $.evolve({ error: null }) : $.evolve({ error: null }).emit(MultiSelectEvents.RequestedSelected({ selected: next }))
+			return same ? $.evolve({ error: null }) : $.evolve({ error: null }).emit(MultiSelectEvents.RequestedChange({ selected: next }))
 		},
 	},
 	view: (h, model) => {

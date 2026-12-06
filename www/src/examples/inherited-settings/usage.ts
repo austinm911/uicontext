@@ -18,6 +18,6 @@ export const Retention = (h: Html.H<typeof Message.Type>, teamValue: string | nu
 		},
 		onEmit: {
 			RequestedInherit: () => Message.PickedRetention({ value: null }),
-			RequestedValue: ({ value }) => Message.PickedRetention({ value }),
+			RequestedChange: ({ value }) => Message.PickedRetention({ value }),
 		},
 	})

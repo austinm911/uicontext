@@ -105,7 +105,7 @@ export const TicketSide = <M>(h: Html.H<M>, options: SideOptions<M>) => {
 			h.div.attrs(sx(styles.fieldStack)).children(TagInput(h, {
 				key: "tags",
 				props: { label: "Tags", tags: values.tags, suggestions: options.tags, placeholder: "Add a tag", disabled: locked },
-				onEmit: { RequestedTags: ({ tags }) => options.pick("tags", tags) },
+				onEmit: { RequestedChange: ({ tags }) => options.pick("tags", tags) },
 			}), refusals["tags"] !== undefined && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusals["tags"])),
 			h.div.attrs(sx(styles.fieldStack)).children(DatePicker(h, {
 				key: "due",

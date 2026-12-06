@@ -95,6 +95,8 @@ export interface BannerAction<M> {
 	/** A link, for an action that's another page. */
 	readonly href?: string
 	/** A message, for an action done here. */
+	readonly onPress?: M
+	/** @deprecated Use `onPress`. */
 	readonly onClick?: M
 }
 
@@ -140,9 +142,9 @@ export const Banner = <M>(h: Html.H<M>, options: BannerOptions<M>) => {
 			? null
 			: action.href !== undefined
 				? h.a.attrs({ href: action.href, ...sx(styles.action) }).children(action.label)
-				: action.onClick === undefined
+				: (action.onPress ?? action.onClick) === undefined
 					? null
-					: h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", action.onClick).children(action.label),
+					: h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", (action.onPress ?? action.onClick)!).children(action.label),
 		options.onDismiss === undefined
 			? null
 			: h.button

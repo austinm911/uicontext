@@ -53,9 +53,9 @@ export const CardPanel = Html.component({
 			InspectorSection(h, {
 				title: "Auto layout",
 				children: [
-					SizingControl(h, { axis: "w", value: m.w, allow: ["fixed", "hug", "fill"], onPick: (value) => Message.PickedSizing({ axis: "w", value }) }),
-					SizingControl(h, { axis: "h", value: m.h, allow: ["fixed", "hug", "fill"], onPick: (value) => Message.PickedSizing({ axis: "h", value }) }),
-					AlignmentGrid(h, { x: m.layout.alignX, y: m.layout.alignY, direction: m.layout.direction, onPick: (x, y) => Message.PickedAlign({ x, y }) }),
+					SizingControl(h, { axis: "w", value: m.w, allow: ["fixed", "hug", "fill"], onChange: (value) => Message.PickedSizing({ axis: "w", value }) }),
+					SizingControl(h, { axis: "h", value: m.h, allow: ["fixed", "hug", "fill"], onChange: (value) => Message.PickedSizing({ axis: "h", value }) }),
+					AlignmentGrid(h, { x: m.layout.alignX, y: m.layout.alignY, direction: m.layout.direction, onChange: (x, y) => Message.PickedAlign({ x, y }) }),
 					PaddingBox(h, {
 						key: "padding",
 						value: m.layout.padding,

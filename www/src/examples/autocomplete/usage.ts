@@ -8,4 +8,4 @@ const Message = UiSchema.TaggedEnum({ ChangedCity: { value: Schema.String } })
 const cities = ["Lisbon", "London", "Los Angeles", "Lyon"].map((label) => ({ value: label, label }))
 
 export const City = (h: Html.H<typeof Message.Type>, city: string) =>
-	Autocomplete(h, { key: "city", props: { label: "City", value: city, suggestions: cities }, onEmit: { Changed: ({ value }) => Message.ChangedCity({ value }) } })
+	Autocomplete(h, { key: "city", props: { label: "City", value: city, suggestions: cities }, onEmit: { RequestedChange: ({ value }) => Message.ChangedCity({ value }) } })

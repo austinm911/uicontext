@@ -329,7 +329,7 @@ export const VariantEditor = Html.component({
 							TagInput(h, {
 								key: `values-${i}`,
 								props: { label: o.name, tags: o.values, placeholder: t(h, "variantEditor.typeAValueThen"), ...(props.suggestions?.[o.name] === undefined ? {} : { suggestions: props.suggestions[o.name]! }) },
-								onEmit: only({ RequestedTags: ({ tags }) => VariantEditorMessage.ChangedValues({ index: i, values: tags }) }),
+								onEmit: only({ RequestedChange: ({ tags }) => VariantEditorMessage.ChangedValues({ index: i, values: tags }) }),
 							}),
 						)
 						: h.div.key(`o${i}`).attrs(sx(styles.option)).children(
@@ -345,7 +345,7 @@ export const VariantEditor = Html.component({
 								TagInput(h, {
 									key: `values-${i}`,
 									props: { label: o.name.trim() === "" ? t(h, "variantEditor.optionNValues", { n: i + 1 }) : t(h, "variantEditor.nameValues", { name: o.name }), tags: o.values, placeholder: t(h, "variantEditor.typeAValueThen"), ...(props.suggestions?.[o.name] === undefined ? {} : { suggestions: props.suggestions[o.name]! }) },
-									onEmit: only({ RequestedTags: ({ tags }) => VariantEditorMessage.ChangedValues({ index: i, values: tags }) }),
+									onEmit: only({ RequestedChange: ({ tags }) => VariantEditorMessage.ChangedValues({ index: i, values: tags }) }),
 								}),
 							),
 							h.button

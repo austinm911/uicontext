@@ -23,7 +23,7 @@ export const IssueLabels = Html.component({
 		h.div.attrs(sx(styles.wrap)).children(
 			TagInput(h, {
 				props: { label: "Labels", tags: chosen, suggestions: labels, placeholder: "Add a label", max: 6, description: "Enter or a comma adds one. Paste a list to add several." },
-				onEmit: { RequestedTags: ({ tags }) => Message.RequestedLabels({ tags }) },
+				onEmit: { RequestedChange: ({ tags }) => Message.RequestedLabels({ tags }) },
 			}),
 		),
 })

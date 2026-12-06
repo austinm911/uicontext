@@ -269,7 +269,7 @@ export interface ReactionPickerOptions<M> {
 	/** the browser opened or closed it (its button, Escape, a click outside) */
 	readonly onOpenChange: (open: boolean) => M
 	/** the reader picked an emoji: add theirs, or take it back if it's already theirs */
-	readonly onPick: (emoji: string, on: boolean) => M
+	readonly onToggle: (emoji: string, on: boolean) => M
 	/** what the reader has already reacted with, shown chosen */
 	readonly mine?: ReadonlyArray<string>
 	/** the emoji to offer; a common set by default */
@@ -291,7 +291,7 @@ export const ReactionPicker = <M>(h: Html.H<M>, options: ReactionPickerOptions<M
 		children: [ReactionGrid(h, {
 			...(options.mine === undefined ? {} : { mine: options.mine }),
 			...(options.choices === undefined ? {} : { choices: options.choices }),
-			choice: (button, emoji, on) => button.on("click", options.onPick(emoji, on)),
+			choice: (button, emoji, on) => button.on("click", options.onToggle(emoji, on)),
 		})],
 	}),
 ]
@@ -302,7 +302,7 @@ export interface ReactionsOptions<M> {
 	/** the reader pressed a chip: `on` adds theirs, false takes it back */
 	readonly onToggle: (emoji: string, on: boolean) => M
 	/** a picker after the chips, to add a new one */
-	readonly picker?: Omit<ReactionPickerOptions<M>, "onPick" | "mine">
+	readonly picker?: Omit<ReactionPickerOptions<M>, "onToggle" | "mine">
 	/** "react" when the reader may react; read-only chips without it */
 	readonly can?: ReadonlyArray<"react">
 }
@@ -318,6 +318,6 @@ export const Reactions = <M>(h: Html.H<M>, options: ReactionsOptions<M>) => {
 			chip: (button, emoji, on) => button.on("click", options.onToggle(emoji, on)),
 		}),
 		options.picker !== undefined && canReact &&
-			ReactionPicker(h, { ...options.picker, onPick: options.onToggle, mine: options.reactions.filter((r) => r.mine).map((r) => r.emoji) }),
+			ReactionPicker(h, { ...options.picker, onToggle: options.onToggle, mine: options.reactions.filter((r) => r.mine).map((r) => r.emoji) }),
 	)
 }

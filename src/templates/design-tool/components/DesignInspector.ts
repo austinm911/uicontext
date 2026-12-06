@@ -117,7 +117,7 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 		NumberScrubber(h, {
 			key: `field-${field}`,
 			props: { label, name, value, ...extra },
-			onEmit: { RequestedValue: ({ value: v, live }) => on.number(field, v, live), RequestedShift: ({ by, live }) => on.shift(field, by, live) },
+			onEmit: { RequestedChange: ({ value: v, live }) => on.number(field, v, live), RequestedShift: ({ by, live }) => on.shift(field, by, live) },
 		})
 	const frames = shapes.filter((s) => s.kind === "frame" || s.kind === "component" || s.kind === "instance")
 	const allFrames = frames.length === shapes.length
@@ -167,13 +167,13 @@ export const DesignInspector = <M>(h: Html.H<M>, options: {
 			key: "layout",
 			title: anyLayout ? "Auto layout" : "Layout",
 			// on loose layers, auto layout wraps them in a stack
-			actions: allFrames || !anyLayout ? [IconButton(h, { label: anyLayout ? "Remove auto layout" : allFrames && shapes.length === 1 ? "Add auto layout" : "Wrap in auto layout", icon: anyLayout ? "minus" : "plus", onClick: on.autoLayout(!anyLayout) })] : undefined,
+			actions: allFrames || !anyLayout ? [IconButton(h, { label: anyLayout ? "Remove auto layout" : allFrames && shapes.length === 1 ? "Add auto layout" : "Wrap in auto layout", icon: anyLayout ? "minus" : "plus", onPress: on.autoLayout(!anyLayout) })] : undefined,
 			children: [
 				InspectorRow(h, [num("w", "W", "Width", common(shapes.map((s) => Math.round(s.w))), { min: 1, precision: 0 }), num("h", "H", "Height", common(shapes.map((s) => Math.round(s.h))), { min: 1, precision: 0 })]),
-				(anyLayout || inLayout) && SizingControl(h, { axis: "w", value: common(shapes.map((s) => s.sizingW ?? "fixed")), allow: ["fixed", ...(anyLayout ? ["hug" as const] : []), ...(inLayout ? ["fill" as const] : [])], onPick: (v) => on.sizing("w", v) }),
-				(anyLayout || inLayout) && SizingControl(h, { axis: "h", value: common(shapes.map((s) => s.sizingH ?? "fixed")), allow: ["fixed", ...(anyLayout ? ["hug" as const] : []), ...(inLayout ? ["fill" as const] : [])], onPick: (v) => on.sizing("h", v) }),
+				(anyLayout || inLayout) && SizingControl(h, { axis: "w", value: common(shapes.map((s) => s.sizingW ?? "fixed")), allow: ["fixed", ...(anyLayout ? ["hug" as const] : []), ...(inLayout ? ["fill" as const] : [])], onChange: (v) => on.sizing("w", v) }),
+				(anyLayout || inLayout) && SizingControl(h, { axis: "h", value: common(shapes.map((s) => s.sizingH ?? "fixed")), allow: ["fixed", ...(anyLayout ? ["hug" as const] : []), ...(inLayout ? ["fill" as const] : [])], onChange: (v) => on.sizing("h", v) }),
 				anyLayout && layout !== null && h.div.attrs(sx(styles.auto)).children(
-					AlignmentGrid(h, { key: "layout-align", x: layout.alignX, y: layout.alignY, direction: layout.direction, onPick: on.layoutAlign }),
+					AlignmentGrid(h, { key: "layout-align", x: layout.alignX, y: layout.alignY, direction: layout.direction, onChange: on.layoutAlign }),
 					h.div.attrs(sx(styles.autoFields)).children(
 						h.select.attrs({ "aria-label": "Direction", ...sx(styles.select) })
 							.on("change", ({ value }) => on.direction(value === "row" ? "row" : "column"))

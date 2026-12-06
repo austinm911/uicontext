@@ -9,7 +9,7 @@ export const WidthField = (h: Html.H<typeof Message.Type>, width: number) =>
 	NumberScrubber(h, {
 		props: { label: "W", name: "Width", value: width, min: 1 },
 		onEmit: {
-			RequestedValue: ({ value, live }) => Message.RequestedWidth({ value, live }),
+			RequestedChange: ({ value, live }) => Message.RequestedWidth({ value, live }),
 			RequestedShift: ({ by, live }) => Message.RequestedWidth({ value: width + by, live }),
 		},
 	})

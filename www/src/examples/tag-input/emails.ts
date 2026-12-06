@@ -32,7 +32,7 @@ export const InviteByEmail = Html.component({
 						placeholder: "name@company.com",
 						max: 20,
 					},
-					onEmit: { RequestedTags: ({ tags }) => Message.RequestedInvitees({ tags }) },
+					onEmit: { RequestedChange: ({ tags }) => Message.RequestedInvitees({ tags }) },
 				}),
 			),
 			Button(h, { tone: "primary" }).attrs({ disabled: invitees.length === 0 ? "" : undefined }).children(invitees.length === 0 ? "Send invites" : `Send ${formatCount(invitees.length, "invite")}`),

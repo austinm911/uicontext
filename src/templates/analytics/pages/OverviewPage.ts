@@ -201,7 +201,7 @@ export const OverviewPageNoDeps = Html.component({
 						headings: compare ? ["Source", "Visitors", "Conversion", "Change"] : ["Source", "Visitors", "Conversion"],
 						sorted: false,
 						format: number,
-						onPick: (source) => OverviewPageMessage.ClickedSource({ source }),
+						onSelect: (source) => OverviewPageMessage.ClickedSource({ source }),
 						items: (data?.sources ?? []).map((s) => ({
 							id: s.source,
 							label: s.source,

@@ -6,4 +6,4 @@ import { CanvasTool } from "../../../../src/canvas/Viewport.ts"
 const Message = UiSchema.TaggedEnum({ PickedTool: { tool: CanvasTool } })
 
 export const Tools = (h: Html.H<typeof Message.Type>, tool: CanvasTool) =>
-	Toolbar(h, { tool, groups: boardTools, onPick: (picked) => Message.PickedTool({ tool: picked }) })
+	Toolbar(h, { tool, groups: boardTools, onToolChange: (picked) => Message.PickedTool({ tool: picked }) })

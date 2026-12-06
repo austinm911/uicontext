@@ -19,7 +19,7 @@ import { currencyOf, localeOf, t } from "./Locale.ts"
 // option is picked) and how many are left, read out as they change.
 //
 //   VariantPicker(h, { id: "tee", value: product.variants, picked: model.picked,
-//     swatches: { Black: "#18181b", Sand: "#d6c7a1" }, onPick: (picked) => Msg.Picked({ picked }) })
+//     swatches: { Black: "#18181b", Sand: "#d6c7a1" }, onChange: (picked) => Msg.Picked({ picked }) })
 //
 // `pickValue`, `valueState`, `variantOf` and `firstAvailable` work on a value alone, on a server too.
 
@@ -153,7 +153,7 @@ export interface VariantPickerOptions<M> {
 	/** A pick per option, in order; null where nothing is picked. `firstAvailable` gives a starting set. */
 	readonly picked: Picks
 	/** Called with the picks after a choice, conflicting picks cleared (`pickValue`). */
-	readonly onPick: (picked: Picks) => M
+	readonly onChange: (picked: Picks) => M
 	/** A CSS color per value: an option whose values all have one shows swatches. */
 	readonly swatches?: Readonly<Record<string, string>>
 	/** ISO 4217: "USD" by default. */
@@ -209,7 +209,7 @@ export const VariantPicker = <M>(h: Html.H<M>, options: VariantPickerOptions<M>)
 		)
 		const noteId = `${name}-note`
 		const note = missingAt === option && h.p.attrs({ id: noteId, role: "alert", ...sx(styles.note) }).children(t(h, "variantPicker.chooseAName", { name: o.name.toLocaleLowerCase() }))
-		const pick = (value: string) => options.onPick(pickValue(set, picked, option, value))
+		const pick = (value: string) => options.onChange(pickValue(set, picked, option, value))
 
 		if (o.values.length > (options.selectAbove ?? 10)) {
 			const id = `${name}-select`

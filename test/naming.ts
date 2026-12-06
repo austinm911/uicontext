@@ -26,6 +26,30 @@ export const naming: ReadonlyArray<Naming> = [
 		not: [/\bChose(?:[A-Z]\w*)?\b/u, /\bRequestedChoose\w*/u],
 	},
 	{
+		concept: "an event asking the parent to store a new value for the piece's value prop",
+		name: "RequestedChange, carrying that prop: RequestedChange({ value }), RequestedChange({ tags })",
+		in: "source",
+		not: [/^\s+(RequestedSelected|RequestedTags|RequestedValue): [{(]/u],
+	},
+	{
+		concept: "a view function's callback for a controlled prop",
+		name: "onChange for its value, on<Prop>Change for another (onOpenChange, onStateChange, onToolChange)",
+		in: "source",
+		not: [/\breadonly onState\??:/u, /\breadonly onPick\??:/u],
+	},
+	{
+		concept: "a view function's callback for an item chosen from a list, which isn't a value it holds",
+		name: "onSelect",
+		in: "source",
+		not: [/\breadonly onPick\??:/u],
+	},
+	{
+		concept: "a view function's callback for a button",
+		name: "onPress, as Effect UI's Button takes",
+		in: "source",
+		not: [/\breadonly onClick\??:/u],
+	},
+	{
 		concept: "a message: a fact about what happened, never an instruction",
 		name: "<Verb><Thing> in the past tense: UpdatedFilter, PickedPriority, ToggledAway",
 		in: "source",

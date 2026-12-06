@@ -9,7 +9,7 @@ import { localeOf } from "./Locale.ts"
 // BarList: ranked rows, each with a bar behind it as long as its share of the largest: top pages,
 // referrers, countries, products by revenue, the events a user fires most. The label and the value
 // are text, so the list reads on its own; the bar is drawing only. Largest first unless `sorted`
-// is false. With `href` a row is a link to its own report; with `onPick` it's a button, as for a
+// is false. With `href` a row is a link to its own report; with `onSelect` it's a button, as for a
 // row that filters the page by it. `columns` adds more numbers after the value, each under its
 // heading, as a top-pages table has views and bounce beside visitors; in a narrow list they give way
 // and the value stays.
@@ -106,7 +106,7 @@ export interface BarListOptions<M> {
 	/** Column headings over the rows: ["Page", "Views"], then one per extra column. */
 	readonly headings?: ReadonlyArray<string>
 	/** Makes each row a button that asks for this: filter the page by it. */
-	readonly onPick?: (id: string) => M
+	readonly onSelect?: (id: string) => M
 	/** Keeps the given order instead of putting the largest first. */
 	readonly sorted?: boolean
 	/** Draws only this many rows. */
@@ -152,8 +152,8 @@ export const BarList = <M>(h: Html.H<M>, options: BarListOptions<M>): View.Conte
 				return h.li.key(row.id).children(
 					row.href !== undefined
 						? h.a.attrs({ href: row.href, ...sx(styles.row, styles.link, styles.coarse) }).children(...inner)
-						: options.onPick !== undefined
-							? h.button.attrs({ type: "button", ...sx(styles.row, styles.button, styles.coarse) }).on("click", options.onPick(row.id)).children(...inner)
+						: options.onSelect !== undefined
+							? h.button.attrs({ type: "button", ...sx(styles.row, styles.button, styles.coarse) }).on("click", options.onSelect(row.id)).children(...inner)
 							: h.div.attrs(sx(styles.row)).children(...inner),
 				)
 			}),

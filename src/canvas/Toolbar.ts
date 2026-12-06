@@ -102,13 +102,13 @@ const styles = stylex.create({
 export interface ToolbarOptions<M, E extends View.Children<M>> {
 	readonly tool: CanvasTool
 	readonly groups: ReadonlyArray<ToolbarGroup>
-	readonly onPick: (tool: CanvasTool) => M
+	readonly onToolChange: (tool: CanvasTool) => M
 	/** the tool each group shows, by group id: the caller remembers the last one used */
 	readonly shown?: Readonly<Record<string, CanvasTool>>
 	readonly mode?: {
 		readonly value: CanvasMode
 		readonly options: ReadonlyArray<CanvasMode>
-		readonly onPick: (mode: CanvasMode) => M
+		readonly onChange: (mode: CanvasMode) => M
 	}
 	/** controls after the tools: undo and redo, a zoom */
 	readonly end?: E
@@ -133,7 +133,7 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 					title: name,
 					"data-tool": shownTool.tool,
 					...sx(styles.tool, on && styles.toolOn),
-				}).on("click", options.onPick(shownTool.tool)).children(ToolIcon(h, shownTool.tool)),
+				}).on("click", options.onToolChange(shownTool.tool)).children(ToolIcon(h, shownTool.tool)),
 				group.tools.length > 1 && h.span.attrs(sx(styles.flyout)).children(Menu(h, {
 					key: `flyout-${group.id}`,
 					props: {
@@ -144,7 +144,7 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 						size: "xs",
 						entries: group.tools.map((tool) => ({ _tag: "Item" as const, value: tool.tool, label: t(h, tool.label), ...(tool.shortcut !== undefined && { shortcut: tool.shortcut }) })),
 					},
-					onEmit: (event) => (event._tag === "RequestedPick" ? options.onPick(event.value as CanvasTool) : undefined),
+					onEmit: (event) => (event._tag === "RequestedPick" ? options.onToolChange(event.value as CanvasTool) : undefined),
 				})),
 			)
 		}),
@@ -155,7 +155,7 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 			size: "sm",
 			value: options.mode.value,
 			options: options.mode.options.map((m) => ({ value: m, label: modeNames[m] })),
-			onChange: (value) => options.mode!.onPick(value as CanvasMode),
+			onChange: (value) => options.mode!.onChange(value as CanvasMode),
 		})),
 		options.end !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
 		options.end,

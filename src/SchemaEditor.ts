@@ -332,7 +332,7 @@ export const SchemaEditor = Html.component({
 							? TagInput(h, {
 								key: `values-${f.id}`,
 								props: { label: t(h, "schemaEditor.valuesOfLabel", { label }), tags: f.values ?? [], placeholder: t(h, "schemaEditor.typeAValueThen") },
-								onEmit: { RequestedTags: ({ tags }) => SchemaEditorMessage.UpdatedField({ id: f.id, patch: { values: tags } }) },
+								onEmit: { RequestedChange: ({ tags }) => SchemaEditorMessage.UpdatedField({ id: f.id, patch: { values: tags } }) },
 							})
 							: null,
 						problem === undefined ? null : h.p.attrs({ id: `${base}-${f.id}-problem`, ...sx(styles.problem) }).children(problem),
