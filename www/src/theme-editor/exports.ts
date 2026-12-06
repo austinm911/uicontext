@@ -44,6 +44,16 @@ export const styleXFile = (spec: ThemeSpec, tokens: Tokens, link: string): strin
 	const values = cssValues(tokens)
 	const changed = changedGroups(tokens)
 	const href = fonts[spec.font].href
+	if (changed.length === 0 && href === null)
+		return [
+			"// The default UiContext theme: the installed tokens already look like this, so there's nothing to override.",
+			"// Change a color, the type or the shape in the editor to get a theme here:",
+			`//   ${link}`,
+			"",
+			"/** Empty until the theme changes something; `sx(...theme)` still works. */",
+			"export const theme = [] as const",
+			"",
+		].join("\n")
 	const lines = [
 		"// A UiContext theme. Open it in the editor:",
 		`//   ${link}`,
