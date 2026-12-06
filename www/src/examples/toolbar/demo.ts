@@ -25,8 +25,8 @@ export const EditorTools = Html.component({
 			tool: m.tool,
 			groups: designTools,
 			shown: m.shown,
-			onPick: (tool) => Message.PickedTool({ tool }),
-			mode: { value: m.mode, options: ["design", "prototype", "inspect"], onPick: (mode) => Message.PickedMode({ mode }) },
+			onToolChange: (tool) => Message.PickedTool({ tool }),
+			mode: { value: m.mode, options: ["design", "prototype", "inspect"], onChange: (mode) => Message.PickedMode({ mode }) },
 		}),
 })
 

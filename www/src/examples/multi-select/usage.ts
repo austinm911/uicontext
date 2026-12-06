@@ -14,5 +14,5 @@ const teams = [
 export const Teams = (h: Html.H<typeof Message.Type>, selected: ReadonlyArray<string>) =>
 	MultiSelect(h, {
 		props: { label: "Teams", options: teams, selected },
-		onEmit: { RequestedSelected: ({ selected }) => Message.ChangedTeams({ selected }) },
+		onEmit: { RequestedChange: ({ selected }) => Message.ChangedTeams({ selected }) },
 	})

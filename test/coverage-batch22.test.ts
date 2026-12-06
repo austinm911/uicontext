@@ -34,14 +34,14 @@ describe("variant picker", () => {
 	})
 
 	it("draws swatches, sizes, the price range and the stock", async () => {
-		const html = await ssr(page((h) => VariantPicker(h, { id: "t", value: tee, picked: ["Black", null], swatches: { Black: "#000", Sand: "#d6c7a1" }, onPick: () => undefined as never })), {})
+		const html = await ssr(page((h) => VariantPicker(h, { id: "t", value: tee, picked: ["Black", null], swatches: { Black: "#000", Sand: "#d6c7a1" }, onChange: () => undefined as never })), {})
 		const text = textOf(html)
 		expect((html.match(/type="radio"/g) ?? []).length).toBe(5)
 		expect(html).toContain('aria-label="M, sold out"')
 		expect(text).toContain("$48.00–$52.00")
-		const picked = await ssr(page((h) => VariantPicker(h, { id: "t", value: tee, picked: ["Black", "S"], onPick: () => undefined as never })), {})
+		const picked = await ssr(page((h) => VariantPicker(h, { id: "t", value: tee, picked: ["Black", "S"], onChange: () => undefined as never })), {})
 		expect(textOf(picked)).toContain("Only 3 left")
-		const sand = await ssr(page((h) => VariantPicker(h, { id: "t", value: tee, picked: ["Sand", null], missing: true, onPick: () => undefined as never })), {})
+		const sand = await ssr(page((h) => VariantPicker(h, { id: "t", value: tee, picked: ["Sand", null], missing: true, onChange: () => undefined as never })), {})
 		expect(sand).toContain('aria-label="XL, not made in Sand"')
 		expect(textOf(sand)).toContain("Choose a size.")
 	})

@@ -670,7 +670,7 @@ const Controls = (h: H, model: ThemeEditorModel, tokens: Tokens, report: Readonl
 			key: field,
 			props: { label, name, value: spec[field], min: ranges[field].min, max: ranges[field].max, step: 1, unit: "px", precision: 0 },
 			onEmit: {
-				RequestedValue: ({ value, live: isLive }) => M.RequestedScrubberValue({ field, value, live: isLive }),
+				RequestedChange: ({ value, live: isLive }) => M.RequestedScrubberValue({ field, value, live: isLive }),
 				RequestedShift: ({ by, live: isLive }) => M.RequestedScrubberValue({ field, value: spec[field] + by, live: isLive }),
 			},
 		})

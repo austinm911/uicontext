@@ -130,13 +130,13 @@ const styles = stylex.create({
 /** A command per card, for an empty screen: one click starts it. */
 export const CommandCards = <M>(h: Html.H<M>, options: {
 	readonly commands: ReadonlyArray<PluginCommand & { readonly plugin: string; readonly pluginName?: string }>
-	readonly onPick: (plugin: string, command: string) => M
+	readonly onSelect: (plugin: string, command: string) => M
 	readonly label?: string
 	readonly style?: Style
 }) =>
 	h.ul.attrs({ "aria-label": options.label ?? t(h, "pluginMenu.commands"), ...sx(styles.grid, options.style) }).children(options.commands.map((command) =>
 		h.li.key(`${command.plugin}:${command.name}`).children(
-			h.button.attrs({ type: "button", ...sx(styles.card) }).on("click", options.onPick(command.plugin, command.name)).children(
+			h.button.attrs({ type: "button", ...sx(styles.card) }).on("click", options.onSelect(command.plugin, command.name)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(
 					h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w180) })
 						.children(h.path.attr("d", "M9 20 15 4")),

@@ -93,9 +93,9 @@ export const ProductEditorPageMessage = UiSchema.TaggedEnum({
 	UpdatedBasePrice: { text: Schema.String },
 	UpdatedCost: { text: Schema.String },
 	ClickedApplyPrice: {},
-	RequestedSizes: { tags: Schema.Array(Schema.String) },
-	RequestedColors: { tags: Schema.Array(Schema.String) },
-	RequestedTags: { tags: Schema.Array(Schema.String) },
+	UpdatedSizes: { tags: Schema.Array(Schema.String) },
+	UpdatedColors: { tags: Schema.Array(Schema.String) },
+	UpdatedTags: { tags: Schema.Array(Schema.String) },
 	UpdatedVariant: { index: Schema.Number, field: Schema.Literals(["price", "compareAt", "sku", "stock"]), value: Schema.String },
 	ChangedVariants: { value: VariantSet },
 	PickedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
@@ -148,8 +148,8 @@ const EditorAgent = Agent.contract({
 	snapshot: { schema: Schema.Struct({ dirty: Schema.Boolean }), from: (model) => ({ dirty: model.draft !== null }) },
 	actions: {
 		UpdatedField: { description: "Change the title, handle, description, seoTitle or seoDescription" },
-		RequestedSizes: { description: "Set the sizes, smallest first" },
-		RequestedColors: { description: "Set the colors" },
+		UpdatedSizes: { description: "Set the sizes, smallest first" },
+		UpdatedColors: { description: "Set the colors" },
 		UpdatedVariant: { description: "Change a variant row's price, compareAt, sku or stock (as typed text)" },
 		SubmittedProduct: { description: "Save the product" },
 	},
@@ -214,12 +214,12 @@ export const ProductEditorPageNoDeps = Html.component({
 				const price = parseMoney($.model.basePrice)
 				return price === null || price <= 0 ? $.evolve({ error: "Enter a price like 48 or 48.50 to apply it to every variant." }) : edit((d) => ({ ...d, variants: d.variants.map((v) => ({ ...v, price })) }))
 			},
-			RequestedSizes: ({ tags }) => edit((d) => {
+			UpdatedSizes: ({ tags }) => edit((d) => {
 				const sizes = [...tags].sort((a, b) => (sizeOrder.includes(a) && sizeOrder.includes(b) ? sizeOrder.indexOf(a) - sizeOrder.indexOf(b) : 0))
 				return { ...d, sizes, variants: rebuildVariants(d.variants, sizes, d.colors, base) }
 			}),
-			RequestedColors: ({ tags }) => edit((d) => ({ ...d, colors: tags, variants: rebuildVariants(d.variants, d.sizes, tags, base) })),
-			RequestedTags: ({ tags }) => edit((d) => ({ ...d, tags })),
+			UpdatedColors: ({ tags }) => edit((d) => ({ ...d, colors: tags, variants: rebuildVariants(d.variants, d.sizes, tags, base) })),
+			UpdatedTags: ({ tags }) => edit((d) => ({ ...d, tags })),
 			UpdatedVariant: ({ index, field, value }) => edit((d) => ({
 				...d,
 				variants: d.variants.map((v, i) => {
@@ -299,7 +299,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 						Textarea(h).attrs({ ...attrs, rows: "4" }).value(d.description).on("input", ({ value }) => field("description")(value))),
 					FormField(h, { id: "product-kind", label: "Type" }, (attrs) => Select(h).attrs(attrs).value(d.kind).on("change", ({ value }) => ProductEditorPageMessage.PickedKind({ kind: value }))
 						.children(Kind.literals.map((k) => h.option.key(k).attrs({ value: k }).children(k[0]!.toUpperCase() + k.slice(1))))),
-					h.div.attrs(sx(fullRow)).children(TagInput(h, { key: "tags", props: { label: "Tags", tags: d.tags, suggestions: ["bestseller", "gift", "new", "limited"], placeholder: "Add a tag" }, onEmit: { RequestedTags: ({ tags }) => ProductEditorPageMessage.RequestedTags({ tags }) } })),
+					h.div.attrs(sx(fullRow)).children(TagInput(h, { key: "tags", props: { label: "Tags", tags: d.tags, suggestions: ["bestseller", "gift", "new", "limited"], placeholder: "Add a tag" }, onEmit: { RequestedChange: ({ tags }) => ProductEditorPageMessage.UpdatedTags({ tags }) } })),
 				])] }),
 				FormSection(h, { title: "Pictures", description: "The first is the cover. Without any, the shop draws the product.", children: [
 					Dropzone(h, {

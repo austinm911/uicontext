@@ -46,7 +46,7 @@ const Page = Html.component({
 			props: { ...setting, levels: [org, team, model.value === null ? channel : { ...channel, value: model.value }] },
 			onEmit: {
 				RequestedInherit: () => PageMessage.Set({ value: null }),
-				RequestedValue: ({ value }) => PageMessage.Set({ value }),
+				RequestedChange: ({ value }) => PageMessage.Set({ value }),
 			},
 		}),
 })
@@ -91,7 +91,7 @@ describe("K-SCOPE", () => {
 				Effect.gen(function* () {
 					const s = yield* Story.make(ScopeSetting, setting)
 					s.send(ScopeSettingMessage.PickedValue({ value: "mention" })).emitted(
-						ScopeSettingEvents.RequestedValue({ value: "mention" }),
+						ScopeSettingEvents.RequestedChange({ value: "mention" }),
 					)
 					s.send(ScopeSettingMessage.PickedValue({ value: "awake" }))
 					s.send(ScopeSettingMessage.PickedInherit())

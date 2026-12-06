@@ -33,7 +33,7 @@ export const Modes = Html.component({
 	init: () => ({ mode: "work" }),
 	update: { PickedMode: ($, { mode }) => $.evolve({ mode }) },
 	view: (h, model) => h.div.attrs(sx(styles.row)).children(
-		ModePicker(h, { modes, value: model.mode, onPick: (mode) => Message.PickedMode({ mode }) }),
+		ModePicker(h, { modes, value: model.mode, onChange: (mode) => Message.PickedMode({ mode }) }),
 		h.span.attrs({ role: "status", ...sx(styles.note) }).children(modes.find((m) => m.id === model.mode)?.description ?? ""),
 	),
 })

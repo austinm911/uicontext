@@ -13,7 +13,7 @@ import { only } from "./Emit.ts"
 // and once one is open, moving to the next name opens its menu at once.
 //
 //   Menubar(h, { label: "Editor", menus: [{ name: "File", entries: fileEntries }, …],
-//     state: model.menubar, onState: (s) => Msg.Menubar({ s }), onSelect: (event, menu) => … })
+//     state: model.menubar, onStateChange: (s) => Msg.Menubar({ s }), onSelect: (event, menu) => … })
 //
 // The kit's Menubar: one name is a Tab stop, Left and Right move along the bar, Enter, Space or
 // Down opens a menu, and inside it Left and Right move to the neighbouring menu. Escape closes it
@@ -86,7 +86,7 @@ export interface MenubarOptions<M> {
 	readonly label: string
 	readonly menus: ReadonlyArray<MenubarMenu>
 	readonly state: MenubarState
-	readonly onState: (state: MenubarState) => M
+	readonly onStateChange: (state: MenubarState) => M
 	/** An action picked, a checkbox toggled or a radio option chosen, with the menu it was in. */
 	readonly onSelect: (event: typeof MenuEvents.Type, menu: string) => M | undefined
 	/** A border and a surface around the bar. */
@@ -113,9 +113,9 @@ export const Menubar = <M>(h: Html.H<M>, options: MenubarOptions<M>) => {
 						key: `${options.key ?? "menubar"}-${m.name}`,
 						props: { open, items: itemsOf(m.entries), disabled: m.disabled === true },
 						onEmit: only({
-							RequestedOpen: () => options.onState({ open: m.name, submenu: null }),
+							RequestedOpen: () => options.onStateChange({ open: m.name, submenu: null }),
 							// a menu that closes because the next one opened reports after it: keep the new one
-							RequestedClose: () => (state.open === m.name ? options.onState(menubarClosed) : undefined),
+							RequestedClose: () => (state.open === m.name ? options.onStateChange(menubarClosed) : undefined),
 							Picked: ({ value, checked }) => pick(value, checked),
 						}),
 						view: (menu) =>
@@ -127,8 +127,8 @@ export const Menubar = <M>(h: Html.H<M>, options: MenubarOptions<M>) => {
 											? menuRows(h, menu, m.entries, {
 													submenu: open ? state.submenu : null,
 													pick,
-													openSubmenu: (value) => options.onState({ open: m.name, submenu: value }),
-													closeSubmenu: (value) => options.onState({ open: state.open, submenu: state.submenu === value ? null : state.submenu }),
+													openSubmenu: (value) => options.onStateChange({ open: m.name, submenu: value }),
+													closeSubmenu: (value) => options.onStateChange({ open: state.open, submenu: state.submenu === value ? null : state.submenu }),
 												})
 											: []),
 									),

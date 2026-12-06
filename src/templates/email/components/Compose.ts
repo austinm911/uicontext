@@ -361,7 +361,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 		const id = props.initial.id
 		const title = model.subject.trim() === "" ? (props.initial.thread === null ? "New message" : "Reply") : model.subject
 		const tip = (key: string, icon: Parameters<typeof IconButton>[1]["icon"], label: string, message: ComposeWindowMessage, shortcut?: string) =>
-			IconButton(h, { key, icon, label, tip: model.tip, onTip: (t) => ComposeWindowMessage.ChangedTip({ tip: t }), onClick: message, ...(shortcut === undefined ? {} : { shortcut }) })
+			IconButton(h, { key, icon, label, tip: model.tip, onTip: (t) => ComposeWindowMessage.ChangedTip({ tip: t }), onPress: message, ...(shortcut === undefined ? {} : { shortcut }) })
 		const status = model.savedAt !== null && model.savedRevision === model.revision ? "Draft saved"
 			: model.revision > model.savedRevision && model.savedAt !== null ? "Saving…" : ""
 		const signature = props.signatures.find((s) => s.id === model.signature)

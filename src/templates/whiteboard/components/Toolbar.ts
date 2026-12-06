@@ -59,7 +59,7 @@ const name = (t: BoardTool) => [t.digit, t.key].filter((k): k is string => k !==
 export interface ToolbarOptions<M> {
 	readonly tool: CanvasTool
 	readonly locked: boolean
-	readonly onPick: (tool: CanvasTool) => M
+	readonly onToolChange: (tool: CanvasTool) => M
 	readonly onLock: M
 	readonly assistant: { readonly open: boolean; readonly onToggle: M }
 	/** a phone: fewer tools, the rest in More */
@@ -78,7 +78,7 @@ export const BoardToolbar = <M>(h: Html.H<M>, options: ToolbarOptions<M>) => {
 			title: keys.length === 0 ? t.label : `${t.label} — ${keys.map((k) => formatKeys(k)).join(" or ")}`,
 			"data-tool": t.tool,
 			...sx(chrome.icon, on && chrome.iconOn),
-		}).on("click", options.onPick(t.tool)).children(
+		}).on("click", options.onToolChange(t.tool)).children(
 			// the digit lives in the tooltip and the spoken name, not under every icon
 			Icon(h, t.icon),
 		)
@@ -111,7 +111,7 @@ export const BoardToolbar = <M>(h: Html.H<M>, options: ToolbarOptions<M>) => {
 				align: "end",
 				entries: hidden.map((t) => ({ _tag: "Item" as const, value: t.tool, label: t.label })),
 			},
-			onEmit: (event) => (event._tag === "RequestedPick" ? options.onPick(event.value as CanvasTool) : undefined),
+			onEmit: (event) => (event._tag === "RequestedPick" ? options.onToolChange(event.value as CanvasTool) : undefined),
 		})),
 		h.span.key("sep-ai").attrs({ "aria-hidden": "true", ...sx(chrome.sep) }),
 		h.button.key("assistant").attrs({

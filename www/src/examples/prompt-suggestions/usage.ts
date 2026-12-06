@@ -6,4 +6,4 @@ import { type PromptSuggestion, PromptSuggestions, promptOf } from "../../../../
 const Message = UiSchema.TaggedEnum({ PickedSuggestion: { prompt: Schema.String } })
 
 export const Starters = (h: Html.H<typeof Message.Type>, suggestions: ReadonlyArray<PromptSuggestion>) =>
-	PromptSuggestions(h, { suggestions, onPick: (s) => Message.PickedSuggestion({ prompt: promptOf(s) }) })
+	PromptSuggestions(h, { suggestions, onSelect: (s) => Message.PickedSuggestion({ prompt: promptOf(s) }) })

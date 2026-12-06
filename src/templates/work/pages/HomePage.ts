@@ -170,7 +170,7 @@ export const HomePageNoDeps = Html.component({
 								onCommand: (plugin, command) => HomePageMessage.PickedCommand({ plugin, command }),
 								onConnector: (app, included) => HomePageMessage.ToggledConnector({ app, included }),
 							}),
-							ModePicker(h, { key: "mode", modes, value: model.mode, onPick: (mode) => HomePageMessage.PickedMode({ mode }) }),
+							ModePicker(h, { key: "mode", modes, value: model.mode, onChange: (mode) => HomePageMessage.PickedMode({ mode }) }),
 						),
 					},
 					onEmit: only({
@@ -179,7 +179,7 @@ export const HomePageNoDeps = Html.component({
 				}),
 				h.section.attrs({ "aria-labelledby": "work-commands" }).children(
 					h.h2.attrs({ id: "work-commands", ...sx(styles.label) }).children("Start from a command"),
-					CommandCards(h, { commands: commands.slice(0, 6), onPick: (plugin, command) => HomePageMessage.PickedCommand({ plugin, command }) }),
+					CommandCards(h, { commands: commands.slice(0, 6), onSelect: (plugin, command) => HomePageMessage.PickedCommand({ plugin, command }) }),
 				),
 			)),
 		)

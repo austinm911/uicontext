@@ -75,7 +75,7 @@ export interface StylePanelOptions<M> {
 	/** whether the selection holds a group, to offer ungrouping */
 	readonly grouped: boolean
 	readonly locked: boolean
-	readonly onPick: (pick: StylePick, group?: string) => M
+	readonly onChange: (pick: StylePick, group?: string) => M
 	readonly onArrange: (action: ArrangeAction) => M
 	readonly style?: Style
 }
@@ -93,13 +93,13 @@ export const BoardStylePanel = <M>(h: Html.H<M>, options: StylePanelOptions<M>) 
 		return h.button.key(value ?? "none").attrs({
 			type: "button", role: "radio", "aria-checked": on ? "true" : "false", "aria-label": name, title: name, tabindex: on ? "0" : "-1",
 			...sx(styles.swatch),
-		}).on("click", options.onPick(pick)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip, value === null ? styles.clear : dyn.fill(value), on && styles.chipOn) }))
+		}).on("click", options.onChange(pick)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.chip, value === null ? styles.clear : dyn.fill(value), on && styles.chipOn) }))
 	}
 	const option = (key: string, label: string, on: boolean, pick: StylePick, content: IconName | { readonly text: string; readonly family?: string }) =>
 		h.button.key(key).attrs({
 			type: "button", role: "radio", "aria-checked": on ? "true" : "false", "aria-label": label, title: label, tabindex: on ? "0" : "-1",
 			...sx(styles.option, on && styles.optionOn, typeof content !== "string" && styles.word, typeof content !== "string" && content.family !== undefined && dyn.family(content.family)),
-		}).on("click", options.onPick(pick)).children(typeof content === "string" ? Icon(h, content) : content.text)
+		}).on("click", options.onChange(pick)).children(typeof content === "string" ? Icon(h, content) : content.text)
 	const action = (key: ArrangeAction, label: string, icon: IconName, on = false) =>
 		h.button.key(key).attrs({ type: "button", "aria-label": label, title: label, ...sx(styles.option, on && styles.optionOn) }).on("click", options.onArrange(key)).children(Icon(h, icon))
 	const heads: ReadonlyArray<{ readonly head: ArrowHead; readonly label: string; readonly icon: IconName }> = [
@@ -146,7 +146,7 @@ export const BoardStylePanel = <M>(h: Html.H<M>, options: StylePanelOptions<M>) 
 			max: 100,
 			step: 10,
 			format: (x) => `${x}%`,
-			onMove: (x) => options.onPick({ _tag: "opacity", opacity: x / 100 }, "opacity"),
+			onMove: (x) => options.onChange({ _tag: "opacity", opacity: x / 100 }, "opacity"),
 		})),
 		n > 0 && h.div.key("layers").attrs(sx(styles.row)).children(
 			h.p.attrs(sx(chrome.heading)).children("Layers"),

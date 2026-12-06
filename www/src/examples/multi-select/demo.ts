@@ -29,7 +29,7 @@ export const IssueAssignees = Html.component({
 		h.div.attrs(sx(styles.wrap)).children(
 			MultiSelect(h, {
 				props: { label: "Assignees", options: people, selected: assignees, placeholder: "Assign people", name: "assignees" },
-				onEmit: { RequestedSelected: ({ selected }) => Message.ChangedAssignees({ selected }) },
+				onEmit: { RequestedChange: ({ selected }) => Message.ChangedAssignees({ selected }) },
 			}),
 		),
 })

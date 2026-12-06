@@ -19,7 +19,7 @@ import { localeSource, t, tParts } from "./Locale.ts"
 // and for `kind: "email"`, the address's shape.
 //
 //   TagInput(h, { props: { label: "Labels", tags: model.labels, suggestions: allLabels },
-//     onEmit: { RequestedTags: ({ tags }) => Msg.RequestedLabels({ tags }) } })
+//     onEmit: { RequestedChange: ({ tags }) => Msg.RequestedLabels({ tags }) } })
 //
 // The kit's Combobox owns the keys, the chips and the list: arrows move through the suggestions and
 // the chips, and Escape closes the list.
@@ -146,7 +146,7 @@ export const splitTags = (text: string): ReadonlyArray<string> =>
 export const TagInputProps = Schema.Struct({
 	/** What the tags are: "Labels", "Invite by email". */
 	label: Schema.String,
-	/** The tags so far. The caller keeps them and stores what `RequestedTags` asks for. */
+	/** The tags so far. The caller keeps them and stores what `RequestedChange` asks for. */
 	tags: Schema.Array(Schema.String),
 	/** Tags to offer as you type: the labels a workspace already has, the people you work with. */
 	suggestions: Schema.optional(Schema.Array(Schema.String)),
@@ -167,7 +167,7 @@ export type TagInputProps = typeof TagInputProps.Type
 
 export const TagInputEvents = UiSchema.TaggedEnum({
 	/** The tags asked for, all of them: store them and pass them back as `tags`. */
-	RequestedTags: { tags: Schema.Array(Schema.String) },
+	RequestedChange: { tags: Schema.Array(Schema.String) },
 })
 
 export const TagInputMessage = UiSchema.TaggedEnum({
@@ -258,31 +258,31 @@ export const TagInput = Html.component({
 			if (added.some((t) => !rows.includes(t))) {
 				if ($.model.text.trim() === "") return $.model
 				const { tags: next, error } = admit($.props, $.props.tags, [$.model.text])
-				return next.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags: next }))
+				return next.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedChange({ tags: next }))
 			}
 			// the kit removed a chip, or added a suggestion; a "create" row adds the typed text
 			if (created.length === 0) {
 				const { tags: next, error } = kept.length > $.props.tags.length ? admit($.props, $.props.tags, kept.slice($.props.tags.length)) : { tags: kept, error: null }
-				return $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags: next }))
+				return $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedChange({ tags: next }))
 			}
 			const { tags: next, error } = admit($.props, kept, created)
-			return error === null ? $.evolve({ text: "", added: $.model.text, error: null }).emit(TagInputEvents.RequestedTags({ tags: next })) : $.evolve({ error })
+			return error === null ? $.evolve({ text: "", added: $.model.text, error: null }).emit(TagInputEvents.RequestedChange({ tags: next })) : $.evolve({ error })
 		},
 		// Enter with no row highlighted: add the typed text, or say why it can't be
 		PressedEnter: ($) => {
 			// decided here, on the text as it is now: the view that heard the key can lag fast typing
 			if ($.model.text.trim() === "" || ($.model.open && shownOf($.props, $.model.text).length > 0 && $.model.highlighted !== null)) return $.model
 			const { tags, error } = admit($.props, $.props.tags, [$.model.text])
-			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags }))
+			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedChange({ tags }))
 		},
 		PressedComma: ($) => {
 			if ($.model.text.trim() === "") return $.model
 			const { tags, error } = admit($.props, $.props.tags, [$.model.text])
-			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags }))
+			return tags.length === $.props.tags.length ? $.evolve({ error }) : $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedChange({ tags }))
 		},
 		PastedText: ($, { text }) => {
 			const { tags, error } = admit($.props, $.props.tags, splitTags($.model.text + text))
-			return $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedTags({ tags }))
+			return $.evolve({ text: "", added: $.model.text, error }).emit(TagInputEvents.RequestedChange({ tags }))
 		},
 	},
 	view: (h, model) => {

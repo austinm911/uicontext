@@ -10,8 +10,8 @@ import { localeSource, t } from "../Locale.ts"
 // room and one on a phone: keep them to four. As chips, one short line each with a mark, centered
 // under the composer: up to eight, each one a thing the app does well, so the first press shows it.
 //
-//   PromptSuggestions(h, { suggestions, onPick: (s) => Msg.PickedSuggestion({ prompt: promptOf(s) }) })
-//   PromptSuggestions(h, { suggestions, look: "chips", onPick: ... })
+//   PromptSuggestions(h, { suggestions, onSelect: (s) => Msg.PickedSuggestion({ prompt: promptOf(s) }) })
+//   PromptSuggestions(h, { suggestions, look: "chips", onSelect: ... })
 
 export interface PromptSuggestion {
 	readonly id: string
@@ -123,7 +123,7 @@ export const PromptSuggestions = <M>(
 	h: Html.H<M>,
 	options: {
 		readonly suggestions: ReadonlyArray<PromptSuggestion>
-		readonly onPick: (suggestion: PromptSuggestion) => M
+		readonly onSelect: (suggestion: PromptSuggestion) => M
 		/** the list's accessible name: "Suggestions" by default */
 		readonly label?: string
 		/** cards with a title and detail, or one-line chips; cards by default */
@@ -137,7 +137,7 @@ export const PromptSuggestions = <M>(
 				return h.li.key(suggestion.id).attrs(sx(index >= 4 && styles.extraChip)).children(
 					h.button
 						.attrs({ type: "button", title: promptOf(suggestion) === suggestion.title ? undefined : promptOf(suggestion), ...sx(styles.chip) })
-						.on("click", options.onPick(suggestion))
+						.on("click", options.onSelect(suggestion))
 						.children(
 							mark !== undefined && h.svg.attrs({ viewBox: "0 0 16 16", width: "14", height: "14", fill: "none", "aria-hidden": "true", ...sx(styles.chipMark) }).children(
 								h.path.attrs({ d: mark, stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
@@ -150,7 +150,7 @@ export const PromptSuggestions = <M>(
 		: h.ul.attrs({ "aria-label": options.label ?? t(h, "promptSuggestions.suggestions"), ...sx(styles.grid) }).children(
 		...options.suggestions.map((suggestion, index) =>
 			h.li.key(suggestion.id).attrs(sx(index >= 2 && styles.extra)).children(
-				h.button.attrs({ type: "button", ...sx(styles.card) }).on("click", options.onPick(suggestion)).children(
+				h.button.attrs({ type: "button", ...sx(styles.card) }).on("click", options.onSelect(suggestion)).children(
 					h.span.attrs(sx(styles.title)).children(suggestion.title),
 					suggestion.detail !== undefined && h.span.attrs(sx(styles.detail)).children(suggestion.detail),
 				),

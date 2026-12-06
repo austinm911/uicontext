@@ -131,7 +131,7 @@ const dyn = stylex.create({ fill: (backgroundColor: string) => ({ backgroundColo
 
 export const StylePanel = <M>(h: Html.H<M>, options: {
 	readonly value: DrawStyle
-	readonly onPick: (pick: StylePick) => M
+	readonly onChange: (pick: StylePick) => M
 	/** show what applies: connectors add the route, notes their color */
 	readonly show?: { readonly route?: boolean; readonly sticky?: boolean }
 	/** StyleX styles applied after the panel's own: a docked panel drops its float */
@@ -143,14 +143,14 @@ export const StylePanel = <M>(h: Html.H<M>, options: {
 			colors.map((c) => h.button.key(c.color).attrs({
 				type: "button", role: "radio", "aria-checked": current.toUpperCase() === c.color.toUpperCase() ? "true" : "false", "aria-label": c.name, title: c.name,
 				...sx(styles.swatch, current.toUpperCase() === c.color.toUpperCase() && styles.swatchOn),
-			}).on("click", options.onPick(pick(c.color))).children(h.span.attrs({ "aria-hidden": "true", ...sx(shape === "dot" ? styles.dot : styles.note, dyn.fill(c.color)) }))),
+			}).on("click", options.onChange(pick(c.color))).children(h.span.attrs({ "aria-hidden": "true", ...sx(shape === "dot" ? styles.dot : styles.note, dyn.fill(c.color)) }))),
 		)
 	return h.div.attrs({ role: "group", "aria-label": t(h, "stylePanel.style"), ...sx(styles.panel, options.style) }).children(
 		swatchRow("Color", boardColors, v.stroke, (c) => ({ _tag: "color", color: c }), "dot"),
-		SegmentedControl(h, { key: "fill", label: t(h, "stylePanel.fill"), size: "sm", fullWidth: true, value: fillModeOf(v), options: [{ value: "none", label: t(h, "stylePanel.none") }, { value: "tint", label: t(h, "stylePanel.tint") }, { value: "solid", label: t(h, "stylePanel.solid") }], onChange: (mode) => options.onPick({ _tag: "fill", mode: mode as FillMode }) }),
-		SegmentedControl(h, { key: "dash", label: t(h, "stylePanel.line"), size: "sm", fullWidth: true, value: v.dash, options: [{ value: "solid", label: t(h, "stylePanel.solid") }, { value: "dashed", label: t(h, "stylePanel.dashed") }, { value: "dotted", label: t(h, "stylePanel.dotted") }], onChange: (dash) => options.onPick({ _tag: "dash", dash: dash as DrawStyle["dash"] }) }),
-		SegmentedControl(h, { key: "size", label: t(h, "stylePanel.size"), size: "sm", fullWidth: true, value: sizeOf(v), options: [{ value: "s", label: "S" }, { value: "m", label: "M" }, { value: "l", label: "L" }, { value: "xl", label: t(h, "stylePanel.xl") }], onChange: (size) => options.onPick({ _tag: "size", size: size as BoardSize }) }),
-		options.show?.route === true && SegmentedControl(h, { key: "route", label: t(h, "stylePanel.connector"), size: "sm", fullWidth: true, value: v.route, options: [{ value: "straight", label: t(h, "stylePanel.straight") }, { value: "elbow", label: t(h, "stylePanel.elbow") }, { value: "curved", label: t(h, "stylePanel.curved") }], onChange: (route) => options.onPick({ _tag: "route", route: route as DrawStyle["route"] }) }),
+		SegmentedControl(h, { key: "fill", label: t(h, "stylePanel.fill"), size: "sm", fullWidth: true, value: fillModeOf(v), options: [{ value: "none", label: t(h, "stylePanel.none") }, { value: "tint", label: t(h, "stylePanel.tint") }, { value: "solid", label: t(h, "stylePanel.solid") }], onChange: (mode) => options.onChange({ _tag: "fill", mode: mode as FillMode }) }),
+		SegmentedControl(h, { key: "dash", label: t(h, "stylePanel.line"), size: "sm", fullWidth: true, value: v.dash, options: [{ value: "solid", label: t(h, "stylePanel.solid") }, { value: "dashed", label: t(h, "stylePanel.dashed") }, { value: "dotted", label: t(h, "stylePanel.dotted") }], onChange: (dash) => options.onChange({ _tag: "dash", dash: dash as DrawStyle["dash"] }) }),
+		SegmentedControl(h, { key: "size", label: t(h, "stylePanel.size"), size: "sm", fullWidth: true, value: sizeOf(v), options: [{ value: "s", label: "S" }, { value: "m", label: "M" }, { value: "l", label: "L" }, { value: "xl", label: t(h, "stylePanel.xl") }], onChange: (size) => options.onChange({ _tag: "size", size: size as BoardSize }) }),
+		options.show?.route === true && SegmentedControl(h, { key: "route", label: t(h, "stylePanel.connector"), size: "sm", fullWidth: true, value: v.route, options: [{ value: "straight", label: t(h, "stylePanel.straight") }, { value: "elbow", label: t(h, "stylePanel.elbow") }, { value: "curved", label: t(h, "stylePanel.curved") }], onChange: (route) => options.onChange({ _tag: "route", route: route as DrawStyle["route"] }) }),
 		options.show?.sticky && [h.p.attrs(sx(styles.label)).children(t(h, "stylePanel.note")), swatchRow("Note color", stickyColors, v.sticky, (c) => ({ _tag: "sticky", color: c }), "note")],
 	)
 }

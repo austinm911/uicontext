@@ -17,7 +17,7 @@ import { only } from "./Emit.ts"
 // id that comes back as `state.target`.
 //
 //   HoverCard(h, {
-//     state: model.preview, onState: (preview) => Msg.ChangedPreview({ preview }),
+//     state: model.preview, onStateChange: (preview) => Msg.ChangedPreview({ preview }),
 //     card: (id) => PersonSummary(h, people[id]),
 //     view: (link) => h.p.children("Thanks ", link(h.a.attr("href", "/people/ada"), "ada").children("@Ada"), "!"),
 //   })
@@ -73,7 +73,7 @@ export interface HoverCardOptions<M, C extends View.Content<M>> {
 	/** Names the card among others in the same view; needed for more than one. */
 	readonly key?: string
 	readonly state: HoverCardState
-	readonly onState: (state: HoverCardState) => M
+	readonly onStateChange: (state: HoverCardState) => M
 	/** What the card shows for the link with this id. */
 	readonly card: (target: string) => View.Content<M>
 	/** Draws the page; `link(h.a.attr("href", …), id)` marks a link that opens the card. */
@@ -93,8 +93,8 @@ export const HoverCard = <M, C extends View.Content<M>>(h: Html.H<M>, options: H
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { open: state.open, triggerId: state.target, side: options.side ?? "bottom", align: "start", sideOffset: 6 },
 		onEmit: only({
-			RequestedOpen: ({ triggerId }) => options.onState({ open: true, target: triggerId }),
-			RequestedClose: () => options.onState({ ...state, open: false }),
+			RequestedOpen: ({ triggerId }) => options.onStateChange({ open: true, target: triggerId }),
+			RequestedClose: () => options.onStateChange({ ...state, open: false }),
 		}),
 		view: (previewCard) => {
 			const link: HoverCardLink = (builder, id, style) =>

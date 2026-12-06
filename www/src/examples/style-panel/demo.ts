@@ -14,7 +14,7 @@ export const BoardStyle = Html.component({
 }).make({
 	init: () => ({ style: defaultDrawStyle }),
 	update: { PickedStyle: ($, { pick }) => $.evolve({ style: (s) => withStyle(s, pick) }) },
-	view: (h, { style }) => StylePanel(h, { value: style, onPick: (pick) => Message.PickedStyle({ pick }), show: { route: true, sticky: true } }),
+	view: (h, { style }) => StylePanel(h, { value: style, onChange: (pick) => Message.PickedStyle({ pick }), show: { route: true, sticky: true } }),
 })
 
 export const example = { title: "Board styles", description: "Color, fill, line, size, connector route and note color." }

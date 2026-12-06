@@ -38,7 +38,7 @@ export const AppBanners = Html.component({
 				inset: true,
 				title: model.retried ? "Trying the card again…" : "Your last payment failed.",
 				body: "Update the card ending 4242 to keep your workspace active.",
-				action: { label: "Retry payment", onClick: Message.ClickedRetry() },
+				action: { label: "Retry payment", onPress: Message.ClickedRetry() },
 			}),
 		),
 })

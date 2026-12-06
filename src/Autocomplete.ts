@@ -15,7 +15,7 @@ import { countLabel, localeSource, t } from "./Locale.ts"
 // text changes (`remote`), such as an address lookup, with a line saying it's looking.
 //
 //   Autocomplete(h, { key: "city", props: { label: "City", value: model.city, suggestions: cities },
-//     onEmit: { Changed: ({ value }) => Msg.ChangedCity({ value }) } })
+//     onEmit: { RequestedChange: ({ value }) => Msg.ChangedCity({ value }) } })
 //
 // The kit's Autocomplete: the input is a combobox, Down opens the list and moves through it, Enter
 // takes the highlighted suggestion, Escape closes the list and a second Escape clears the text.
@@ -52,7 +52,7 @@ export type AutocompleteProps = typeof AutocompleteProps.Type
 
 export const AutocompleteEvents = UiSchema.TaggedEnum({
 	/** the text, typed or filled in by a suggestion */
-	Changed: { value: Schema.String },
+	RequestedChange: { value: Schema.String },
 })
 
 const Message = UiSchema.TaggedEnum({ Opened: {}, Closed: {}, Updated: { value: Schema.String } })
@@ -160,7 +160,7 @@ export const Autocomplete = Html.component({
 	update: {
 		Opened: ($) => $.evolve({ open: true }),
 		Closed: ($) => $.evolve({ open: false }),
-		Updated: ($, { value }) => $.evolve({ open: $.model.open }).emit(AutocompleteEvents.Changed({ value })),
+		Updated: ($, { value }) => $.evolve({ open: $.model.open }).emit(AutocompleteEvents.RequestedChange({ value })),
 	},
 	view: (h, model) => {
 		const props = h.props

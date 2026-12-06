@@ -89,7 +89,7 @@ export const FileRows = Html.component({
 		h.div.attrs(sx(styles.wrap)).children(
 			ContextMenu(h, {
 				state: model.menu,
-				onState: (menu) => Message.ChangedMenu({ menu }),
+				onStateChange: (menu) => Message.ChangedMenu({ menu }),
 				entries: entriesFor(model.menu.target !== null && model.starred.includes(model.menu.target)),
 				onSelect: (event, file) =>
 					event._tag === "RequestedToggle" ? Message.Starred({ on: event.checked, file }) : Message.Picked({ value: event.value, file }),

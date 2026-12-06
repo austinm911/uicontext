@@ -35,7 +35,7 @@ export const RingPicker = Html.component({
 	update: { Picked: ($, { picked }) => $.evolve({ picked }) },
 	view: (h, model) =>
 		h.div.attrs(sx(styles.card)).children(
-			VariantPicker(h, { id: "ring", value: ring, picked: model.picked, onPick: (picked) => Message.Picked({ picked }), lowStock: 3 }),
+			VariantPicker(h, { id: "ring", value: ring, picked: model.picked, onChange: (picked) => Message.Picked({ picked }), lowStock: 3 }),
 		),
 })
 

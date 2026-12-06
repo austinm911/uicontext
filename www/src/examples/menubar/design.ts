@@ -56,7 +56,7 @@ export const CanvasMenus = Html.component({
 					{ name: "Plugins", entries: [], disabled: true },
 				],
 				state: model.menus,
-				onState: (state) => Message.ChangedMenus({ state }),
+				onStateChange: (state) => Message.ChangedMenus({ state }),
 				onSelect: (event) => (event._tag === "RequestedToggle" ? Message.Snapped({ checked: event.checked }) : event._tag === "RequestedPick" ? Message.Picked({ value: event.value }) : undefined),
 			}),
 			h.p.attrs({ role: "status", ...sx(styles.said) }).children(model.said),

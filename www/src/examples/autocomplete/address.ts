@@ -18,7 +18,7 @@ const addresses = [
 	["1 Raffles Place", "Singapore 048616"],
 ] as const
 
-const Message = UiSchema.TaggedEnum({ Changed: { value: Schema.String }, Found: { query: Schema.String, results: Schema.Array(AutocompleteSuggestion) } })
+const Message = UiSchema.TaggedEnum({ UpdatedAddress: { value: Schema.String }, Found: { query: Schema.String, results: Schema.Array(AutocompleteSuggestion) } })
 
 // stands in for an address API: answers after a moment, and a newer query replaces an older one
 const Lookup = Command.make("Example.LookupAddress", { args: { query: Schema.String }, mode: "switch" }, ({ query }) =>
@@ -42,7 +42,7 @@ export const StreetAddress = Html.component({
 }).make({
 	init: () => ({ value: "", results: [], loading: false }),
 	update: {
-		Changed: ($, { value }) =>
+		UpdatedAddress: ($, { value }) =>
 			value.trim().length < 2 ? $.evolve({ value, results: [], loading: false }) : $.evolve({ value, loading: true }).run(Lookup.make({ query: value })),
 		Found: ($, { query, results }) => (query === $.model.value ? $.evolve({ results, loading: false }) : $.model),
 	},
@@ -60,7 +60,7 @@ export const StreetAddress = Html.component({
 					autocomplete: "street-address",
 					empty: model.value.trim().length < 2 ? "Type two letters or more" : "No addresses match. You can still type it in full.",
 				},
-				onEmit: { Changed: ({ value }) => Message.Changed({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.UpdatedAddress({ value }) },
 			}),
 		),
 })

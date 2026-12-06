@@ -331,7 +331,7 @@ const MacroPanel = (h: H, s: Settings, model: SettingsPageModel, tags: ReadonlyA
 						.on("change", ({ value }) => SettingsPageMessage.EditedMacro({ draft: { ...draft, status: value } }))
 						.children(h.option.attrs({ value: "keep" }).children("Keep the status"), ...statuses.filter((st) => st.value !== "new").map((st) => h.option.key(st.value).attrs({ value: st.value }).children(`Set ${st.label}`)))),
 					TagInput(h, { key: "macro-tags", props: { label: "Add tags", tags: draft.tags, suggestions: tags, placeholder: "Type a tag, then Enter" },
-						onEmit: { RequestedTags: ({ tags: next }) => SettingsPageMessage.EditedMacro({ draft: { ...draft, tags: next } }) } }),
+						onEmit: { RequestedChange: ({ tags: next }) => SettingsPageMessage.EditedMacro({ draft: { ...draft, tags: next } }) } }),
 					model.outcome?._tag === "Refused" && model.outcome.request === "macro" && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.outcome.reason),
 				)])],
 				footer: [

@@ -86,7 +86,7 @@ describe("tag input", () => {
 		const props = { label: "Labels", tags: ["bug"], suggestions: [] }
 		const s = Story.start(TagInput, props)
 		s.send(TagInputMessage.RequestedText({ text: "docs" }))
-		s.send(TagInputMessage.PressedComma()).emitted(TagInputEvents.RequestedTags({ tags: ["bug", "docs"] }))
+		s.send(TagInputMessage.PressedComma()).emitted(TagInputEvents.RequestedChange({ tags: ["bug", "docs"] }))
 		s.props({ ...props, tags: ["bug", "docs"] })
 		s.send(TagInputMessage.RequestedText({ text: "docsB" }))
 		s.send(TagInputMessage.RequestedText({ text: "docsBU" }))

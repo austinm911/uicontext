@@ -11,7 +11,7 @@ const Message = UiSchema.TaggedEnum({
 export const FileMenu = (h: Html.H<typeof Message.Type>, menu: ContextMenuState) =>
 	ContextMenu(h, {
 		state: menu,
-		onState: (next) => Message.ChangedMenu({ menu: next }),
+		onStateChange: (next) => Message.ChangedMenu({ menu: next }),
 		entries: [
 			{ _tag: "Item", value: "rename", label: "Rename", shortcut: "f2" },
 			{ _tag: "Separator" },

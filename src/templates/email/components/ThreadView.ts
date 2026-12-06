@@ -318,7 +318,7 @@ export const ThreadViewNoDeps = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const tipped = (key: string, icon: Parameters<typeof IconButton>[1]["icon"], label: string, action: string, shortcut?: string, extra: { pressed?: boolean; filled?: boolean; style?: typeof styles.roomy } = {}) =>
-			IconButton(h, { key, icon, label, tip: model.tip, onTip: (tip) => ThreadViewMessage.ChangedTip({ tip }), onClick: ThreadViewMessage.ClickedAction({ action }),
+			IconButton(h, { key, icon, label, tip: model.tip, onTip: (tip) => ThreadViewMessage.ChangedTip({ tip }), onPress: ThreadViewMessage.ClickedAction({ action }),
 				...(shortcut === undefined ? {} : { shortcut }), ...extra })
 		const away = props.box === "trash" || props.box === "spam"
 		const toolbar = h.div.attrs({ role: "toolbar", "aria-label": "Conversation actions", "aria-orientation": "horizontal", ...sx(styles.bar) }).children(
@@ -495,7 +495,7 @@ const OpenMessage = (h: Html.H<ThreadViewMessage>, m: Message, thread: Thread, m
 			h.div.attrs(sx(styles.tools)).children(
 				h.time.attrs({ datetime: m.at, title: fullTime(m.at, props.now, readerLocale(h)), ...sx(styles.time) }).children(listTime(m.at, props.now, readerLocale(h))),
 				IconButton(h, { key: `reply-${m.id}`, icon: "reply", label: "Reply", tip: model.tip, onTip: (tip) => ThreadViewMessage.ChangedTip({ tip }),
-					onClick: ThreadViewMessage.ClickedReply({ mode: "reply", message: m.id }) }),
+					onPress: ThreadViewMessage.ClickedReply({ mode: "reply", message: m.id }) }),
 			),
 		),
 		showAll && h.dl.attrs(sx(styles.details)).children(
