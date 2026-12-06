@@ -10,7 +10,7 @@ import { sx } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t, tParts } from "./Locale.ts"
 
 // Inherited Settings: settings that inherit downward (organization → workspace → team or channel), showing
 // which level a value comes from, with an override control.
@@ -371,9 +371,8 @@ export const ScopeSetting = Html.component({
 				: plain
 					? `Inherit: ${optionLabel(props, resolved.inherited.value)} (from ${resolved.inherited.from.label})`
 					: [
-							h.span.attrs(sx(styles.inheritLabel)).children(t(h, "scope.inherit")),
-							h.span.attrs(sx(styles.strong)).children(optionLabel(props, resolved.inherited.value)),
-							h.span.attrs(sx(styles.inheritLabel)).children(t(h, "scope.fromLabel", { label: resolved.inherited.from.label })),
+							...tParts(h, "scope.inheritValueFrom", { value: h.span.attrs(sx(styles.strong)).children(optionLabel(props, resolved.inherited.value)), label: resolved.inherited.from.label })
+								.map((part) => (typeof part === "string" ? h.span.attrs(sx(styles.inheritLabel)).children(part) : part)),
 						]
 		const radio = (value: string, label: unknown, hint: string | undefined, locked: string | undefined) => {
 			const checked = chosen === value

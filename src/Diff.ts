@@ -5,7 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
-import { formatCount, formatNumber } from "./domain/Format.ts"
+import { formatNumber } from "./domain/Format.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
@@ -567,7 +567,7 @@ export const newlineDiffers = (before: string, after: string) => endsWithNewline
 
 const lineText = <M>(h: Html.H<M>, line: DiffLine, noteEnd: boolean) => {
 	const content = line.words === undefined ? [line.text === "" ? " " : line.text] : wordsView(h, line.words)
-	const annotation = noteEnd && line.terminator === "" && h.small.children(t(h, "diff.noNewlineAtEnd"))
+	const annotation = noteEnd && line.terminator === "" && h.small.children(" ", t(h, "diff.noNewlineAtEnd"))
 	if (line.op === "insert") return h.span.children(h.ins.attrs(sx(styles.plain)).children(...content), annotation)
 	if (line.op === "delete") return h.span.children(h.del.attrs(sx(styles.plain)).children(...content), annotation)
 	return h.span.children(...content)
@@ -1001,7 +1001,6 @@ const FinalDiffAgent = contract({
 	},
 })
 
-const plural = (n: number, one: string, many = `${one}s`) => formatCount(n, one, many)
 
 const revealIn = (model: DiffModel, gap: number, change: (r: { readonly start: number; readonly end: number }) => { readonly start: number; readonly end: number }) => ({
 	...model.revealed,
@@ -1082,7 +1081,7 @@ export const Diff = Html.component({
 				.attrs({
 					type: "button",
 					tabindex: current ? "0" : "-1",
-					"aria-label": t(h, "diff.commentOnLineLine", { line: ref.line, value: (ref.side === "before" ? t(h, "diff.ofTheOldVersion") : "") }),
+					"aria-label": ref.side === "before" ? t(h, "diff.commentOnOldLine", { line: ref.line }) : t(h, "diff.commentOnLine", { line: ref.line }),
 					title: t(h, "diff.commentOnThisLine"),
 					"data-small-target": "one on every code line, and lines sit 21px apart",
 					...sx(styles.addComment, addVisible.on),
@@ -1108,7 +1107,7 @@ export const Diff = Html.component({
 						.key(c.id)
 						.attrs({
 							type: "button",
-							"aria-label": t(h, "diff.pluralOnLineLine", { plural: plural(count, "comment"), line: c.line, value: (c.resolved === true ? t(h, "diff.resolved") : "") }),
+							"aria-label": t(h, c.resolved === true ? "diff.resolvedCommentsOnLine" : "diff.commentsOnLine", { comments: countLabel(h, count, "comment"), line: c.line }),
 							"aria-expanded": opened === lineKey(c) ? "true" : "false",
 							...sx(styles.marker, opened === lineKey(c) && styles.markerOpen, c.resolved && styles.markerResolved),
 						})
@@ -1223,7 +1222,7 @@ export const Diff = Html.component({
 							.attrs({ type: "button", ...sx(styles.more) })
 							.on("click", DiffMessage.ClickedExpand({ gap: row.gap }))
 							.children(
-								many ? t(h, "diff.showAllPlural", { plural: plural(row.hidden, "unchanged line") }) : t(h, "diff.showPlural", { plural: plural(row.hidden, "unchanged line") }),
+								many ? t(h, "diff.showAllPlural", { plural: countLabel(h, row.hidden, "unchangedLine") }) : t(h, "diff.showPlural", { plural: countLabel(h, row.hidden, "unchangedLine") }),
 							),
 					),
 				),
@@ -1275,7 +1274,7 @@ export const Diff = Html.component({
 							h.tr.key("more").children(
 								h.td.attrs({ colspan: String(cols), ...sx(styles.gap) }).children(
 									h.div.attrs(sx(styles.gapRow)).children(
-										h.span.attrs(sx(styles.gapCount)).children(t(h, "diff.pluralInThisChange", { plural: plural(rest, "more line") })),
+										h.span.attrs(sx(styles.gapCount)).children(t(h, "diff.pluralInThisChange", { plural: countLabel(h, rest, "moreLine") })),
 										h.button
 											.attrs({ type: "button", ...sx(styles.more) })
 											.on("click", DiffMessage.ClickedShowMore())
@@ -1332,7 +1331,7 @@ export const Diff = Html.component({
 			!folded &&
 				(diffed === null
 					? h.p.attrs({ id: bodyId, ...sx(styles.large) }).children(
-							t(h, "diff.aLargeChangePlural", { plural: plural(lineCount(p.before) + lineCount(p.after), "line") }),
+							t(h, "diff.aLargeChangePlural", { plural: countLabel(h, lineCount(p.before) + lineCount(p.after), "line") }),
 							h.button.attrs({ type: "button", ...sx(...buttonStyle(small)) }).on("click", DiffMessage.ClickedLoad()).children(t(h, "diff.loadTheDiff")),
 						)
 					: diffed.hunks.length === 0
@@ -1646,7 +1645,7 @@ export const ChangedFiles = Html.component({
 						h.span.attrs(sx(fileStyles.fileName)).children(baseName(file.path)),
 						threads > 0 &&
 							h.span
-								.attrs({ "aria-label": plural(threads, "open comment"), role: "img", ...sx(fileStyles.badge) })
+								.attrs({ "aria-label": countLabel(h, threads, "openComment"), role: "img", ...sx(fileStyles.badge) })
 								.children(CommentGlyph(h), String(threads)),
 						d !== undefined &&
 							h.span.attrs({ "aria-hidden": "true", ...sx(fileStyles.stat) }).children(
@@ -1669,7 +1668,7 @@ export const ChangedFiles = Html.component({
 		const navId = `files-${p.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-tree`
 		return h.div.attrs({ role: "region", "aria-label": p.label ?? t(h, "diff.changedFiles"), ...sx(fileStyles.frame) }).children(h.div.attrs(sx(fileStyles.grid)).children(
 			h.div.attrs(sx(fileStyles.bar)).children(
-				h.h2.attrs(sx(fileStyles.barTitle)).children(plural(p.files.length, "file"), t(h, "diff.changed")),
+				h.h2.attrs(sx(fileStyles.barTitle)).children(t(h, "diff.filesChanged", { files: countLabel(h, p.files.length, "file") })),
 				h.span.attrs(sx(styles.counts)).children(
 					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountAdded", { formatCount: countLabel(h, added, "line") }), ...sx(styles.plus) }).children(`+${formatNumber(added)}`),
 					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountRemoved", { formatCount: countLabel(h, removed, "line") }), ...sx(styles.minus) }).children(`−${formatNumber(removed)}`),

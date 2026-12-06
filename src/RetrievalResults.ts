@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, tParts } from "./Locale.ts"
 
 // RetrievalResults: what a search over documents found for a question, before an assistant answers
 // from it: each passage ranked by score, with its source and place, the question's words marked in
@@ -240,7 +240,7 @@ export const RetrievalResults = Html.component({
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
-				h.p.attrs(sx(styles.query)).children(h.span.attrs(sx(styles.queryLabel)).children(t(h, "retrievalResults.searchedFor")), `“${props.query}”`),
+				h.p.attrs(sx(styles.query)).children(...tParts(h, "retrievalResults.searchedForQuery", { query: `“${props.query}”` }).map((part) => (part === `“${props.query}”` ? part : h.span.attrs(sx(styles.queryLabel)).children(part)))),
 				h.p.attrs({ role: "status", ...sx(styles.tally) }).children(
 					t(h, "retrievalResults.formatcountFromFormatcountFormatnumber", { formatCount: countLabel(h, ranked.length, "passage", localeOf(h, props.locale)), formatCount2: countLabel(h, sources.length, "source", localeOf(h, props.locale)), formatNumber: formatNumber(used, localeOf(h, props.locale)) }),
 					excluded.length === 0 ? "" : t(h, "retrievalResults.formatnumberExcluded", { formatNumber: formatNumber(excluded.length, localeOf(h, props.locale)) }),

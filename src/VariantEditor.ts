@@ -395,9 +395,9 @@ export const VariantEditor = Html.component({
 						h.thead.children(
 							h.tr.children(
 								h.th.attrs({ scope: "col", ...sx(styles.th, styles.check) }).children(
-									Checkbox(h, { key: "all", checked: allOn, indeterminate: selected.length > 0 && !allOn, ariaLabel: "Select every variant", onToggle: (on) => VariantEditorMessage.ToggledAll({ on }) }),
+									Checkbox(h, { key: "all", checked: allOn, indeterminate: selected.length > 0 && !allOn, ariaLabel: t(h, "variantEditor.selectEveryVariant"), onToggle: (on) => VariantEditorMessage.ToggledAll({ on }) }),
 								),
-								h.th.attrs({ scope: "col", ...sx(styles.th) }).children(used.length === 0 ? t(h, "variantEditor.variant") : used.map((o) => o.name || "Option").join(" / ")),
+								h.th.attrs({ scope: "col", ...sx(styles.th) }).children(used.length === 0 ? t(h, "variantEditor.variant") : used.map((o) => o.name || t(h, "variantEditor.option")).join(" / ")),
 								h.th.attrs({ scope: "col", ...sx(styles.th, styles.thNum) }).children(t(h, "variantEditor.priceCurrency", { currency })),
 								props.compareAt === true && h.th.attrs({ scope: "col", ...sx(styles.th, styles.thNum) }).children(t(h, "variantEditor.compareAt")),
 								h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "variantEditor.sku")),

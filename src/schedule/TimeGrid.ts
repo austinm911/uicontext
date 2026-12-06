@@ -16,7 +16,7 @@ import { durationMinutes, eventAnchor, type EventColor, millis, Occurrence } fro
 import { allDayBars, clockMinutes, dayLength, dayStart, instantAt, isTimed, layoutDay, type PlacedSegment, segmentsOfDay } from "./Layout.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
-import { localeOf, localeSource, t, timeZoneOf, withLocale } from "../Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf, withLocale, withNotes } from "../Locale.ts"
 
 // TimeGrid: a day, three days, a work week or a week of hours, with the events on them. Overlapping
 // events sit side by side; an event past midnight shows on both days; all-day events and trips sit
@@ -1103,7 +1103,7 @@ export const TimeGrid = Html.component({
 					const on = day === props.date
 					return h.button.key(day).attrs({
 						type: "button",
-						"aria-label": `${dayName(withLocale(h, props), day)}${(day === today ? t(h, "timeGrid.today") : "")}`,
+						"aria-label": withNotes(h, dayName(withLocale(h, props), day), [day === today && t(h, "timeGrid.today")]),
 						"aria-pressed": on ? "true" : "false",
 						...sx(styles.stripDay),
 					}).on("click", TimeGridMessage.ChoseDate({ date: day })).children(
@@ -1119,7 +1119,7 @@ export const TimeGrid = Html.component({
 					return h.button.key(day).attrs({
 						type: "button",
 						// named by what it shows ("Mon 7"), so voice control can say it; the full date is its description
-						title: `${dayName(withLocale(h, props), day)}${(props.view === "day" ? "" : t(h, "timeGrid.showTheDay"))}`,
+						title: props.view === "day" ? dayName(withLocale(h, props), day) : t(h, "timeGrid.showDay", { day: dayName(withLocale(h, props), day) }),
 						"aria-current": day === today ? "date" : undefined,
 						...sx(styles.dayHead, day < today && styles.pastDay),
 					}).on("click", TimeGridMessage.ClickedDayHeader({ date: day })).children(

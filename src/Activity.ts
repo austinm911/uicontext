@@ -11,7 +11,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { Actor } from "./domain/Actor.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { mirrorInRtl } from "./Direction.ts"
-import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, timeZoneOf, tParts } from "./Locale.ts"
 
 // The timeline shows an object's history oldest first by default, under a heading per day, and
 // groups nearby entries by actor; a long run of one actor's changes folds after three. A long
@@ -412,9 +412,9 @@ export const Activity = Html.component({
 				.attrs({ tabindex: "-1", ...sx(styles.body, styles.entry) })
 				.children(
 					h.p.attrs(sx(styles.line)).children(
-						first && name(entry.actor),
-						first && entry.onBehalfOf !== undefined && h.span.children(t(h, "activity.for")),
-						first && entry.onBehalfOf !== undefined && name(entry.onBehalfOf),
+						// "Scout for Ada": one sentence, so a language can order its words; the line's gap spaces them
+						...(!first ? [] : entry.onBehalfOf === undefined ? [name(entry.actor)] : tParts(h, "activity.actorFor", { actor: name(entry.actor), onBehalfOf: name(entry.onBehalfOf) })
+							.map((part) => (typeof part !== "string" ? part : part.trim() === "" ? null : h.span.children(part.trim())))),
 						first && entry.via !== undefined && h.span.children(t(h, "activity.viaVia", { via: entry.via })),
 						h.span.children(entry.action),
 						entry.from !== undefined && entry.from !== null && valueView(entry.from),

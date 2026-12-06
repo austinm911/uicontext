@@ -286,7 +286,7 @@ export const Heatmap = Html.component({
 					),
 			),
 			h.div.attrs(sx(styles.foot)).children(
-				h.span.children(`${read(grid.total)}${(grid.shownWeeks < grid.weeks ? t(h, "heatmap.inTheLastShownweeks", { shownWeeks: grid.shownWeeks }) : t(h, "heatmap.inTheLastValue", { value: (grid.weeks === 53 ? t(h, "heatmap.year") : t(h, "heatmap.weeksWeeks", { weeks: grid.weeks })) }))}`),
+				h.span.children(grid.shownWeeks < grid.weeks || grid.weeks !== 53 ? t(h, "heatmap.totalInLastWeeks", { total: read(grid.total), weeks: grid.shownWeeks < grid.weeks ? grid.shownWeeks : grid.weeks }) : t(h, "heatmap.totalInLastYear", { total: read(grid.total) })),
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.key) }).children(
 					h.span.attrs(sx(styles.keyText)).children(t(h, "heatmap.less")),
 					...keyStyles.map((k, i) => h.span.key(String(i)).attrs(sx(styles.keyCell, k))),

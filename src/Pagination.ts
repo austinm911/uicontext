@@ -187,7 +187,7 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 				// nothing to page through: the range says so and no buttons sit idle
 				total === 0 ? null : h.ul.attrs(sx(styles.pages)).children(
 					h.li.children(
-						goTo(page - 1, { "aria-label": "Previous page", ...sx(styles.page, styles.step) }, disabled || page <= 1).children(
+						goTo(page - 1, { "aria-label": t(h, "pagination.previousPage"), ...sx(styles.page, styles.step) }, disabled || page <= 1).children(
 							Arrow(h, "M10 4L6 8l4 4"),
 							h.span.attrs(sx(styles.stepLabel)).children(t(h, "pagination.previous")),
 						),
@@ -199,7 +199,7 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 									item === "gap"
 										? h.span.attrs({ "aria-hidden": "true", ...sx(styles.gap) }).children("…")
 										: goTo(item, {
-												"aria-label": `Page ${formatNumber(item)}`,
+												"aria-label": t(h, "pagination.pageN", { n: formatNumber(item) }),
 												"aria-current": item === page ? "page" : undefined,
 												...sx(styles.page),
 											}, disabled).children(formatNumber(item)),
@@ -207,7 +207,7 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 							)),
 					pages === null ? null : h.li.attrs(sx(styles.compact)).children(t(h, "pagination.pageFormatnumberOfFormatnumber", { formatNumber: formatNumber(page), formatNumber2: formatNumber(pages) })),
 					h.li.children(
-						goTo(page + 1, { "aria-label": "Next page", ...sx(styles.page, styles.step) }, disabled || !hasNext).children(
+						goTo(page + 1, { "aria-label": t(h, "pagination.nextPage"), ...sx(styles.page, styles.step) }, disabled || !hasNext).children(
 							h.span.attrs(sx(styles.stepLabel)).children(t(h, "pagination.next")),
 							Arrow(h, "M6 4l4 4-4 4"),
 						),

@@ -21,7 +21,7 @@ import { Reasoning, Thinking } from "./Stream.ts"
 import { groupMessages, type Grouped, MessageAction, ConversationMessage } from "./Conversation.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, withNotes } from "./Locale.ts"
 
 // Channel: a team's timeline, where people and agents talk. Days are separated ("Today",
 // "Yesterday", "Monday, November 30") by a date that sticks to the top while you scroll through its
@@ -1238,7 +1238,11 @@ const messageRow = <M>(ctx: RowContext<M>, grouped: Grouped<ChannelMessage>, unr
 			// a tap or click focuses the row, which shows its actions to the keyboard too
 			tabindex: "-1",
 			"data-anchor": "",
-			"aria-label": `${m.actor.name}, ${time}${(m.ephemeral === true ? t(h, "channel.onlyVisibleToYou") : "")}${(m.mentioned === true ? t(h, "channel.mentionsYou") : "")}${(m.delivery === "failed" ? t(h, "channel.notSent") : "")}`,
+			"aria-label": withNotes(h, t(h, "channel.messageFrom", { name: m.actor.name, time }), [
+				m.ephemeral === true && t(h, "channel.onlyVisibleToYou"),
+				m.mentioned === true && t(h, "channel.mentionsYou"),
+				m.delivery === "failed" && t(h, "channel.notSent"),
+			]),
 			...sx(
 				styles.row,
 				first && styles.first,

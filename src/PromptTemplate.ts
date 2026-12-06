@@ -301,7 +301,7 @@ export const PromptTemplate = Html.component({
 					? null
 					: h.p.attrs({ id: warnId, role: "status", ...sx(styles.warn) }).children(
 						h.span.attrs(sx(styles.warnMark)).children(t(h, "promptTemplate.unknown")),
-						t(h, "promptTemplate.joinValueTheApp", { join: unknown.map((name) => `{{${name}}}`).join(", "), value: (unknown.length === 1 ? t(h, "promptTemplate.isnTAVariable") : t(h, "promptTemplate.arenTVariables")), value2: (unknown.length === 1 ? t(h, "promptTemplate.it") : t(h, "promptTemplate.they")) }),
+						t(h, unknown.length === 1 ? "promptTemplate.unknownOne" : "promptTemplate.unknownMany", { names: unknown.map((name) => `{{${name}}}`).join(", ") }),
 					),
 			),
 			listed.length === 0
