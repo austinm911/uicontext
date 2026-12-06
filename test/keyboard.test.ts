@@ -1,9 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { keyboardOf, keyboardSlugs } from "../www/src/keymaps.ts"
-import { hasKeyboard } from "../www/src/keyboardSlugs.ts"
+import { pieceOf, pieceSlugs } from "../www/src/pieces/all.ts"
 import { catalog } from "../scripts/catalog.ts"
 import { buildItems, installed, type RegistryItem } from "../scripts/registry-items.ts"
+
+const keyboardOf = (slug: string) => pieceOf(slug)?.keyboard ?? []
+const keyboardSlugs = pieceSlugs.filter((slug) => keyboardOf(slug).length > 0)
 
 // A Keyboard table is only worth having if it's true. Each key it names must be one the component's
 // own source handles, or the kit component it builds on documents: a renamed or dropped key fails
@@ -37,17 +39,12 @@ const modifiers = new Set(["mod", "shift", "alt"])
 const placeholders = new Set(["letters", "digits"])
 
 describe("Keyboard tables", () => {
-	it("cover pages that exist", () => {
-		const slugs = new Set(Object.values(catalog).flatMap((entries) => Object.keys(entries)))
-		for (const slug of keyboardSlugs) expect(slugs.has(slug), slug).toBe(true)
-	})
-
 	it.each(keyboardSlugs)("names only keys %s handles", (slug) => {
 		const source = sourceOf(slug)
 		expect(source.length, `no source for ${slug}`).toBeGreaterThan(0)
 		const missing: Array<string> = []
 		// a key the browser handles itself (Tab in a modal, Enter on a button) has nothing to find
-		for (const row of (keyboardOf(slug) ?? []).filter((r) => r.native !== true)) {
+		for (const row of keyboardOf(slug).filter((r) => r.native !== true)) {
 			for (const combo of row.keys) {
 				for (const part of combo.toLowerCase().split("+").filter((p) => p !== "" && !modifiers.has(p) && !placeholders.has(p))) {
 					const spellings = named[part] ?? [`"${part}"`, `'${part}'`, `${part}:`, `+${part}`]
@@ -58,11 +55,6 @@ describe("Keyboard tables", () => {
 		expect(missing).toEqual([])
 	})
 
-	it("show on every page that has one, and only there", () => {
-		const slugs = Object.values(catalog).flatMap((entries) => Object.keys(entries))
-		for (const slug of slugs) expect(hasKeyboard(slug), slug).toBe(keyboardOf(slug) !== undefined)
-	})
-
 	it("cover every piece that takes keys", () => {
 		// pieces whose own source handles keydown but whose page has no table, each with why
 		const noTable: Readonly<Record<string, string>> = {
@@ -71,17 +63,17 @@ describe("Keyboard tables", () => {
 		const own = (slug: string) => Object.values(catalog).flatMap((entries) => entries[slug]?.slice(2) ?? []).filter((path) => path.endsWith(".ts"))
 		const slugs = Object.values(catalog).flatMap((entries) => Object.keys(entries))
 		const missing = slugs.filter((slug) =>
-			!hasKeyboard(slug) && !Object.hasOwn(noTable, slug)
+			keyboardOf(slug).length === 0 && !Object.hasOwn(noTable, slug)
 			&& own(slug).some((path) => /\.on\(\s*"keydown"/u.test(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"))))
 		expect(missing).toEqual([])
-		for (const slug of Object.keys(noTable)) expect(hasKeyboard(slug), slug).toBe(false)
+		for (const slug of Object.keys(noTable)) expect(keyboardOf(slug), slug).toEqual([])
 	})
 
 	it("share the record views' legend", () => {
-		const does = (slug: string) => (keyboardOf(slug) ?? []).map((row) => row.does)
+		const does = (slug: string) => keyboardOf(slug).map((row) => row.does)
 		expect(does("record-list")).toContain("Next record")
 		expect(does("data-grid")).toContain("Fill down from the range's top row, or from the row above")
 		// the read-only Table takes no keys of its own; the Data Grid does
-		expect(keyboardOf("table")).toBeUndefined()
+		expect(keyboardOf("table")).toEqual([])
 	})
 })

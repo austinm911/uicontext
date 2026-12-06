@@ -24,8 +24,7 @@ import { api } from "./generated/api.ts"
 import { mcpPackagePublished, mcpUrl } from "./agentsGuide.ts"
 import { type Guide, type GuideBlock, guides } from "./guides.ts"
 import { installCommandFor } from "./Install.ts"
-import { keyboardOf } from "./keymaps.ts"
-import { accessibility } from "./notes.ts"
+import { pieceOf } from "./pieces/all.ts"
 import { absolute, pageAt, repository, siteDescription, siteName, twinPath, twinPaths } from "./pages.ts"
 import { cssVariables, styleXUsage, tokensJson } from "./theme-editor/exports.ts"
 
@@ -193,8 +192,8 @@ const keyName = (combo: string) =>
 	combo === "letters" ? "A–Z" : combo === "digits" ? "0–9" : keysOf(combo, { mac: false }).map((key) => key.spoken).join("+")
 
 const keyboardSection = (slug: string) => {
-	const rows = keyboardOf(slug)
-	if (rows === undefined || rows.length === 0) return null
+	const rows = pieceOf(slug)?.keyboard ?? []
+	if (rows.length === 0) return null
 	return [
 		"### Keys",
 		table(["Keys", "Does"], rows.map((row) => [cell(row.keys.map(keyName).join(", ")), cell(row.does)])),
@@ -240,11 +239,11 @@ const componentTwin = async (item: CatalogItem) => {
 		apiSection(item.slug),
 		contract === undefined ? null : ["## Wiring it to your app", ...contract.guidance.map(words), `A complete app example, from ${code(contract.file)}:`,
 			fence(contractSources[contract.slug].trimEnd(), "ts", `src/${contract.file}`, `verification/registry-consumer/cases/${contract.fixture}/src/${contract.file}`)],
-		keyboardSection(item.slug) === null && !Object.hasOwn(accessibility, item.slug) ? null : [
+		pieceOf(item.slug) === undefined ? null : [
 			"## Keyboard and accessibility",
 			keyboardSection(item.slug),
-			Object.hasOwn(accessibility, item.slug) ? (accessibility[item.slug] ?? []).map((note) => `- ${words(note)}`).join("\n") : null,
-		].filter((part) => part !== null).flat(),
+			(pieceOf(item.slug)?.accessibility ?? []).map((note) => `- ${words(note)}`).join("\n"),
+		].filter((part): part is string => part !== null && part !== ""),
 		"## Installation",
 		install(item.slug),
 		files.length === 0 ? null : [`It writes these files:`, files.map((file) => `- ${code(file)}`).join("\n")],
