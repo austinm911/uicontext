@@ -350,6 +350,8 @@ export const installation: Guide = {
 			{ title: "Create a Vite app", blocks: [
 				{ command: "npm create vite@latest my-app -- --template vanilla-ts", label: "Copy the create command" },
 				{ command: "cd my-app", label: "Copy the cd command" },
+				{ words: "Install once now. The CLI then sees your lockfile and adds packages with the same package manager." },
+				{ command: "npm install", label: "Copy the install command" },
 			] },
 			{ title: "Pin Effect", blocks: [
 				{ words: "Effect UI ships in `effect`. Add these `overrides` to `package.json` so every item uses the same `effect`. Bun needs them before `add`." },
