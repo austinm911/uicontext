@@ -7,7 +7,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { RunStatus } from "./domain/Run.ts"
 import { Button } from "./Button.ts"
 import { Glyph, GlyphView } from "./Glyph.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
@@ -513,6 +513,7 @@ export const Search = Html.component({
 
 		const answerCard =
 			answer !== null
+				// eslint-disable-next-line live/mounted -- the card arrives before its answer streams in, so the answer is heard
 				? h.section
 						.attrs({
 							"aria-label": t(h, "search.aiAnswer"),
@@ -709,10 +710,9 @@ export const Search = Html.component({
 						...sources.map((s) => sourceButton(s.id, s.label, s.count, selected.includes(s.id))),
 					),
 			answerCard,
-			query !== "" &&
-				h.p
-					.attrs({ role: "status", ...sx(styles.count) })
-					.children(props.status === "loading" ? t(h, "search.searching") : countText(total, localeOf(h, props.locale))),
+			h.p
+					.attrs({ role: "status", ...sx(liveRegion.quiet, styles.count) })
+					.children(query !== "" ? props.status === "loading" ? t(h, "search.searching") : countText(total, localeOf(h, props.locale)) : null),
 			body,
 		)
 	},

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Input } from "./FormControls.ts"
 import { formatKeys, Kbd, splitKeys, spokenKeys } from "./Kbd.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { localeSource, t } from "./Locale.ts"
 
@@ -399,9 +399,8 @@ export const ShortcutEditor = Html.component({
 				),
 			),
 			h.div.attrs(sx(styles.frame)).children(
-				shown.length === 0
-					? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "shortcutEditor.noCommandOrShortcut", { query: model.query.trim() }))
-					: h.table.attrs({ id: `${base}-table`, "aria-labelledby": `${base}-title`, ...sx(styles.table) }).children(
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(shown.length === 0 ? t(h, "shortcutEditor.noCommandOrShortcut", { query: model.query.trim() }) : null),
+				!(shown.length === 0) && h.table.attrs({ id: `${base}-table`, "aria-labelledby": `${base}-title`, ...sx(styles.table) }).children(
 						h.thead.attrs(sx(styles.srOnly)).children(
 							h.tr.children(h.th.attrs({ scope: "col" }).children(t(h, "shortcutEditor.command")), h.th.attrs({ scope: "col" }).children(t(h, "shortcutEditor.shortcut")), h.th.attrs({ scope: "col" }).children(t(h, "shortcutEditor.reset"))),
 						),

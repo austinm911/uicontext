@@ -7,7 +7,7 @@ import { formatNumber } from "../../domain/Format.ts"
 import { Avatar } from "../../Glyph.ts"
 import { Popover, PopoverTrigger } from "../../Popover.ts"
 import { SegmentedControl } from "../../SegmentedControl.ts"
-import { sx } from "../../Sx.ts"
+import { sx, liveRegion } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
 import { given, localeOf, localeSource, timeZoneOf } from "../../Locale.ts"
@@ -256,13 +256,12 @@ export const NotificationCenter = Html.component({
 						}),
 					),
 					h.div.attrs({ tabindex: "-1", ...sx(styles.body) }).children(
-						shown.length === 0
-							? h.div.attrs({ role: "status", ...sx(styles.empty) }).children(
-									h.span.attrs(sx(styles.emptyIcon)).children(Icon(h, tab === "unread" ? "check" : tab === "mentions" ? "at" : "bell", 20)),
+						h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(
+									shown.length === 0 ? [h.span.attrs(sx(styles.emptyIcon)).children(Icon(h, tab === "unread" ? "check" : tab === "mentions" ? "at" : "bell", 20)),
 									h.p.attrs(sx(styles.emptyTitle)).children(emptyTitle),
-									h.p.attrs(sx(styles.emptyHint)).children(emptyHint),
-								)
-							: days.map((day) =>
+									h.p.attrs(sx(styles.emptyHint)).children(emptyHint)] : null,
+								),
+								!(shown.length === 0) && days.map((day) =>
 									h.section.key(day.label).attrs({ "aria-label": day.label }).children(
 										h.h3.attrs(sx(styles.day)).children(day.label),
 										h.ul.attrs(sx(styles.list)).children(

@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
@@ -297,11 +297,9 @@ export const PromptTemplate = Html.component({
 						.onMount(ShowText({ value: text }))
 						.on("input", ({ value }) => PromptTemplateMessage.UpdatedText({ text: value })),
 				),
-				unknown.length === 0
-					? null
-					: h.p.attrs({ id: warnId, role: "status", ...sx(styles.warn) }).children(
-						h.span.attrs(sx(styles.warnMark)).children(t(h, "promptTemplate.unknown")),
-						t(h, unknown.length === 1 ? "promptTemplate.unknownOne" : "promptTemplate.unknownMany", { names: unknown.map((name) => `{{${name}}}`).join(", ") }),
+				h.p.attrs({ id: warnId, role: "status", ...sx(liveRegion.quiet, styles.warn) }).children(
+						!(unknown.length === 0) ? [h.span.attrs(sx(styles.warnMark)).children(t(h, "promptTemplate.unknown")),
+						t(h, unknown.length === 1 ? "promptTemplate.unknownOne" : "promptTemplate.unknownMany", { names: unknown.map((name) => `{{${name}}}`).join(", ") })] : null,
 					),
 			),
 			listed.length === 0

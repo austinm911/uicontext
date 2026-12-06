@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { accepted, Outcome, pending, refused } from "../../../../src/domain/Outcome.ts"
 import { AgentCreate } from "../../../../src/AgentCreate.ts"
 import { Persona } from "../../../../src/Persona.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, font } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
@@ -39,7 +39,7 @@ export const MakeAnAgent = Html.component({
 			: $.evolve({ outcome: accepted("create"), made: name }),
 	},
 	view: (h, model) => h.div.children(
-		model.made !== null && h.p.attrs({ role: "status", ...sx(styles.made) }).children(`${model.made} is ready. It opens in its conversation.`),
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.made) }).children(model.made !== null ? `${model.made} is ready. It opens in its conversation.` : null),
 		AgentCreate(h, {
 			props: {
 				agentId: "agent-create-demo",

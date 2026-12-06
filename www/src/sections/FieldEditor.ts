@@ -6,7 +6,7 @@ import { buttonStyle } from "../../../src/Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../src/domain/Outcome.ts"
 import { FieldEditor } from "../../../src/FieldEditor.ts"
 import { kindGlyph, kindLabel, Property } from "../../../src/Property.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { Switch } from "../../../src/Switch.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
@@ -135,7 +135,7 @@ export const FieldEditorSection = Html.component({
 						),
 					),
 				),
-				model.said !== "" && h.p.attrs({ role: "status", ...sx(gallery.note) }).children(model.said),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note) }).children(model.said !== "" ? model.said : null),
 				FieldEditor(h, {
 					props: {
 						open: model.editing !== null,

@@ -11,7 +11,7 @@ import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 
 import { Switch } from "../../../../../Switch.ts"
-import { sx } from "../../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../../Sx.ts"
 import { color, font, space } from "../../../../../tokens.stylex.ts"
 import { timeZone } from "../../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../../AppFrame.ts"
@@ -220,7 +220,7 @@ export const RunsPageNoDeps = Html.component({
 						live: found.live, changed: found.changed,
 						aside: [Switch(h, { checked: found.alerts, size: "sm", label: "Email me when a run fails", onToggle: (on) => RunsPageMessage.ToggledAlerts({ on }) })],
 					}),
-					reconnected && h.div.attrs({ role: "status" }).children(Callout(h, { tone: "success" }, "Reconnected. Replay the run to try the step again.")),
+					h.div.attrs({ ...sx(liveRegion.quiet), role: "status" }).children(reconnected ? Callout(h, { tone: "success" }, "Reconnected. Replay the run to try the step again.") : null),
 					h.div.attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list)).children(QueryView(h, h.queries.runs, {
 							label: "Loading runs",

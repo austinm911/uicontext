@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
 import { formatNumber, middleTruncate } from "./domain/Format.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
@@ -105,9 +105,8 @@ export const TurnFooter = <M>(h: Html.H<M>, o: TurnFooterOptions<M>) => {
 	const restTotal = sumChanges(rest)
 	const locale = localeOf(h, o.locale)
 	const facts = [
-		state === "running"
-			? h.span.attrs({ role: "status", ...sx(styles.running) }).children(Spinner(h, "Working"), t(h, "turnFooter.workingFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }))
-			: h.span.attrs(sx(state === "stopped" && styles.stopped, state === "failed" && styles.failed)).children(
+		h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.running) }).children(state === "running" ? [Spinner(h, "Working"), t(h, "turnFooter.workingFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) })] : null),
+		!(state === "running") && h.span.attrs(sx(state === "stopped" && styles.stopped, state === "failed" && styles.failed)).children(
 				state === "stopped" ? t(h, "turnFooter.stoppedAfterFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }) : (state === "failed" ? t(h, "turnFooter.failedAfterFormatelapsed", { formatElapsed: formatElapsed(o.elapsed) }) : formatElapsed(o.elapsed)),
 			),
 		o.at !== undefined && state !== "running" && h.time.attrs({ datetime: o.at, title: new Date(o.at).toISOString() }).children(timeOf(o.at, timeZoneOf(h, o.timeZone), locale)),

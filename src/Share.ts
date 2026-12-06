@@ -10,7 +10,7 @@ import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { localeSource, t } from "./Locale.ts"
 
@@ -1229,9 +1229,8 @@ export const Share = Html.component({
 		const footer = [
 			props.link !== undefined &&
 				Button(h, { size: "sm" }).on("click", ShareMessage.ClickedCopyLink()).children(t(h, "share.copyLink")),
-			model.copied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children(t(h, "share.linkCopied")),
-			model.copied === false &&
-				h.span.attrs({ role: "status", ...sx(styles.muted) }).children(t(h, "share.couldnTCopyThe", { link: (props.link ?? "") })),
+			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.copied) }).children(model.copied === true ? t(h, "share.linkCopied") : null),
+			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.muted) }).children(model.copied === false ? t(h, "share.couldnTCopyThe", { link: (props.link ?? "") }) : null),
 			h.span.attrs(sx(styles.spacer)),
 			dialog && Button(h, { tone: "primary" }).on("click", ShareMessage.ClickedClose()).children(t(h, "share.done")),
 		] as const
@@ -1259,10 +1258,9 @@ export const Share = Html.component({
 								.on("click", ShareMessage.ClickedCopyInvite())
 								.children(t(h, "share.copyInviteLink")),
 						),
-				invitePending(props) && h.span.attrs({ role: "status", ...sx(styles.muted) }).children(t(h, "share.makingALink")),
-				model.inviteCopied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children(t(h, "share.inviteLinkCopied")),
-				model.inviteCopied === false &&
-					h.span.attrs({ role: "status", ...sx(styles.muted) }).children(t(h, "share.couldnTCopySelect")),
+				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.muted) }).children(invitePending(props) ? t(h, "share.makingALink") : null),
+				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.copied) }).children(model.inviteCopied === true ? t(h, "share.inviteLinkCopied") : null),
+				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.muted) }).children(model.inviteCopied === false ? t(h, "share.couldnTCopySelect") : null),
 				invite.note !== undefined &&
 					h.p.attrs({ id: `${base}-invite-note`, ...sx(styles.muted) }).children(invite.note),
 			)
@@ -1273,7 +1271,7 @@ export const Share = Html.component({
 			...inviteNotes,
 			inviteBlock,
 			refusalIn(props) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalIn(props)),
-			props.applying !== undefined && h.p.attrs({ role: "status", ...sx(styles.applying) }).children(props.applying),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.applying) }).children(props.applying !== undefined ? props.applying : null),
 			h.p.attrs(sx(styles.heading)).children(t(h, "share.peopleWithAccess")),
 			entries,
 			general !== undefined && h.p.attrs(sx(styles.heading)).children(t(h, "share.generalAccess")),

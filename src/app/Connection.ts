@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema, Stream } from "effect"
 import { Socket } from "effect/socket"
-import { sx } from "../Sx.ts"
+import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, space } from "../tokens.stylex.ts"
 
 // The app's link to its server, and whether the browser is online.
@@ -98,4 +98,4 @@ export const ConnectionNotice = <M>(
 	h: Html.H<M>,
 	status: ConnectionStatus,
 	words = "You're offline. Changes will be sent when you reconnect.",
-) => (status === "offline" ? h.div.attrs({ role: "status", ...sx(styles.notice) }).children(words) : null)
+) => (h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.notice) }).children(status === "offline" ? words : null))

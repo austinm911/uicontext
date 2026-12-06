@@ -9,7 +9,7 @@ import { Can } from "./domain/Permission.ts"
 import { buttonStyle } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { localeSource, t } from "./Locale.ts"
@@ -486,7 +486,7 @@ export const Ask = Html.component({
 					),
 				),
 				refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
-				busy && h.p.attrs({ role: "status", ...sx(styles.hint) }).children(t(h, "ask.sending")),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.hint) }).children(busy ? t(h, "ask.sending") : null),
 				props.other !== undefined && h.div.attrs(sx(styles.footer)).children(
 					h.button.attrs({ type: "button", ...sx(styles.link) }).on("click", AskMessage.ClickedOther()).children(props.other),
 				),

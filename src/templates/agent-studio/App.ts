@@ -11,7 +11,7 @@ import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { formatCost } from "../../TurnFooter.ts"
 import { type WorkspaceGroup, WorkspaceList, type WorkspaceRow } from "../../WorkspaceList.ts"
-import { sx } from "../../Sx.ts"
+import { sx, liveRegion } from "../../Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "../../tokens.stylex.ts"
 import { clock, clockStart, timeZone } from "../shared/clock.ts"
 import { FrameIcon } from "../../AppFrame.ts"
@@ -390,12 +390,12 @@ export const AgentStudioNoDeps = Html.component({
 					onEmit: { RequestedCreate: ({ id }) => AgentStudioMessage.CreatedNewWorkspace({ id }), RequestedCancel: () => AgentStudioMessage.RequestedCancelNewWorkspace() },
 				})],
 			}),
-			(model.notice !== null || archivedTitle !== null) && h.div.attrs({ role: "status", ...sx(styles.notice) }).children(
-				h.span.children(model.notice ?? `Archived “${archivedTitle}”`),
+			h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.notice) }).children(
+				(model.notice !== null || archivedTitle !== null) ? [h.span.children(model.notice ?? `Archived “${archivedTitle}”`),
 				model.archived !== null && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.noticeButton })) })
 					.on("click", AgentStudioMessage.ClickedUndoArchive({ id: model.archived })).children("Undo"),
 				h.button.attrs({ type: "button", "aria-label": "Dismiss", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.noticeButton })) })
-					.on("click", AgentStudioMessage.DismissedNotice()).children(FrameIcon(h, "close", 14)),
+					.on("click", AgentStudioMessage.DismissedNotice()).children(FrameIcon(h, "close", 14))] : null,
 			),
 		))
 	},

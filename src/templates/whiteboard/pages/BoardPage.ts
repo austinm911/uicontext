@@ -15,7 +15,7 @@ import { Avatar } from "../../../Glyph.ts"
 import { Comments, CommentsEvents } from "../../../Comments.ts"
 import { makeRequestNonce } from "../../../RequestNonce.ts"
 import { Menu } from "../../../Menu.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, liveRegion } from "../../../Sx.ts"
 import { touchArea } from "../../../touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { chrome } from "../components/chrome.ts"
@@ -1090,9 +1090,9 @@ export const BoardPageNoDeps = Html.component({
 			Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedPresent()).children("Present"),
 			Button(h, { size: "sm", emphasis: "ghost" }).on("click", BoardPageMessage.ClickedMakeReal()).disabled(m.assistant === "thinking").children("Make it real"),
 		)
-		const followBanner = followedMember !== undefined && !presenting && h.div.key("follow").attrs({ role: "status", ...sx(styles.banner, dyn.tint(followedMember.color)) }).children(
-			`Following ${followedMember.name.split(" ")[0]}`,
-			h.button.attrs({ type: "button", ...sx(styles.bannerButton) }).on("click", BoardPageMessage.ClickedStopFollowing()).children("Stop"),
+		const followBanner = h.div.key("follow").attrs({ role: "status", ...sx(liveRegion.quiet, styles.banner, followedMember !== undefined && dyn.tint(followedMember.color)) }).children(
+			(followedMember !== undefined && !presenting) ? [`Following ${followedMember.name.split(" ")[0]}`,
+			h.button.attrs({ type: "button", ...sx(styles.bannerButton) }).on("click", BoardPageMessage.ClickedStopFollowing()).children("Stop")] : null,
 		)
 		const notice = m.notice !== null && h.div.key("notice").attrs(sx(styles.notice)).children(m.notice)
 

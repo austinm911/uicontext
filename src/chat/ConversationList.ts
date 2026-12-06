@@ -8,7 +8,7 @@ import { ChatProject, ConversationSummary } from "../domain/Chat.ts"
 import { conversationRow } from "./chat.stylex.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
-import { sx } from "../Sx.ts"
+import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
@@ -585,19 +585,17 @@ export const ConversationList = Html.component({
 							.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? ConversationListMessage.PressedSearchKey({ key }) : undefined), { preventDefault: true }),
 					),
 					h.div.attrs(sx(styles.sections)).children(
-						conversations.length === 0
-							? h.p.key("none").attrs(sx(styles.empty)).children(t(h, "conversationList.noChatsYetYour"))
-							: shown.length === 0
-								? h.p.key("none").attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "conversationList.noChatsMatchQuery", { query }))
-								: [
+						conversations.length === 0 && h.p.key("none").attrs(sx(styles.empty)).children(t(h, "conversationList.noChatsYetYour")),
+						h.p.key("no-match").attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(conversations.length > 0 && shown.length === 0 ? t(h, "conversationList.noChatsMatchQuery", { query }) : null),
+						conversations.length > 0 && shown.length > 0 && [
 									section("pinned", "Pinned", pinned),
 									projects.length > 0 && projectSections.some((p) => p !== null) && h.section.key("projects").attrs({ "aria-label": t(h, "conversationList.projects"), ...sx(styles.section) }).children(
 										h.h3.attrs(sx(styles.heading)).children(t(h, "conversationList.projects")),
 										h.ul.attrs(sx(styles.list)).children(...projectSections),
 									),
 									...groups.map((group) => section(`date:${group.label}`, group.label, group.items)),
-								],
-						query !== "" && shown.length > 0 && h.span.key("found").attrs({ role: "status", ...sx(styles.srOnly) }).children(countLabel(h, shown.length, "chat")),
+						],
+						h.span.key("found").attrs({ role: "status", ...sx(liveRegion.quiet, styles.srOnly) }).children((query !== "" && shown.length > 0) ? countLabel(h, shown.length, "chat") : null),
 					),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(...popup),

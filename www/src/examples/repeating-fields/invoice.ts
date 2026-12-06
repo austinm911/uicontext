@@ -7,7 +7,7 @@ import { FormField, Input } from "../../../../src/FormControls.ts"
 import { addRow, fieldId, focusField, make, moveRow, removeRow } from "../../../../src/forms/Form.ts"
 import { FormActions } from "../../../../src/forms/FormLayout.ts"
 import { RepeatingFields, rowLabel } from "../../../../src/forms/RepeatingFields.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, font, space, density } from "../../../../src/tokens.stylex.ts"
 
 // An invoice's line items: a description, a quantity and a unit price each, with the amount per line
@@ -171,7 +171,7 @@ export const InvoiceLines = Html.component({
 					h.dd.attrs(sx(styles.value, styles.total)).children(money.format(subtotal + tax)),
 				),
 				FormActions(h, [
-					model.saved ? h.p.attrs({ role: "status", ...sx(styles.saved) }).children("Saved as a draft") : null,
+					h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.saved) }).children(model.saved ? "Saved as a draft" : null),
 					Button(h, { tone: "primary", type: "submit" }).children("Save draft"),
 				]),
 			)

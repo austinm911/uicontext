@@ -2,7 +2,7 @@ import { Component, Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema, Stream } from "effect"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { EMOJI_CATEGORIES, EmojiCategory, emojiShown } from "./Emoji.core.ts"
 import type { ButtonBuilder } from "./Reactions.ts"
@@ -213,9 +213,8 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 			}), c.id).children(c.icon)),
 		),
 		h.p.attrs({ "aria-hidden": "true", ...sx(styles.heading) }).children(heading),
-		shown.length === 0
-			? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "emoji.noEmojiMatchQuery", { query: options.query.trim() }))
-			: h.div.attrs({ role: "group", "aria-label": heading, "data-emoji-grid": "", ...sx(styles.grid) }).children(
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(shown.length === 0 ? t(h, "emoji.noEmojiMatchQuery", { query: options.query.trim() }) : null),
+		!(shown.length === 0) && h.div.attrs({ role: "group", "aria-label": heading, "data-emoji-grid": "", ...sx(styles.grid) }).children(
 				...shown.map((e) => options.choice(h.button.key(e.emoji).attrs({
 					type: "button",
 					tabindex: "-1",

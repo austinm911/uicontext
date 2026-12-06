@@ -17,7 +17,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkRail, type WorkRailCard } from "../../../../WorkRail.ts"
 import { Sheet } from "../../../../Sheet.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { FrameIcon, type FrameIconName } from "../../../../AppFrame.ts"
@@ -361,10 +361,10 @@ export const TaskPageNoDeps = Html.component({
 		const browser = () => detail === undefined
 			? SkeletonList(h, { label: "Loading", shape: "block" })
 			: h.div.attrs(sx(styles.main, detail.running && styles.driving)).children(
-				detail.running && h.div.attrs({ role: "status", ...sx(styles.drivingBar) }).children(
-					FrameIcon(h, "globe", 15),
+				h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.drivingBar) }).children(
+					detail.running ? [FrameIcon(h, "globe", 15),
 					h.span.attrs(sx(styles.drivingText)).children(`${agentName} is using the browser`),
-					h.button.attrs({ type: "button", ...sx(styles.stop) }).on("click", TaskPageMessage.ClickedStop()).children("Take over"),
+					h.button.attrs({ type: "button", ...sx(styles.stop) }).on("click", TaskPageMessage.ClickedStop()).children("Take over")] : null,
 				),
 				BrowserPanel(h, {
 					label: `${agentName}'s browser`,

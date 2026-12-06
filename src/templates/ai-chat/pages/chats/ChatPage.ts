@@ -23,7 +23,7 @@ import { ConversationViewport } from "../../../../ConversationViewport.ts"
 import { EmptyState } from "../../../../States.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { ProjectHome } from "../../components/ProjectHome.ts"
@@ -847,9 +847,9 @@ export const ChatPageNoDeps = Html.component({
 			model.notice,
 			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ChatPageMessage.ClickedDismissNotice()).children("Dismiss"),
 		)
-		const queued = model.queued !== null && h.p.key("queued").attrs({ role: "status", ...sx(styles.queued) }).children(
-			h.span.attrs(sx(styles.queuedText)).children(`Sends next: ${model.queued.text}`),
-			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ChatPageMessage.ClickedCancelQueued()).children("Cancel"),
+		const queued = h.p.key("queued").attrs({ role: "status", ...sx(liveRegion.quiet, styles.queued) }).children(
+			model.queued !== null ? [h.span.attrs(sx(styles.queuedText)).children(`Sends next: ${model.queued.text}`),
+			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ChatPageMessage.ClickedCancelQueued()).children("Cancel")] : null,
 		)
 		const title = conversation?.title ?? (isFresh ? (project !== undefined ? "" : "New chat") : "")
 		const projectId = conversation?.project ?? undefined

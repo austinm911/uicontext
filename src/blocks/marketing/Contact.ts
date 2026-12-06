@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../../Button.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input, Select, Textarea } from "../../FormControls.ts"
-import { sx } from "../../Sx.ts"
+import { sx, liveRegion } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "../saas/form.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
@@ -78,6 +78,7 @@ export const contactProblems = (model: Pick<ContactFormModel, "name" | "email" |
 })
 
 const styles = stylex.create({
+	announce: { position: "absolute", inlineSize: 1, blockSize: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	layout: {
 		display: "grid",
 		gap: { default: 40, "@container (min-width: 1024px)": 64 },
@@ -171,7 +172,7 @@ export const ContactForm = Html.component({
 		const pending = outcome?._tag === "Pending"
 		const field = (name: "name" | "email" | "company" | "message") => ({ value: model[name], input: ({ value }: { readonly value: string }) => ContactFormMessage.UpdatedField({ field: name, value }) })
 		const form = outcome?._tag === "Accepted"
-			? h.div.attrs({ role: "status", ...sx(styles.card, styles.done) }).children(
+			? h.div.attrs(sx(styles.card, styles.done)).children(
 					h.span.attrs(sx(styles.doneIcon)).children(Icon(h, "check", 20)),
 					h.h3.attrs(sx(styles.doneTitle)).children(`Thanks, ${model.name.trim().split(/\s+/u)[0]}.`),
 					h.p.attrs(sx(styles.doneText)).children(`We’ll reply to ${model.email.trim()} ${props.reply}.`),
@@ -218,6 +219,10 @@ export const ContactForm = Html.component({
 					),
 				),
 				form,
+				// heard when the form is sent: a region that was already in the page
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.announce) }).children(
+					outcome?._tag === "Accepted" ? `Thanks, ${model.name.trim().split(/\s+/u)[0]}. We’ll reply to ${model.email.trim()} ${props.reply}.` : null,
+				),
 			),
 		})
 	},

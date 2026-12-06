@@ -9,7 +9,7 @@ import { buttonStyle } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { formatKeys, Kbd } from "./Kbd.ts"
 import { ariaShortcut, Menu, type MenuEntry } from "./Menu.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { FileName } from "./FileList.ts"
 import { mentionSegments, pathsIn } from "./Mention.ts"
@@ -834,9 +834,9 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 								.on("change", ({ checked }) => ComposerMessage.ToggledBroadcast({ checked })),
 							h.span.attrs(sx(styles.broadcastLabel)).children(h.props.broadcast),
 						),
-					blocked && h.span.attrs({ role: "status", ...sx(styles.reason) }).children(h.props.disabledReason ?? ""),
-					sending && h.span.key("progress").attrs({ role: "status", ...sx(styles.progress) })
-						.children(h.props.busy === true ? t(h, "composer.queuing") : t(h, "composer.sending")),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.reason) }).children(blocked ? h.props.disabledReason ?? "" : null),
+					h.span.key("progress").attrs({ role: "status", ...sx(liveRegion.quiet, styles.progress) })
+						.children(sending ? h.props.busy === true ? t(h, "composer.queuing") : t(h, "composer.sending") : null),
 					h.span.attrs(sx(styles.spacer)),
 					h.props.hints !== false && !blocked && !sending &&
 						h.span.key("hints").attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(

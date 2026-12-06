@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Avatar } from "./Glyph.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
@@ -430,7 +430,7 @@ export const ChannelSidebar = Html.component({
 					.on("click", ChannelSidebarMessage.ClickedUnreadsOnly())
 					.children(t(h, "channelSidebar.unreads")),
 			),
-			props.unreadsOnly === true && all.length === 0 && h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "channelSidebar.youReAllCaught")),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children((props.unreadsOnly === true && all.length === 0) ? t(h, "channelSidebar.youReAllCaught") : null),
 			h.nav.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 				...props.sections.map((section) => {
 					const rows = shownRows(section, props)

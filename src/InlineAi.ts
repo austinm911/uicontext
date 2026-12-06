@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { Tip } from "./Tip.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Can } from "./domain/Permission.ts"
@@ -504,9 +504,8 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 			{ preventDefault: true },
 		)
 		.children(
-			showAnswer &&
-				h.div.attrs({ "aria-live": "polite", ...sx(styles.answer) }).children(
-					busy
+			h.div.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.answer) }).children(
+					showAnswer ? busy
 						? Stream(h, {
 								status: p.status === "waiting" ? "waiting" : "streaming",
 								text: p.result,
@@ -515,14 +514,13 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 							})
 						: diffable && model.showDiff
 							? InlineDiff(h, { before: p.original ?? "", after: p.result, label: t(h, "inlineAi.proposedChanges") })
-							: Prose(h, p.result),
+							: Prose(h, p.result) : null,
 				),
 			(p.status === "failed" || p.status === "refused") &&
 				h.p
 					.attrs({ role: "alert", ...sx(styles.notice, p.status === "refused" && styles.refused) })
 					.children(p.notice ?? (p.status === "failed" ? t(h, "inlineAi.couldnTWriteThat") : t(h, "inlineAi.aiIsnTAvailable"))),
-			(p.status === "kept" || p.status === "discarded") &&
-				h.p.attrs({ role: "status", ...sx(styles.outcome) }).children(p.status === "kept" ? t(h, "inlineAi.kept") : t(h, "inlineAi.discarded")),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.outcome) }).children((p.status === "kept" || p.status === "discarded") ? p.status === "kept" ? t(h, "inlineAi.kept") : t(h, "inlineAi.discarded") : null),
 			canAsk &&
 				h.form
 					.attrs(sx(styles.prompt))

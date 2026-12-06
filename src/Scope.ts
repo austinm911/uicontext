@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { allows, Can } from "./domain/Permission.ts"
 import { field } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
@@ -447,7 +447,7 @@ export const ScopeSetting = Html.component({
 				resolved.enforcedBy === null &&
 					!canEdit(props) &&
 					h.p.attrs(sx(styles.note)).children(props.readOnlyReason ?? t(h, "scope.youCanTChange")),
-				pendingOf(props.outcome) !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(t(h, "scope.saving")),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(pendingOf(props.outcome) !== null ? t(h, "scope.saving") : null),
 				refusalOf(props.outcome) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalOf(props.outcome)),
 			)
 	},

@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex"
 import { DateTime, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { DateField } from "./DateField.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { anchorToField, calendarIconPath, chevronPath, focusById, focusInto, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
 import { safeArea } from "./safeArea.stylex.ts"
@@ -387,7 +387,7 @@ export const DateRangePicker = Html.component({
 					),
 				),
 			p.description === undefined ? null : h.p.attrs({ id: `${id}-description`, ...sx(styles.description) }).children(p.description),
-			p.error == null ? null : h.p.attrs({ role: "status", ...sx(styles.error) }).children(p.error),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.error) }).children(!(p.error == null) ? p.error : null),
 			h.div
 				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop, anchoredTo(id)) })
 				.popover("auto", model.open)
@@ -482,9 +482,8 @@ export const DateRangePicker = Html.component({
 							}),
 							h.div.attrs(sx(styles.footer)).children(
 								h.div.attrs(sx(styles.footerText)).children(
-									current === null
-										? h.span.attrs(sx(styles.count)).children(t(h, "dateRangePicker.pickTheFirstDay"))
-										: h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(`${range(current)} · ${plural(daysBetween(current), p.locale)}`),
+									h.span.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.count) }).children(!(current === null) ? `${range(current)} · ${plural(daysBetween(current), p.locale)}` : null),
+current === null && h.span.attrs(sx(styles.count)).children(t(h, "dateRangePicker.pickTheFirstDay")),
 									p.offerCompare === true &&
 										h.label.attrs(sx(styles.compare)).children(
 											h.input

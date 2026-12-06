@@ -7,7 +7,7 @@ import { CopyButton } from "../CopyButton.ts"
 import { Dialog, DialogBody } from "../Dialog.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { Switch } from "../Switch.ts"
-import { sx } from "../Sx.ts"
+import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
 import { countLabel, localeSource, t } from "../Locale.ts"
 
@@ -150,9 +150,9 @@ export const ShareConversation = Html.component({
 								h.input.attrs({ type: "text", readonly: "", value: link.url, "aria-label": t(h, "shareConversation.linkToTheChat"), ...sx(styles.url) }),
 								CopyButton(h, { key: link.url, props: { value: link.url, label: t(h, "shareConversation.copyLink") } }),
 							),
-							since > 0 && h.p.key("stale").attrs({ role: "status", ...sx(styles.stale) }).children(
-								t(h, since === 1 ? "shareConversation.oneSinceShared" : "shareConversation.manySinceShared", { messages: countLabel(h, since, "message") }),
-								Button(h, { size: "sm" }).disabled(busy).on("click", ShareConversationMessage.ClickedUpdate()).children(t(h, "shareConversation.updateLink")),
+							h.p.key("stale").attrs({ role: "status", ...sx(liveRegion.quiet, styles.stale) }).children(
+								since > 0 ? [t(h, since === 1 ? "shareConversation.oneSinceShared" : "shareConversation.manySinceShared", { messages: countLabel(h, since, "message") }),
+								Button(h, { size: "sm" }).disabled(busy).on("click", ShareConversationMessage.ClickedUpdate()).children(t(h, "shareConversation.updateLink"))] : null,
 							),
 							h.p.key("note").attrs(sx(styles.note)).children(link.showName ? t(h, "shareConversation.theSharedChatShows") : t(h, "shareConversation.theSharedChatDoesn")),
 						],
@@ -161,7 +161,7 @@ export const ShareConversation = Html.component({
 			footer: [
 				link !== null && Button(h, { emphasis: "ghost", tone: "danger" }).disabled(busy).on("click", ShareConversationMessage.ClickedDelete()).children(t(h, "shareConversation.deleteLink")),
 				h.span.attrs(sx(styles.spacer)),
-				busy && h.span.attrs({ role: "status", ...sx(styles.busy) }).children(t(h, "shareConversation.saving")),
+				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.busy) }).children(busy ? t(h, "shareConversation.saving") : null),
 				link === null
 					? Button(h, { tone: "primary" }).disabled(busy).on("click", ShareConversationMessage.ClickedCreate()).children(t(h, "shareConversation.createLink"))
 					: Button(h, {}).on("click", ShareConversationMessage.ClickedClose()).children(t(h, "shareConversation.done")),

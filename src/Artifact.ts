@@ -6,7 +6,7 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -833,8 +833,7 @@ export const ArtifactViewer = Html.component({
 							? h.span.attrs(sx(styles.meta)).children(p.origin.label)
 							: h.a.attrs({ href: safeHref(p.origin.href), ...sx(styles.meta, styles.origin) }).children(p.origin.label)),
 					h.span.attrs(sx(styles.spacer)),
-					(p.pendingEdits ?? 0) > 0 &&
-						h.span.attrs({ role: "status", ...sx(styles.meta) }).children(countLabel(h, p.pendingEdits ?? 0, "unsavedEdit")),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.meta) }).children((p.pendingEdits ?? 0) > 0 ? countLabel(h, p.pendingEdits ?? 0, "unsavedEdit") : null),
 					(p.pendingEdits ?? 0) > 0 && button(DISCARD, "ghost", t(h, "artifact.discard")),
 					(p.pendingEdits ?? 0) > 0 && button(SAVE, "solid", t(h, "artifact.save")),
 				),

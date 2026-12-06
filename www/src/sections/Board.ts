@@ -6,7 +6,7 @@ import type { FieldShortcut } from "../../../src/domain/Record.ts"
 import { Board } from "../../../src/Board.ts"
 import { Item, Outcome, type Property, type PropertyOption, Value } from "../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../src/RecordKeys.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
@@ -337,7 +337,7 @@ export const BoardSection = Html.component({
 									.attrs({ type: "button" })
 									.on("click", BoardSectionMessage.ClickedBoardLoading())
 									.children(model.loading ? "Show cards" : "Show loading"),
-								model.ran !== "" && h.span.attrs({ role: "status", ...sx(gallery.note) }).children(`Requested: ${model.ran}`),
+								h.span.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note) }).children(model.ran !== "" ? `Requested: ${model.ran}` : null),
 							),
 						),
 						h.div.attrs(sx(styles.frame)).children(

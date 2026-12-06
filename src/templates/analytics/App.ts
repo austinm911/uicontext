@@ -7,7 +7,7 @@ import { addDays, DateRange, formatRange } from "../../dates/DateMath.ts"
 import { DateRangePicker } from "../../DateRangePicker.ts"
 import { Button } from "../../Button.ts"
 import { EmptyState } from "../../States.ts"
-import { sx } from "../../Sx.ts"
+import { sx, liveRegion } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, space, stroke } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
@@ -159,9 +159,9 @@ export const AnalyticsNoDeps = Html.component({
 					remove: (dimension) => AnalyticsMessage.RemovedFilter({ dimension }),
 					clear: AnalyticsMessage.ClearedSegment(),
 				}),
-				model.before !== null && h.div.attrs({ role: "status", ...sx(styles.drill) }).children(
-					`Showing ${formatRange(range, localeOf(h, undefined) ?? "en-US")}`,
-					Button(h, { size: "sm" }).on("click", AnalyticsMessage.ClickedBackToPeriod()).children(`Back to ${formatRange(model.before.range ?? defaultRange(today), localeOf(h, undefined) ?? "en-US")}`),
+				h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.drill) }).children(
+					model.before !== null ? [`Showing ${formatRange(range, localeOf(h, undefined) ?? "en-US")}`,
+					Button(h, { size: "sm" }).on("click", AnalyticsMessage.ClickedBackToPeriod()).children(`Back to ${formatRange(model.before.range ?? defaultRange(today), localeOf(h, undefined) ?? "en-US")}`)] : null,
 				),
 			),
 			content,

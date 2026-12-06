@@ -6,7 +6,7 @@ import { Button } from "../../../../src/Button.ts"
 import { FormField, Input, Select } from "../../../../src/FormControls.ts"
 import { fieldId, focusField, make } from "../../../../src/forms/Form.ts"
 import { ErrorSummary, FieldGrid, FormActions, fullRow } from "../../../../src/forms/FormLayout.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { countries, type Country, countryOf } from "./countries.ts"
 
@@ -183,7 +183,7 @@ export const BillingAddressNoDeps = Html.component({
 					text("line2", country.line2Label, "address-line2", { optional: true, style: fullRow }),
 				]),
 				FieldGrid(h, country.postalFirst ? [region, city] : [city, region, postal], { columns: country.region === null || country.postal === null || country.postalFirst ? 2 : 3 }),
-				model.saved ? h.p.attrs({ role: "status", ...sx(styles.saved) }).children("Address saved. It'll appear on your next invoice.") : null,
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.saved) }).children(model.saved ? "Address saved. It'll appear on your next invoice." : null),
 				FormActions(h, [
 					Button(h, { tone: "primary", type: "submit" })
 						.attrs({ "aria-disabled": model.saving ? "true" : undefined })

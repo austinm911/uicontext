@@ -8,7 +8,7 @@ import { Item, Outcome, type Property, Value } from "../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../src/RecordKeys.ts"
 import { DataGrid } from "../../../src/DataGrid.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
@@ -397,7 +397,7 @@ export const DataGridSection = Html.component({
 						.on("click", TableSectionMessage.ClickedTableReadOnly())
 						.children(model.readOnly ? "Make editable" : "View as a viewer"),
 				),
-				model.ran !== "" && h.p.attrs({ role: "status", ...sx(gallery.note, styles.status) }).children(`Requested: ${model.ran}`),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note, styles.status) }).children(model.ran !== "" ? `Requested: ${model.ran}` : null),
 				Toaster(h, {
 					children: [
 						h.div.attrs(sx(styles.frame)).children(

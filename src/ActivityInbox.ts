@@ -6,7 +6,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Actor } from "./domain/Actor.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { localeSource, t } from "./Locale.ts"
@@ -260,9 +260,8 @@ export const ActivityInbox = Html.component({
 				),
 				h.button.attrs({ type: "button", ...sx(styles.markAll) }).disabled(unread === 0).on("click", ActivityInboxMessage.ClickedMarkAllRead()).children(t(h, "activityInbox.markAllRead")),
 			),
-			shown.length === 0
-				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(props.filter === "all" ? t(h, "activityInbox.nothingYetMentionsReplies") : t(h, "activityInbox.noTolowercaseYet", { toLowerCase: filterLabels[props.filter].toLowerCase() }))
-				: h.ul.attrs({ "aria-label": filterLabels[props.filter], ...sx(styles.list) }).children(
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(shown.length === 0 ? props.filter === "all" ? t(h, "activityInbox.nothingYetMentionsReplies") : t(h, "activityInbox.noTolowercaseYet", { toLowerCase: filterLabels[props.filter].toLowerCase() }) : null),
+			!(shown.length === 0) && h.ul.attrs({ "aria-label": filterLabels[props.filter], ...sx(styles.list) }).children(
 					...shown.map((item) => h.li.key(item.id).attrs(sx(styles.item, item.unread && styles.unread)).children(
 						h.span.attrs(sx(styles.face)).children(
 							Avatar(h, { id: item.actor.id, name: item.actor.name, agent: item.actor.kind !== "person" }, 36),

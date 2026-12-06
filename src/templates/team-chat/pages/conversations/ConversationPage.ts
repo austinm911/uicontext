@@ -18,7 +18,7 @@ import { toggleReaction } from "../../../../Reactions.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { ThreadPane } from "../../../../ThreadPane.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "../../../../tokens.stylex.ts"
 import { ChannelCanvas } from "../../components/ChannelCanvas.ts"
 import { ChannelList } from "../../components/ChannelList.ts"
@@ -833,7 +833,7 @@ export const ConversationPageNoDeps = Html.component({
 				})
 				: model.tab === "canvas" || model.tab === "list"
 				? h.div.attrs({ role: "tabpanel", "aria-label": model.tab === "canvas" ? "Canvas" : "List", ...sx(styles.tool) }).children(
-					model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
+					h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(model.note !== null ? model.note : null),
 					QueryView(h, h.queries.tools, {
 						label: "Loading",
 						fill: true,
@@ -891,7 +891,7 @@ export const ConversationPageNoDeps = Html.component({
 									waiting.length === 1 ? `1 message scheduled for ${whenPhrase(waiting[0]!.at, props.now, localeOf(h, undefined) ?? "en-US")}` : `${waiting.length} messages scheduled`,
 									h.a.attrs({ href: scheduledHref(), ...sx(styles.waitingLink) }).children("See all"),
 								),
-								model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
+								h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(model.note !== null ? model.note : null),
 								failure !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(failure.failed),
 								model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),
 								Composer(h, {

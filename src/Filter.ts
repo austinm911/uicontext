@@ -27,7 +27,7 @@ import { GlyphView } from "./Glyph.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import {
 	choicesOf,
@@ -1208,11 +1208,10 @@ export const FilterBar = Html.component({
 						}),
 					),
 				props.locked !== undefined && h.span.attrs(sx(styles.note)).children(props.locked),
-				props.count !== undefined &&
-					h.span
-						.attrs({ role: "status", ...sx(styles.count) })
+				h.span
+						.attrs({ role: "status", ...sx(liveRegion.quiet, styles.count) })
 						.children(
-							formatCount(h, props.count, !isEmptyFilter(filter) || props.count.shown < props.count.total, localeOf(h, props.locale)),
+							props.count !== undefined ? formatCount(h, props.count, !isEmptyFilter(filter) || props.count.shown < props.count.total, localeOf(h, props.locale)) : null,
 						),
 			),
 		)
@@ -2558,10 +2557,9 @@ export const ViewToolbar = Html.component({
 												: undefined,
 						}),
 					}),
-					props.count !== undefined &&
-						h.span
-							.attrs({ role: "status", ...sx(bar.count) })
-							.children(formatCount(h, props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, localeOf(h, props.locale))),
+					h.span
+							.attrs({ role: "status", ...sx(liveRegion.quiet, bar.count) })
+							.children(props.count !== undefined ? formatCount(h, props.count, !isEmptyFilter(view.filter) || props.count.shown < props.count.total, localeOf(h, props.locale)) : null),
 				),
 			),
 		)

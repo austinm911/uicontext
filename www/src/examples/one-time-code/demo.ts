@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Redacted, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { OneTimeCode } from "../../../../src/OneTimeCode.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 const styles = stylex.create({
@@ -74,9 +74,8 @@ export const VerifyEmail = Html.component({
 				onChange: (next) => Message.UpdatedCode({ code: next }),
 				onComplete: (next) => Message.EnteredCode({ code: next }),
 			}),
-			state === "verified"
-				? h.p.attrs({ role: "status", ...sx(styles.done) }).children("Email verified.")
-				: Button(h, { emphasis: "ghost", size: "sm", style: styles.resend }).on("click", Message.ClickedResend()).children("Send a new code"),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.done) }).children(state === "verified" ? "Email verified." : null),
+			!(state === "verified") && Button(h, { emphasis: "ghost", size: "sm", style: styles.resend }).on("click", Message.ClickedResend()).children("Send a new code"),
 		),
 })
 

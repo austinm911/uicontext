@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { callTool } from "../_shared/agent.ts"
 import { SupportTicket } from "./ticket.ts"
@@ -76,10 +76,9 @@ export const ReadAndAct = Html.component({
 				Button(h, {}).on("click", Message.ClickedRead()).children("Read it as an agent"),
 				Button(h, {}).on("click", Message.ClickedAct()).children("Mark it solved as an agent"),
 			),
-			model.title !== "" &&
-				h.div.attrs({ role: "status", ...sx(styles.frame) }).children(
-					h.p.attrs(sx(styles.label)).children(`What ${model.title} returned`),
-					h.pre.attrs({ tabindex: "0", ...sx(styles.output) }).children(model.json),
+			h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.frame) }).children(
+					model.title !== "" ? [h.p.attrs(sx(styles.label)).children(`What ${model.title} returned`),
+					h.pre.attrs({ tabindex: "0", ...sx(styles.output) }).children(model.json)] : null,
 				),
 		),
 })

@@ -12,7 +12,7 @@ import { PersonaAvatar } from "../../../../Persona.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Thinking } from "../../../../Stream.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { Conversation } from "../../components/Conversation.ts"
 import { Bot, Group, mentionedIn, Report } from "../../domain/Bot.ts"
@@ -148,11 +148,11 @@ export const GroupPageNoDeps = Html.component({
 									label: group.name, entries: session.entries, bots, reports, now, group: true,
 									outcomes: {},
 								}),
-								working.length > 0 && h.div.attrs({ "aria-live": "polite", ...sx(styles.working) }).children(working.map((b) =>
+								h.div.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.working) }).children(working.length > 0 ? working.map((b) =>
 									h.div.key(b.id).attrs(sx(styles.workingRow)).children(
 										PersonaAvatar(h, { persona: b.persona, size: "sm", state: "working" }),
 										Thinking(h, `${b.name} · Thinking…`),
-									))),
+									)) : null),
 							),
 						},
 					}),

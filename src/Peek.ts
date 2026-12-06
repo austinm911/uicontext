@@ -4,7 +4,7 @@ import { buttonStyle } from "./Button.ts"
 import { type Item, type Property, type Value } from "./domain/Record.ts"
 import { Kbd } from "./Kbd.ts"
 import { Sheet } from "./Sheet.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
 import { CellMarks, isEmpty, readValue, ValueView } from "./Property.ts"
 import { localeOf, localeSource, t } from "./Locale.ts"
@@ -153,10 +153,9 @@ export const Peek = <M>(h: Html.H<M>, options: PeekOptions<M>) => {
 						.attrs({ type: "button", "aria-label": t(h, "peek.nextRecord"), title: t(h, "peek.nextJ"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true })) })
 						.on("click", options.onStep(1))
 						.children("↓"),
-				options.position !== undefined &&
-					h.span
-						.attrs({ "aria-live": "polite", ...sx(styles.position) })
-						.children(t(h, "peek.nOfCount", { n: options.position.index + 1, count: options.position.count })),
+				h.span
+						.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.position) })
+						.children(options.position !== undefined ? t(h, "peek.nOfCount", { n: options.position.index + 1, count: options.position.count }) : null),
 			),
 			options.onOpen !== undefined &&
 				h.button

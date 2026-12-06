@@ -7,7 +7,7 @@ import { Can } from "./domain/Permission.ts"
 import { buttonStyle } from "./Button.ts"
 import { Glyph, GlyphView } from "./Glyph.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
 import { localeSource, t } from "./Locale.ts"
@@ -447,19 +447,15 @@ export const Suggest = Html.component({
 				.attrs({ role: "group", "aria-label": t(h, "suggest.labelUndone", { label }), ...sx(styles.quiet) })
 				.children(
 					`${label} · ${OUTCOME.undone}`,
-					acceptable(p) &&
-						(waitingOn === null
-							? iconButton("↻", `${p.reapply ?? "Apply again"}: ${p.value.label}`, SuggestMessage.ClickedAccept({ value: p.value.value }))
-							: h.span.attrs({ role: "status", ...sx(styles.busy) }).children(t(h, "suggest.accepting"))),
+					acceptable(p) && waitingOn === null && iconButton("↻", `${p.reapply ?? "Apply again"}: ${p.value.label}`, SuggestMessage.ClickedAccept({ value: p.value.value })),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.busy) }).children(acceptable(p) && waitingOn !== null ? t(h, "suggest.accepting") : null),
 					notice,
 				)
 		}
 		if (p.status !== "pending") {
-			return OUTCOME[p.status] === undefined
-				? h.span.attrs({ role: "status" })
-				: h.span
-						.attrs({ role: "status", ...sx(styles.quiet) })
-						.children(p.status === "none" ? OUTCOME.none : `${label} · ${OUTCOME[p.status]}`)
+			return h.span
+				.attrs({ role: "status", ...sx(liveRegion.quiet, styles.quiet) })
+				.children(OUTCOME[p.status] === undefined ? null : p.status === "none" ? OUTCOME.none : `${label} · ${OUTCOME[p.status]}`)
 		}
 		return h.span
 			.attrs({ role: "group", "aria-label": t(h, "suggest.suggestedLabel", { label }), ...sx(styles.chip) })
@@ -467,11 +463,10 @@ export const Suggest = Html.component({
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"),
 				p.value.glyph !== undefined && GlyphView(h, p.value.glyph),
 				h.span.attrs(sx(styles.label)).children(p.value.label),
-				waitingOn !== null
-					? h.span
-							.attrs({ role: "status", ...sx(styles.busy) })
-							.children(waitingOn === "accept" ? t(h, "suggest.accepting") : t(h, "suggest.dismissing"))
-					: [
+				h.span
+							.attrs({ role: "status", ...sx(liveRegion.quiet, styles.busy) })
+							.children(waitingOn !== null ? waitingOn === "accept" ? t(h, "suggest.accepting") : t(h, "suggest.dismissing") : null),
+							!(waitingOn !== null) && [
 							acceptable(p) &&
 								iconButton(
 									"✓",

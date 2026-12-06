@@ -10,7 +10,7 @@ import { AgentMark } from "../../../../Glyph.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Switch } from "../../../../Switch.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
 import { type AssistantSettings, SettingsTag, SettingSwitch } from "../../domain/Team.ts"
@@ -159,7 +159,7 @@ export const SettingsPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.footer)).children(
 						model.notice !== null && h.span.attrs({ role: model.notice.tone === "error" ? "alert" : "status", ...sx(styles.status, model.notice.tone === "error" && styles.error) })
 							.children(model.notice.text),
-						model.notice === null && unsaved && h.span.attrs({ role: "status", ...sx(styles.status) }).children("Unsaved changes"),
+						h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children((model.notice === null && unsaved) ? "Unsaved changes" : null),
 						Button(h, { size: "sm" }).attrs({ disabled: !unsaved || model.saving !== null ? "" : undefined }).on("click", SettingsPageMessage.ClickedDiscard()).children("Discard"),
 						Button(h, { tone: "primary", size: "sm" }).attrs({ disabled: !unsaved || model.saving !== null ? "" : undefined }).on("click", SettingsPageMessage.ClickedSave())
 							.children(model.saving !== null ? "Saving…" : "Save changes"),

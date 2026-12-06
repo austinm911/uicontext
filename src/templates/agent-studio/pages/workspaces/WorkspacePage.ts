@@ -19,7 +19,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkspaceGlyph, statusWords } from "../../../../WorkspaceList.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
@@ -749,7 +749,7 @@ export const WorkspacePageNoDeps = Html.component({
 					})],
 					actions: stripActions,
 				}),
-				uploading > 0 && h.p.attrs({ role: "status", ...sx(styles.uploads) }).children(model.held === null ? `Uploading ${uploading === 1 ? "a file" : `${uploading} files`}…` : "Sending once the files finish uploading…"),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.uploads) }).children(uploading > 0 ? model.held === null ? `Uploading ${uploading === 1 ? "a file" : `${uploading} files`}…` : "Sending once the files finish uploading…" : null),
 				latest?.todos !== undefined && latest.todos.length > 0 && TurnPlan(h, {
 					todos: latest.todos,
 					open: model.planOpen?.turn === latest.id ? model.planOpen.open : latest.state === "running",
@@ -792,15 +792,15 @@ export const WorkspacePageNoDeps = Html.component({
 			switch (p) {
 				case "changes": return changed.length === 0
 					? EmptyState(h, { title: "No changes yet", hint: "The agent’s edits show here as it makes them." })
-					: [(can.aiReview || w.aiReview !== undefined) && pr?.state !== "merged" && h.div.key("ai-review").attrs({ role: "status", ...sx(styles.review) }).children(
-						h.p.attrs(sx(styles.reviewText)).children(
+					: [h.div.key("ai-review").attrs({ role: "status", ...sx(liveRegion.quiet, styles.review) }).children(
+						((can.aiReview || w.aiReview !== undefined) && pr?.state !== "merged") ? [h.p.attrs(sx(styles.reviewText)).children(
 							w.aiReview?.state === "running" ? "An AI is reviewing the change…"
 								: w.aiReview?.state === "failed" ? (w.aiReview.summary ?? "The AI review didn’t finish. Try again.")
 									: w.aiReview?.state === "done" ? (w.aiReview.summary ?? "The AI review is done.")
 										: "Get a second read before you open a pull request: an AI leaves comments on lines, and you keep the ones you agree with.",
 						),
 						can.aiReview && h.button.attrs({ type: "button", "aria-disabled": w.aiReview?.state === "running" || pendingOn("ReviewWithAi") ? "true" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
-							.on("click", WorkspacePageMessage.ClickedAiReview()).children(w.aiReview?.state === "running" ? "Reviewing…" : w.aiReview === undefined ? "Review with AI" : "Review again"),
+							.on("click", WorkspacePageMessage.ClickedAiReview()).children(w.aiReview?.state === "running" ? "Reviewing…" : w.aiReview === undefined ? "Review with AI" : "Review again")] : null,
 					), DiffReview(h, {
 						key: w.id,
 						props: {
@@ -934,7 +934,7 @@ export const WorkspacePageNoDeps = Html.component({
 						h.span.attrs({ title: w.branch, ...sx(styles.metaBranch) }).children(w.branch),
 					),
 				),
-				statusWords[status] !== "" && h.span.attrs({ role: "status", ...sx(styles.status) }).children(WorkspaceGlyph(h, status), h.span.attrs(sx(styles.hideSmall)).children(statusWords[status])),
+				h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children(statusWords[status] !== "" ? [WorkspaceGlyph(h, status), h.span.attrs(sx(styles.hideSmall)).children(statusWords[status])] : null),
 				h.div.attrs(sx(styles.actions)).children(
 					chatBusy && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) }).on("click", WorkspacePageMessage.RequestedStopComposer())
 						.children(pendingOn(onMain ? "Stop" : `stop:${chat.id}`) ? "Stopping…" : "Stop"),
@@ -953,8 +953,8 @@ export const WorkspacePageNoDeps = Html.component({
 				h.span.children(model.error),
 				h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", WorkspacePageMessage.DismissedError()).children("Dismiss"),
 			),
-			drafts > 0 && pane !== "changes" && h.div.attrs({ role: "status", ...sx(styles.error, styles.notice) }).children(h.span.children(`${drafts} review ${drafts === 1 ? "comment" : "comments"} not sent yet.`),
-				h.a.attrs({ href: workspaceHref(w.id, "changes"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open review")),
+			h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.error, styles.notice) }).children((drafts > 0 && pane !== "changes") ? [h.span.children(`${drafts} review ${drafts === 1 ? "comment" : "comments"} not sent yet.`),
+				h.a.attrs({ href: workspaceHref(w.id, "changes"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).children("Open review")] : null),
 			h.div.attrs(sx(styles.body)).children(
 				pane === null ? session
 					: !model.wide ? paneView(pane)

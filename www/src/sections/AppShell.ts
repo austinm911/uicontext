@@ -6,7 +6,7 @@ import { Button } from "../../../src/Button.ts"
 import { Nav, type NavItem, type NavSection } from "../../../src/Nav.ts"
 import { AccountMenu } from "../../../src/AccountMenu.ts"
 import { AppShell } from "../../../src/AppShell.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { color, corner, font, motion, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { only } from "../../../src/Emit.ts"
@@ -317,7 +317,7 @@ export const AppShellSection = Html.component({
 				title: isMenu ? "Switch workspace" : "Workspace navigation",
 				children: [
 					h.div.attr("class", "preview-navigation").children(isMenu ? account() : navigation()),
-					model.note !== null && h.p.attrs({ role: "status", ...sx(gallery.note) }).children(model.note),
+					h.p.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note) }).children(model.note !== null ? model.note : null),
 				],
 			})
 		}
@@ -329,7 +329,7 @@ export const AppShellSection = Html.component({
 						.attrs({ "aria-pressed": `${model.narrow}` })
 						.on("click", Message.ToggledNarrow())
 						.children("Narrow frame"),
-					model.note !== null && h.span.attrs({ role: "status", ...sx(gallery.note) }).children(model.note),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note) }).children(model.note !== null ? model.note : null),
 				),
 				h.div.attrs(sx(styles.box, model.narrow && styles.narrow)).children(
 					AppShell(h, {

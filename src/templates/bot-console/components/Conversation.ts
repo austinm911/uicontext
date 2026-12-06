@@ -7,7 +7,7 @@ import { Bubble, BubbleGroup, ThreadEvent, TimeDivider } from "../../../Messagin
 import { PersonaAvatar } from "../../../Persona.ts"
 import { Prose } from "../../../Prose.ts"
 import { Thinking } from "../../../Stream.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, liveRegion } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
 import { type Bot, type Entry, type Report, timeZone } from "../domain/Bot.ts"
@@ -134,12 +134,11 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 							return h.div.key(entry.id).attrs({ id: entryDomId(entry.id), "data-anchor": "", ...sx(styles.stack) }).children(
 								entry.text !== ""
 									? Bubble(h, { style: bubble, children: [Prose(h, entry.text, { style: styles.prose })] })
-									: entry.status === "working"
-									? h.div.attrs({ "aria-live": "polite", ...sx(styles.working) }).children(
-										bot !== undefined && PersonaAvatar(h, { persona: bot.persona, size: "sm", state: "working" }),
-										Thinking(h, `${bot?.name ?? "Bot"} · ${entry.doing ?? "Thinking"}…`),
-									)
 									: entry.status === "stopped" && h.p.attrs(sx(styles.stopped)).children("Stopped."),
+								h.div.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.working) }).children(entry.text === "" && entry.status === "working" ? [
+									bot !== undefined && PersonaAvatar(h, { persona: bot.persona, size: "sm", state: "working" }),
+									Thinking(h, `${bot?.name ?? "Bot"} · ${entry.doing ?? "Thinking"}…`),
+								] : null),
 								entry.text !== "" && entry.status === "stopped" && h.p.attrs(sx(styles.stopped)).children("Stopped."),
 								report !== undefined && bot !== undefined && ReportCard(h, { report, bot: botOf(report.bot) ?? bot, now: options.now, ...(options.followUp === undefined ? {} : { onFollowUp: options.followUp(report.id) }) }),
 							)

@@ -12,7 +12,7 @@ import { Button } from "./Button.ts"
 import { Avatar } from "./Glyph.ts"
 import { Menu as KitMenu } from "effect/ui/kit"
 import { motionStyles } from "./Motion.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { ArtifactLink } from "./Artifact.ts"
@@ -650,8 +650,8 @@ const content = <M, R = never>(h: Html.H<M>, m: ConversationMessage, body?: View
 			}))),
 		),
 		streaming && !empty && h.span.attrs({ "aria-hidden": "true", ...sx(styles.streamDot) }),
-		m.end !== undefined && h.p.attrs({ role: "status", ...sx(styles.ended, m.end.status === "failed" && styles.endedFailed) }).children(
-			m.end.status === "stopped" ? (m.end.reason ?? t(h, "conversation.stopped")) : t(h, "conversation.failedValue", { value: (m.end.reason === undefined ? "" : `: ${m.end.reason}`) }),
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.ended, m.end?.status === "failed" && styles.endedFailed) }).children(
+			m.end !== undefined ? m.end.status === "stopped" ? (m.end.reason ?? t(h, "conversation.stopped")) : t(h, "conversation.failedValue", { value: (m.end.reason === undefined ? "" : `: ${m.end.reason}`) }) : null,
 		),
 		Attachments(h, files),
 	]

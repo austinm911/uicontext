@@ -21,7 +21,7 @@ import { Suggest, SuggestStatus } from "../../../../Suggest.ts"
 import { Menu } from "../../../../Menu.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
 import { Sheet } from "../../../../Sheet.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { choice, color, corner, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
@@ -539,9 +539,9 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			ticket.sla !== null && SlaBadge(h, ticket.sla, now, { long: true }),
 			ticket.due !== null && ticket.status !== "solved" && h.span.children(dueText(ticket.due, today, now, locale)),
 		),
-		model.viewers.length > 0 && h.div.attrs({ role: "status", ...sx(styles.viewers) }).children(
-			...model.viewers.map((v) => Avatar(h, { key: v.id, id: v.id, name: v.name, size: "xs", decorative: true })),
-			h.span.children(`${model.viewers.map((v) => firstName(v.name)).join(" and ")} ${model.viewers.length === 1 ? "is" : "are"} ${replying.length > 0 ? "replying" : "viewing"}`),
+		h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.viewers) }).children(
+			model.viewers.length > 0 ? [...model.viewers.map((v) => Avatar(h, { key: v.id, id: v.id, name: v.name, size: "xs", decorative: true })),
+			h.span.children(`${model.viewers.map((v) => firstName(v.name)).join(" and ")} ${model.viewers.length === 1 ? "is" : "are"} ${replying.length > 0 ? "replying" : "viewing"}`)] : null,
 		),
 	)
 	const banners = [
@@ -620,11 +620,10 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				props: { label: "Link article", size: "sm", entries: extra.articles.length === 0 ? [{ _tag: "Label", label: "No published articles" }] : extra.articles.map((a) => ({ _tag: "Item" as const, value: a.id, label: a.title })) },
 				onEmit: only({ RequestedPick: ({ value }) => TicketPageMessage.PickedArticle({ id: value }) }),
 			})),
-			replying.length > 0
-				? h.span.attrs({ role: "status", ...sx(styles.replyHint, styles.viewers) }).children(h.span.attrs(sx(styles.pulse)), h.span.attrs(sx(styles.typing)).children(`${replying.map((v) => firstName(v.name)).join(" and ")} ${replying.length === 1 ? "is" : "are"} replying`))
-				: note
+			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.replyHint, styles.viewers) }).children(replying.length > 0 ? [h.span.attrs(sx(styles.pulse)), h.span.attrs(sx(styles.typing)).children(`${replying.map((v) => firstName(v.name)).join(" and ")} ${replying.length === 1 ? "is" : "are"} replying`)] : null),
+			!(replying.length > 0) && (note
 					? h.span.attrs(sx(styles.replyHint, styles.noteHint)).children("Only your team sees notes. @ to mention.")
-					: h.span.attrs(sx(styles.replyHint, styles.hideNarrow)).children(`To ${requester.email}`),
+					: h.span.attrs(sx(styles.replyHint, styles.hideNarrow)).children(`To ${requester.email}`)),
 		),
 		Composer(h, {
 			key: `${ticket.id}:${model.mode}:${model.version}`,

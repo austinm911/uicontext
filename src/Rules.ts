@@ -9,7 +9,7 @@ import { allows, Can } from "./domain/Permission.ts"
 import { formatTime } from "./domain/Time.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { countLabel, localeSource, t, type LabelKey } from "./Locale.ts"
 
@@ -433,8 +433,7 @@ export const ToolRules = Html.component({
 					})
 					.value(model.query)
 					.on("input", ({ value }) => ToolRulesMessage.UpdatedFilter({ query: value })),
-			shown.length === 0 &&
-				h.p.attrs({ role: "status", ...sx(styles.note) }).children(t(h, "rules.noToolsMatchQuery", { query: model.query.trim() })),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(shown.length === 0 ? t(h, "rules.noToolsMatchQuery", { query: model.query.trim() }) : null),
 			shown.length > 0 &&
 			h.ul.attrs(sx(styles.table)).children(
 				...shown.map((saved) => {

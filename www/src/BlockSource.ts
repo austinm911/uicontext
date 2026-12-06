@@ -2,6 +2,7 @@ import { Command, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Schema } from "effect"
 import { CopyButton } from "../../src/CopyButton.ts"
+import { liveRegion, sx } from "../../src/Sx.ts"
 import { sourceHref } from "./components.ts"
 
 const sources = import.meta.glob<string>(["../../src/blocks/**/*.ts", "../../src/templates/**/*.ts"], { query: "?raw", import: "default" })
@@ -36,10 +37,10 @@ export const BlockSource = Html.component({
 		Failed: ($) => $.evolve({ failed: true }),
 	},
 	view: (h, { source, failed }) => h.div.attr("class", "block-source").children(
-		source === null
-			? h.p.attrs({ role: "status", class: "preview-wait" }).children(failed
-				? ["Couldn’t load this file. ", h.a.attr("href", sourceHref(h.props.path)).children("View source on GitHub")] : "Loading source…")
-			: h.div.children(
+		// the status stays once the source is in, empty and out of the way
+		h.p.attrs({ role: "status", class: source === null ? "preview-wait" : sx(liveRegion.quiet).class }).children(source !== null ? null : failed
+			? ["Couldn’t load this file. ", h.a.attr("href", sourceHref(h.props.path)).children("View source on GitHub")] : "Loading source…"),
+		source !== null && h.div.children(
 				h.div.attr("class", "block-source-copy").children(CopyButton(h, {
 					props: { value: source, label: "Copy code", accessibleName: "Copy code" },
 				})),

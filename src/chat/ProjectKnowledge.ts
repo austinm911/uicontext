@@ -8,7 +8,7 @@ import { KnowledgeFile } from "../domain/Chat.ts"
 import { formatBytes } from "../domain/Upload.ts"
 import { FileName } from "../FileList.ts"
 import { relativeTime } from "../domain/Time.ts"
-import { sx } from "../Sx.ts"
+import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
@@ -382,8 +382,8 @@ export const ProjectKnowledge = Html.component({
 							)
 						}),
 					),
-				(p.files.length > 0 || (p.adding ?? 0) > 0) && h.p.attrs({ role: "status", ...sx(styles.status) }).children(
-					(p.adding ?? 0) > 0 ? t(h, "projectKnowledge.addingFormatcount", { formatCount: countLabel(h, p.adding ?? 0, "file") }) : `${countLabel(h, p.files.length, "file")} · ${fileSize(bytes)}`,
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children(
+					(p.files.length > 0 || (p.adding ?? 0) > 0) ? (p.adding ?? 0) > 0 ? t(h, "projectKnowledge.addingFormatcount", { formatCount: countLabel(h, p.adding ?? 0, "file") }) : `${countLabel(h, p.files.length, "file")} · ${fileSize(bytes)}` : null,
 				),
 				model.dropping && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.drop) }).children(
 					h.p.attrs(sx(styles.dropTitle)).children(t(h, "projectKnowledge.addToLabel", { label: label.toLowerCase() })),

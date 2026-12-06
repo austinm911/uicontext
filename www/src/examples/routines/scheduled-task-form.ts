@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ScheduleDraft, ScheduleForm, scheduleSentence } from "../../../../src/ScheduledTasks.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, font } from "../../../../src/tokens.stylex.ts"
 
 export const example = {
@@ -35,6 +35,6 @@ export const NewSchedule = Html.component({
 			props: { initial: { title: "Weekly pipeline review" }, timeZone: "America/New_York", today: "2026-12-03" },
 			onEmit: { RequestedSubmit: ({ draft }) => Message.Submitted({ draft }), RequestedCancel: () => Message.Cancelled() },
 		}),
-		model.saved !== null && h.p.attrs({ role: "status", ...sx(styles.done) }).children(model.saved),
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.done) }).children(model.saved !== null ? model.saved : null),
 	),
 })

@@ -12,7 +12,7 @@ import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { Switch } from "../../../../Switch.ts"
 import { Checkbox } from "../../../../Checkbox.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
@@ -262,7 +262,7 @@ const Filters = (h: Html.H<SettingsPageMessage>, s: Settings, labels: ReadonlyAr
 						FormField(h, { id: `filter-query-${f.id}`, label: "Matches", ...(f.query.trim() === "" ? { error: "Write a search, as from:billing@example.com" } : {}) }, (attrs) =>
 							Input(h, { invalid: f.query.trim() === "" }).attrs({ ...attrs, placeholder: "from:newsletter@example.com has:attachment", spellcheck: "false" }).value(f.query)
 								.on("input", ({ value }) => SettingsPageMessage.EditedFilter({ id: f.id, field: "query", value }))),
-						n !== null && h.p.attrs({ "aria-live": "polite", ...sx(styles.match, n === 0 && styles.matchBad) }).children(n === 0 ? "Matches nothing in your mail yet." : `Matches ${count(n, "conversation", "conversations", localeOf(h, undefined) ?? "en-US")} in your mail now.`),
+						h.p.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.match, n === 0 && styles.matchBad) }).children(n !== null ? n === 0 ? "Matches nothing in your mail yet." : `Matches ${count(n, "conversation", "conversations", localeOf(h, undefined) ?? "en-US")} in your mail now.` : null),
 						h.div.attrs(sx(styles.pair)).children(
 							FormField(h, { id: `filter-action-${f.id}`, label: "Then" }, (attrs) =>
 								Select(h).attrs(attrs).value(f.action).on("change", ({ value }) => SettingsPageMessage.EditedFilter({ id: f.id, field: "action", value }))
