@@ -2029,6 +2029,7 @@ export const fr: Translation = {
 	"pullRequest.thingBlocksMerging": "1 élément bloque la fusion",
 	"qrCode.thisIsTooLong": "Trop long pour un code QR. Raccourcissez le lien ou le texte.",
 	"queryView.checkYourConnectionThen": "Vérifiez votre connexion, puis réessayez.",
+	"queryView.couldnTLoadThis": "Impossible de charger ceci.",
 	"queryView.loadMore": "Charger plus",
 	"queryView.loading": "Chargement…",
 	"queryView.tryAgain": "Réessayer",
