@@ -2,7 +2,8 @@ import { Html } from "effect/ui/html"
 import { DirectionProvider } from "effect/ui/kit"
 import type { View } from "effect/ui"
 import { Schema } from "effect"
-import { en, type LabelKey } from "./locale/en.ts"
+import { formatNumber } from "./domain/Format.ts"
+import { type CountNoun, en, type LabelKey } from "./locale/en.ts"
 import { LocaleKey, localeSource, LocaleValue } from "./locale/key.ts"
 
 // One locale for the app: its language and formats, its reading direction, and the words pieces say
@@ -88,6 +89,30 @@ export const t = <K extends LabelKey>(from: object, key: K, ...vars: VarsArg<K>)
 interface Fallback {
 	(from: object, own: string): string
 	(from: object, own: string | undefined): string | undefined
+}
+
+const pluralRules = new Map<string, Intl.PluralRules>()
+const pluralOf = (locale: string | undefined, n: number): Intl.LDMLPluralRule => {
+	let rules = pluralRules.get(locale ?? "")
+	if (rules === undefined) {
+		rules = new Intl.PluralRules(locale)
+		pluralRules.set(locale ?? "", rules)
+	}
+	return rules.select(n)
+}
+
+/**
+ * A count with its noun in the reader's language and plural form: `countLabel(h, 5, "item")` is "5 items",
+ * or "5 Einträge" under German labels. A translation gives `count.<noun>.<form>` for each form its
+ * language has ("one", "few", "many", "other"); a form it lacks falls back to its "other".
+ */
+export const countLabel = (from: object, n: number, noun: CountNoun, own?: string): string => {
+	const shared = localeRead(from)
+	const locale = own ?? shared?.locale
+	const labels = shared?.labels ?? {}
+	const text = labels[`count.${noun}.${pluralOf(locale, n)}`] ?? labels[`count.${noun}.other`]
+		?? en[`count.${noun}.${n === 1 ? "one" : "other"}` as LabelKey]
+	return text.replaceAll("{n}", formatNumber(n, locale))
 }
 
 /** The language formats follow: the piece's own `locale` prop, else the provider's, else the reader's browser's. */

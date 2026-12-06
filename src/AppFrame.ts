@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex"
 import { AppShell, type ShellShortcut, SidebarButton } from "./AppShell.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { formatCount, formatNumber } from "./domain/Format.ts"
-import { localeSource, t } from "./Locale.ts"
+import { formatNumber } from "./domain/Format.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // AppFrame: the frame every app shares. The app shell (rail, a resizable sidebar that turns into a drawer
 // on narrow frames, tabs, the page, a side panel and a status bar; every region but the page is
@@ -259,7 +259,7 @@ export const AppFrame = <
 			? h.span.attrs({ "aria-hidden": "true", class: sx(side.dot).class, style: `background-color:${item.dot}` })
 			: item.icon !== undefined && FrameIcon(h, item.icon),
 		h.span.attrs(sx(side.linkLabel)).children(item.label),
-		item.count !== undefined && h.span.attrs({ "aria-label": `${formatCount(item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
+		item.count !== undefined && h.span.attrs({ "aria-label": `${countLabel(h, item.count, "item")}`, ...sx(side.count) }).children(formatNumber(item.count)),
 	)
 	return AppShell(h, {
 		props: {

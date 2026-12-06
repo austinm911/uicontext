@@ -19,10 +19,9 @@ import { SkeletonList } from "./Skeleton.ts"
 import { ConfirmDialog } from "./Dialog.ts"
 import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
-import { formatCount } from "./domain/Format.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Flow Diagram: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
@@ -998,7 +997,7 @@ export const FlowDiagram = Html.component({
 							.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.folded) })
 							.on("click", FlowDiagramMessage.ClickedCollapse({ step: s.id, collapsed: false }))
 							.children(
-								s.kind === "loop" ? t(h, "flowDiagram.showTheLoopS", { formatCount: formatCount(count, "step") }) : t(h, "flowDiagram.showLengthPathsFormatcount", { length: paths.length, formatCount: formatCount(count, "step") }),
+								s.kind === "loop" ? t(h, "flowDiagram.showTheLoopS", { formatCount: countLabel(h, count, "step") }) : t(h, "flowDiagram.showLengthPathsFormatcount", { length: paths.length, formatCount: countLabel(h, count, "step") }),
 							),
 					)
 				}
@@ -1152,9 +1151,9 @@ export const FlowDiagram = Html.component({
 			p.steps.length > 0 &&
 				h.div.key("bar").attrs(sx(styles.bar)).children(
 					h.p.attrs({ role: "status", ...sx(styles.barText, toFix.length > 0 && styles.barWarn) }).children(
-						toFix.length === 0 ? t(h, "flowDiagram.formatcountAllSetUp", { formatCount: formatCount(total, "step") }) : [
-								h.span.attrs(sx(styles.barFull)).children(t(h, "flowDiagram.formatcountFormatcountSetup", { formatCount: formatCount(total, "step"), formatCount2: formatCount(toFix.length, "needs", "need") })),
-								h.span.attrs(sx(styles.barShort)).children(t(h, "flowDiagram.formatcountSetup", { formatCount: formatCount(toFix.length, "needs", "need") })),
+						toFix.length === 0 ? t(h, "flowDiagram.formatcountAllSetUp", { formatCount: countLabel(h, total, "step") }) : [
+								h.span.attrs(sx(styles.barFull)).children(t(h, "flowDiagram.formatcountFormatcountSetup", { formatCount: countLabel(h, total, "step"), formatCount2: countLabel(h, toFix.length, "needs") })),
+								h.span.attrs(sx(styles.barShort)).children(t(h, "flowDiagram.formatcountSetup", { formatCount: countLabel(h, toFix.length, "needs") })),
 							],
 					),
 					toFix.length > 0 &&

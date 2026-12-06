@@ -5,11 +5,10 @@ import { Clock, Schema, Stream } from "effect"
 import { ChartColor } from "./charts/Data.ts"
 import { slotOf } from "./charts/Frame.ts"
 import { series } from "./charts/chart.stylex.ts"
-import { formatCount } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // TimeTracker: a running timer and the time it has logged: what you're working on, for which
 // project, ticking while it runs, then the day's entries under it with each day's total. Start
@@ -62,7 +61,7 @@ export const formatDuration = (seconds: number) => {
 const spokenDuration = (seconds: number) => {
 	const h = Math.floor(seconds / 3600)
 	const m = Math.floor((seconds % 3600) / 60)
-	return [h > 0 ? formatCount(h, "hour") : null, formatCount(m, "minute")].filter((x) => x !== null).join(" ")
+	return [h > 0 ? countLabel(h, h, "hour") : null, countLabel(h, m, "minute")].filter((x) => x !== null).join(" ")
 }
 
 export const TimeTrackerProps = Schema.Struct({

@@ -1,6 +1,5 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { formatCount } from "../domain/Format.ts"
 import { sx } from "../Sx.ts"
 import type { Style } from "../Sx.ts"
 import { color, corner, font, motion, space } from "../tokens.stylex.ts"
@@ -8,7 +7,7 @@ import { series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { frameStyles, Legend, slotOf } from "./Frame.ts"
-import { localeOf, t } from "../Locale.ts"
+import { countLabel, localeOf, t } from "../Locale.ts"
 
 // K-TREEMAP: how a whole splits into many parts, as tiles whose areas are their values: cloud spend
 // by service, disk by folder, revenue by product. Parts can belong to groups, each its own color,
@@ -217,7 +216,7 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 			}),
 		),
 		h.div.attrs(sx(styles.foot)).children(
-			h.span.children(formatCount(tiles.length, "part")),
+			h.span.children(countLabel(h, tiles.length, "part")),
 			h.span.children(t(h, "treemap.totalFormatvalue", { formatValue: formatValue(total, options.format, localeOf(h, options.locale)) })),
 		),
 	)

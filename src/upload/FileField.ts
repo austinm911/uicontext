@@ -2,7 +2,6 @@ import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { formatCount } from "../domain/Format.ts"
 import { acceptAttribute, checkFiles, describeAccept, formatBytes, uploadFraction, UploadAccept, UploadItem, UploadRefusal, uploadStatus } from "../domain/Upload.ts"
 import { FileName } from "../FileList.ts"
 import { KeepFocus } from "../KeepFocus.ts"
@@ -12,7 +11,7 @@ import { color, corner, density, font, motion, space, stroke } from "../tokens.s
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeOf, localeSource, t } from "../Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "../Locale.ts"
 
 // File Field: a file input that sits with a form's other fields, the same height and edge. With one
 // file it holds the file itself (its name, size and a remove button); with several it lists them
@@ -236,7 +235,7 @@ export const FileField = Html.component({
 		// a Form Field's description already gives the rules, so the field doesn't repeat them
 		const rules = props.field?.["aria-describedby"] === undefined ? describeAccept(props.accept, localeOf(h, props.locale)) : ""
 		const placeholder = multiple && props.value.length > 0
-			? max !== undefined && props.value.length >= max ? `That's the most: ${formatCount(max, "file")}` : "Add more"
+			? max !== undefined && props.value.length >= max ? `That's the most: ${countLabel(h, max, "file")}` : "Add more"
 			: props.placeholder ?? (rules || (multiple ? "No files chosen" : "No file chosen"))
 		const invalid = props.field?.["aria-invalid"] === "true" || model.refused.length > 0
 		const errorId = h.id("refused")

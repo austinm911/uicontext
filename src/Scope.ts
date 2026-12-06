@@ -7,10 +7,10 @@ import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { allows, Can } from "./domain/Permission.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { formatCount, formatNumber } from "./domain/Format.ts"
+import { formatNumber } from "./domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Inherited Settings: settings that inherit downward (organization → workspace → team or channel), showing
 // which level a value comes from, with an override control.
@@ -495,7 +495,7 @@ export const ScopeTree = <M>(
 							h.span.attrs(sx(styles.nodeLabel)).children(node.label),
 							count > 0 &&
 								h.span
-									.attrs({ "aria-label": formatCount(count, "override"), ...sx(styles.overrides) })
+									.attrs({ "aria-label": countLabel(h, count, "override"), ...sx(styles.overrides) })
 									.children(formatNumber(count)),
 						),
 					node.children !== undefined && node.children.length > 0 && list(node.children, false),

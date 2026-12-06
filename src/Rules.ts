@@ -10,9 +10,8 @@ import { formatTime } from "./domain/Time.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Agent Permissions: what an agent may do without asking.
 //
@@ -428,7 +427,7 @@ export const ToolRules = Html.component({
 					.attrs({
 						type: "search",
 						"aria-label": t(h, "rules.filterLabel", { label: props.label }),
-						placeholder: t(h, "rules.filterFormatcount", { formatCount: formatCount(props.rules.length, "tool") }),
+						placeholder: t(h, "rules.filterFormatcount", { formatCount: countLabel(h, props.rules.length, "tool") }),
 						autocomplete: "off",
 						...sx(field.input, styles.filter),
 					})

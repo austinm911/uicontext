@@ -10,7 +10,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Diff: before and after, for text or code. Lines are compared with Myers' algorithm and the words
 // inside a changed line with it again, so a one-word edit reads as one word. Removed text is a real
@@ -1671,8 +1671,8 @@ export const ChangedFiles = Html.component({
 			h.div.attrs(sx(fileStyles.bar)).children(
 				h.h2.attrs(sx(fileStyles.barTitle)).children(plural(p.files.length, "file"), t(h, "diff.changed")),
 				h.span.attrs(sx(styles.counts)).children(
-					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountAdded", { formatCount: formatCount(added, "line") }), ...sx(styles.plus) }).children(`+${formatNumber(added)}`),
-					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountRemoved", { formatCount: formatCount(removed, "line") }), ...sx(styles.minus) }).children(`−${formatNumber(removed)}`),
+					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountAdded", { formatCount: countLabel(h, added, "line") }), ...sx(styles.plus) }).children(`+${formatNumber(added)}`),
+					h.span.attrs({ role: "img", "aria-label": t(h, "diff.formatcountRemoved", { formatCount: countLabel(h, removed, "line") }), ...sx(styles.minus) }).children(`−${formatNumber(removed)}`),
 				),
 				h.button
 					.attrs({ type: "button", "aria-expanded": model.treeOpen ? "true" : "false", "aria-controls": navId, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" }), fileStyles.treeToggle) })

@@ -3,11 +3,11 @@ import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { direction, inlineKey } from "./Direction.ts"
-import { formatCount, initials } from "./domain/Format.ts"
+import { initials } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // OrgChart: who reports to whom: a company's people page, a team directory, the agents under an
 // orchestrator. Cards in a top-down tree joined by lines; each with reports has a count to open or
@@ -457,7 +457,7 @@ export const OrgChart = Html.component({
 										// for the pointer; keys open and close from the card, so this stays out of the tab order
 										.attrs({ "aria-hidden": "true", title: isOpen ? t(h, "orgChart.hideReports") : t(h, "orgChart.showReports"), ...sx(styles.toggle) })
 										.on("click", OrgChartMessage.ClickedToggle({ id: p.id }))
-										.children(chevron(isOpen), h.span.attrs(sx(styles.plain)).children(formatCount(reports.length, "report", undefined, locale), under > reports.length ? ` · ${under}` : "")),
+										.children(chevron(isOpen), h.span.attrs(sx(styles.plain)).children(countLabel(h, reports.length, "report", locale), under > reports.length ? ` · ${under}` : "")),
 								isOpen ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.stem) }) : null,
 								isOpen ? branch(p.id, level + 1) : null,
 							)
@@ -472,7 +472,7 @@ export const OrgChart = Html.component({
 					.on("input", ({ value }) => OrgChartMessage.ChangedQuery({ text: value }))
 					.on("keydown", ({ key, shift }) => (key === "Enter" || key === "Escape" ? OrgChartMessage.PressedQueryKey({ key, shift }) : undefined)),
 				h.span.attrs({ id: `${base}-found`, role: "status", ...sx(styles.found) }).children(
-					model.query.trim() === "" ? "" : (found.length === 0 ? t(h, "orgChart.noOneFound") : t(h, "orgChart.minOfFormatcountEnter", { min: Math.min(model.hit + 1, found.length), formatCount: formatCount(found.length, "match", "matches", locale) })),
+					model.query.trim() === "" ? "" : (found.length === 0 ? t(h, "orgChart.noOneFound") : t(h, "orgChart.minOfFormatcountEnter", { min: Math.min(model.hit + 1, found.length), formatCount: countLabel(h, found.length, "match", locale) })),
 				),
 				h.span.attrs(sx(styles.grow)),
 				h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", OrgChartMessage.ClickedExpandAll()).children(t(h, "orgChart.openAll")),

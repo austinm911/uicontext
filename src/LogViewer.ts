@@ -3,10 +3,10 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { ConversationViewport } from "./ConversationViewport.ts"
-import { formatCount, formatNumber } from "./domain/Format.ts"
+import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // LogViewer: the lines a deploy, a job, an agent's run or a server writes, as they come: each with
 // its time, its level and where it came from. It follows the newest line until the reader scrolls
@@ -224,11 +224,11 @@ export const LogViewer = Html.component({
 		const drawn = passing.length > limit ? passing.slice(passing.length - limit) : passing
 		const filtered = passing.length !== props.lines.length
 		const status = filtered
-			? `${formatNumber(passing.length, localeOf(h, props.locale))} of ${formatCount(props.lines.length, "line", undefined, localeOf(h, props.locale))}`
-			: formatCount(props.lines.length, "line", undefined, localeOf(h, props.locale))
+			? `${formatNumber(passing.length, localeOf(h, props.locale))} of ${countLabel(h, props.lines.length, "line", localeOf(h, props.locale))}`
+			: countLabel(h, props.lines.length, "line", localeOf(h, props.locale))
 		const content = h.div.children(
 			drawn.length < passing.length
-				? h.p.attrs(sx(styles.note)).children(t(h, "logViewer.formatcountNotShown", { formatCount: formatCount(passing.length - drawn.length, "older line", undefined, localeOf(h, props.locale)) }))
+				? h.p.attrs(sx(styles.note)).children(t(h, "logViewer.formatcountNotShown", { formatCount: countLabel(h, passing.length - drawn.length, "olderLine", localeOf(h, props.locale)) }))
 				: null,
 			drawn.length === 0
 				? h.p.attrs(sx(styles.empty)).children(props.lines.length === 0 ? t(h, "logViewer.nothingLoggedYet") : t(h, "logViewer.noLinesMatch"))

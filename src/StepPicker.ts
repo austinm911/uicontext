@@ -4,12 +4,11 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Step Picker: what a workflow step does, chosen from a catalog. Search apps and what they do
 // ("send email" finds every app that sends one), browse by category, or open an app and pick its
@@ -494,10 +493,10 @@ export const StepPicker = Html.component({
 			count === 0
 				? "No results"
 				: open !== undefined
-					? `${open.name}: ${formatCount(count, "choice")}`
+					? `${open.name}: ${countLabel(h, count, "choice")}`
 					: model.query.trim() === ""
 						? ""
-						: formatCount(count, "result")
+						: countLabel(h, count, "result")
 
 		const optionView = (o: Option) => {
 			const isActive = active?.key === o.key

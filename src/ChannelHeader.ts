@@ -10,9 +10,8 @@ import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
-import { formatCount } from "./domain/Format.ts"
 import { Spoken } from "./Spoken.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Channel Header: the top of a conversation: its name and topic, who's in it (a few faces and the
 // count), a button to start or join a call, and a menu with the reader's notification level (every
@@ -282,7 +281,7 @@ export const ChannelHeader = Html.component({
 				),
 				props.topic !== undefined && props.topic !== "" && h.p.attrs({ title: props.topic, ...sx(styles.topic) }).children(props.topic),
 				h.div.attrs(sx(styles.actions)).children(
-					isChannel && h.button.attrs({ type: "button", "aria-label": `${formatCount(props.members.total, "member")}`, ...sx(styles.pill, styles.members) })
+					isChannel && h.button.attrs({ type: "button", "aria-label": `${countLabel(h, props.members.total, "member")}`, ...sx(styles.pill, styles.members) })
 						.on("click", ChannelHeaderMessage.ClickedMembers())
 						.children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(

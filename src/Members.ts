@@ -10,11 +10,11 @@ import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
 import { sx } from "./Sx.ts"
-import { formatCount, formatNumber } from "./domain/Format.ts"
+import { formatNumber } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Members: a workspace's people and invitations. Who is here with their role, searchable once the
 // list is long and shown a page at a time; a role change (a native select) and removal (an inline
@@ -539,7 +539,7 @@ export const Members = Html.component({
 						h.p
 							.attrs({ role: "status", ...sx(styles.count) })
 							.children(
-								searching ? t(h, "members.lengthOfLengthMatch", { length: matching.length, length2: people.length }) : formatCount(total, "member"),
+								searching ? t(h, "members.lengthOfLengthMatch", { length: matching.length, length2: people.length }) : countLabel(h, total, "member"),
 							),
 						matching.length === 0
 							? EmptyState(h, {

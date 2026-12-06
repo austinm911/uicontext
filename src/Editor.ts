@@ -50,10 +50,9 @@ import {
 } from "./Blocks.ts"
 import { blockStyles, BlocksView, isPerson } from "./EditorBlocks.ts"
 import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFile, Trigger } from "./EditorMount.ts"
-import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -1580,7 +1579,7 @@ export const Editor = Html.component({
 									.attrs({
 										type: "button",
 										"data-comment-bubble": c.id,
-										"aria-label": t(h, "editor.formatcountOnExcerpt", { formatCount: formatCount(count, "comment"), excerpt: excerpt(textIn(p.blocks, c.range), 60) }),
+										"aria-label": t(h, "editor.formatcountOnExcerpt", { formatCount: countLabel(h, count, "comment"), excerpt: excerpt(textIn(p.blocks, c.range), 60) }),
 										"aria-pressed": active ? "true" : "false",
 										...sx(styles.bubble, active && styles.bubbleActive),
 									})

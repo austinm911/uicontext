@@ -9,7 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // Changed Files Summary: what an agent's turn changed, as one card at the end of it. "Edited 16 files
 // +824 −317" with Review, then the files with the most change first, each with its own stat, and
@@ -206,7 +206,7 @@ export const ChangeSummary = Html.component({
 			h.div.attrs(sx(styles.head)).children(
 				h.span.attrs(sx(styles.glyph)).children(FileGlyph(h)),
 				h.div.attrs(sx(styles.title)).children(
-					h.h3.attrs({ id: headingId, ...sx(styles.heading) }).children(`${(created ? t(h, "changeSummary.created") : t(h, "changeSummary.edited"))} ${formatCount(props.files.length, "file", "files", locale)}`),
+					h.h3.attrs({ id: headingId, ...sx(styles.heading) }).children(`${(created ? t(h, "changeSummary.created") : t(h, "changeSummary.edited"))} ${countLabel(h, props.files.length, "file", locale)}`),
 					DiffStat(h, { ...total, size: "sm", ...(locale === undefined ? {} : { locale }) }),
 				),
 				can(props, "review") && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", style: styles.review })) })

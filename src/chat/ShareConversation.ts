@@ -5,12 +5,11 @@ import { Schema } from "effect"
 import { Button } from "../Button.ts"
 import { CopyButton } from "../CopyButton.ts"
 import { Dialog, DialogBody } from "../Dialog.ts"
-import { formatCount } from "../domain/Format.ts"
 import { relativeTime } from "../domain/Time.ts"
 import { Switch } from "../Switch.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
-import { localeSource, t } from "../Locale.ts"
+import { countLabel, localeSource, t } from "../Locale.ts"
 
 // Share Conversation: a read-only link to a chat as it is now. The link is a snapshot: messages sent
 // after it stay private until the person updates it, and the dialog says how many that is. Copy the
@@ -141,7 +140,7 @@ export const ShareConversation = Html.component({
 					h.div.attrs(sx(styles.preview)).children(
 						h.p.attrs(sx(styles.previewTitle)).children(title),
 						h.p.attrs(sx(styles.previewMeta)).children(
-							link === null ? formatCount(messages, "message") : t(h, "shareConversation.sharedFormatcountRelativetime", { formatCount: formatCount(link.messages, "message"), relativeTime: relativeTime(link.createdAt, now) }),
+							link === null ? countLabel(h, messages, "message") : t(h, "shareConversation.sharedFormatcountRelativetime", { formatCount: countLabel(h, link.messages, "message"), relativeTime: relativeTime(link.createdAt, now) }),
 						),
 					),
 					link === null
@@ -152,7 +151,7 @@ export const ShareConversation = Html.component({
 								CopyButton(h, { key: link.url, props: { value: link.url, label: t(h, "shareConversation.copyLink") } }),
 							),
 							since > 0 && h.p.key("stale").attrs({ role: "status", ...sx(styles.stale) }).children(
-								t(h, "shareConversation.formatcountSinceYouShared", { formatCount: formatCount(since, "message"), value: (since === 1 ? t(h, "shareConversation.isnT") : t(h, "shareConversation.arenT")) }),
+								t(h, "shareConversation.formatcountSinceYouShared", { formatCount: countLabel(h, since, "message"), value: (since === 1 ? t(h, "shareConversation.isnT") : t(h, "shareConversation.arenT")) }),
 								Button(h, { size: "sm" }).disabled(busy).on("click", ShareConversationMessage.ClickedUpdate()).children(t(h, "shareConversation.updateLink")),
 							),
 							h.p.key("note").attrs(sx(styles.note)).children(link.showName ? t(h, "shareConversation.theSharedChatShows") : t(h, "shareConversation.theSharedChatDoesn")),

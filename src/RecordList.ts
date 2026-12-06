@@ -21,7 +21,6 @@ import { GlyphView } from "./Glyph.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
 import { sx } from "./Sx.ts"
-import { formatCount } from "./domain/Format.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
@@ -73,7 +72,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Spoken } from "./Spoken.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
@@ -1888,7 +1887,7 @@ export const RecordList = Html.component({
 													.children(
 														menu.input(h.input).attrs({
 															placeholder:
-																editingProperty === undefined ? "" : (bulk > 1 ? t(h, "recordList.labelForFormatcount", { label: editingProperty.label, formatCount: formatCount(bulk, "record") }) : `${editingProperty.label}…`),
+																editingProperty === undefined ? "" : (bulk > 1 ? t(h, "recordList.labelForFormatcount", { label: editingProperty.label, formatCount: countLabel(h, bulk, "record") }) : `${editingProperty.label}…`),
 															"aria-label":
 																editingProperty === undefined ? t(h, "recordList.filter") : t(h, "recordList.filterLabel", { label: editingProperty.label.toLowerCase() }),
 															...sx(styles.menuInput),

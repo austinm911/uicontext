@@ -8,7 +8,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { Citation } from "./Cite.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Tool Call: what an assistant's tools did, as calm one-line rows in its answer. A finished call
 // reads in the past tense with what it found ("Searched the web · 8 sources"); a running one reads
@@ -309,8 +309,8 @@ export const ToolCalls = <M>(
 	const found = new Set(calls.flatMap((c) => (c.sources ?? []).map((s) => s.href ?? s.id))).size
 	return h.details.attrs(sx(styles.group, stylex.defaultMarker())).children(
 		h.summary.attrs(sx(styles.groupSummary)).children(
-			formatCount(calls.length, "tool call"),
-			found > 0 && ` · ${formatCount(found, "source")}`,
+			countLabel(h, calls.length, "toolCall"),
+			found > 0 && ` · ${countLabel(h, found, "source")}`,
 			icon(h, "M6 4l4 4-4 4", styles.groupChevron, 12),
 		),
 		h.div.attrs(sx(styles.groupBody)).children(rows),

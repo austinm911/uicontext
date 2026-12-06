@@ -2,12 +2,11 @@ import { Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { type TreeNode, treeKey, visibleRows } from "./TreeView.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // JsonViewer: a JSON value as a tree you open and close: a tool call's input and result, an API
 // response, a webhook's payload, a record's raw fields. Each row is a key and its value, colored by
@@ -313,7 +312,7 @@ export const JsonViewer = Html.component({
 					.attrs({ type: "search", value: model.query, placeholder: t(h, "jsonViewer.filterKeysAndValues"), "aria-label": t(h, "jsonViewer.filterLabel", { label: props.label }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
 					.on("input", ({ value }) => JsonViewerMessage.ChangedQuery({ query: value }))
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? JsonViewerMessage.ChangedQuery({ query: "" }) : undefined)),
-				h.span.attrs({ role: "status", ...sx(styles.count) }).children(model.query.trim() === "" ? "" : (found.matches.size === 0 ? t(h, "jsonViewer.noMatches") : formatCount(found.matches.size, "match", "matches"))),
+				h.span.attrs({ role: "status", ...sx(styles.count) }).children(model.query.trim() === "" ? "" : (found.matches.size === 0 ? t(h, "jsonViewer.noMatches") : countLabel(h, found.matches.size, "match"))),
 				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedExpandAll()).children(t(h, "jsonViewer.expandAll")),
 				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedCollapseAll()).children(t(h, "jsonViewer.collapseAll")),
 			)
@@ -370,7 +369,7 @@ export const JsonViewer = Html.component({
 								isContainer || e.kind === "object" || e.kind === "array"
 									? h.span.attrs(sx(styles.summary)).children(
 										h.span.attrs({ "aria-hidden": "true" }).children(e.kind === "range" ? "" : row.open === true ? sizeText : `${sizeText} ${e.size === 0 ? "" : e.preview}`.trimEnd()),
-										e.kind === "range" ? null : h.span.attrs(sx(styles.srOnly)).children(e.kind === "array" ? formatCount(e.size, "item") : formatCount(e.size, "key")),
+										e.kind === "range" ? null : h.span.attrs(sx(styles.srOnly)).children(e.kind === "array" ? countLabel(h, e.size, "item") : countLabel(h, e.size, "key")),
 									)
 									: h.span.attrs(sx(styles[e.kind as "string" | "number" | "boolean" | "null"])).children(...highlight(h, shown, matched ? model.query : "")),
 							)

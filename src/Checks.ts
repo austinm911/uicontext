@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
-import { formatCount, formatNumber } from "./domain/Format.ts"
+import { formatNumber } from "./domain/Format.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { sx } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
@@ -12,7 +12,7 @@ import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { PullRequestCheck } from "./PullRequest.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
 // CI Checks: a branch's CI checks. A row of counts (in progress, passed, failed, skipped), then each
 // check with its status in words, how long it took and why it failed, with Re-run on a failed one.
@@ -255,7 +255,7 @@ export const Checks = Html.component({
 					h.div.attrs(sx(styles.toggleText)).children(
 						h.span.attrs(sx(styles.toggleName)).children(t(h, "checks.autoMerge")),
 						h.span.attrs(sx(styles.toggleHint)).children(
-							counts.failed > 0 ? t(h, "checks.waitsOnFormatcount", { formatCount: formatCount(counts.failed, "failed check") }) : t(h, "checks.mergesOnceEveryRequired"),
+							counts.failed > 0 ? t(h, "checks.waitsOnFormatcount", { formatCount: countLabel(h, counts.failed, "failedCheck") }) : t(h, "checks.mergesOnceEveryRequired"),
 						),
 					),
 					Switch(h, { key: "auto-merge", checked: props.autoMerge, disabled: !props.can.includes("auto"), size: "sm", ariaLabel: "Auto-merge", onToggle: (on) => ChecksMessage.ToggledAutoMerge({ on }) }),

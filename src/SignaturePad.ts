@@ -2,10 +2,9 @@ import { Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Queue, Schema, Stream } from "effect"
-import { formatCount } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // SignaturePad: sign with a finger, a pen or the mouse, as a contract, a delivery or a consent form
 // asks. Or type your name instead, drawn in a hand: the keyboard and a screen reader have a way to
@@ -259,7 +258,7 @@ export const SignaturePad = Html.component({
 						viewBox: `0 0 ${W} ${H}`,
 						preserveAspectRatio: "none",
 						role: "img",
-						"aria-label": empty ? t(h, "signaturePad.labelNotSigned", { label: props.label }) : (model.mode === "type" ? t(h, "signaturePad.labelTypedText", { label: props.label, text: model.text.trim() }) : t(h, "signaturePad.labelDrawnFormatcount", { label: props.label, formatCount: formatCount(model.strokes.length, "stroke") })),
+						"aria-label": empty ? t(h, "signaturePad.labelNotSigned", { label: props.label }) : (model.mode === "type" ? t(h, "signaturePad.labelTypedText", { label: props.label, text: model.text.trim() }) : t(h, "signaturePad.labelDrawnFormatcount", { label: props.label, formatCount: countLabel(h, model.strokes.length, "stroke") })),
 						...sx(styles.surface),
 					})
 					.onMount(TrackPen({}).pipe(Mount.map((event) => Message.Pen({ event }))))

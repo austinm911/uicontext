@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
-import { formatCount, formatNumber, initials } from "./domain/Format.ts"
+import { formatNumber, initials } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { Tone } from "./variants.ts"
@@ -13,7 +13,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t } from "./Locale.ts"
 
 // Pull Request: a pull request: its state, branch and base, the size of the change, checks, reviewers, and
 // whether it can merge and what stands in the way. It asks for a review, a merge and a re-run of a
@@ -496,9 +496,9 @@ export const PullRequestCard = Html.component({
 				h.ul.attrs(sx(styles.facts)).children(
 					p.diff !== undefined &&
 						h.li.attrs(sx(styles.fact)).children(
-							h.span.attrs({ role: "img", "aria-label": t(h, "pullRequest.formatcountAdded", { formatCount: formatCount(p.diff.additions, "line") }), ...sx(styles.add) }).children(`+${formatNumber(p.diff.additions)}`),
-							h.span.attrs({ role: "img", "aria-label": t(h, "pullRequest.formatcountRemoved", { formatCount: formatCount(p.diff.deletions, "line") }), ...sx(styles.del) }).children(`−${formatNumber(p.diff.deletions)}`),
-							t(h, "pullRequest.inFormatcount", { formatCount: formatCount(p.diff.files, "file") }),
+							h.span.attrs({ role: "img", "aria-label": t(h, "pullRequest.formatcountAdded", { formatCount: countLabel(h, p.diff.additions, "line") }), ...sx(styles.add) }).children(`+${formatNumber(p.diff.additions)}`),
+							h.span.attrs({ role: "img", "aria-label": t(h, "pullRequest.formatcountRemoved", { formatCount: countLabel(h, p.diff.deletions, "line") }), ...sx(styles.del) }).children(`−${formatNumber(p.diff.deletions)}`),
+							t(h, "pullRequest.inFormatcount", { formatCount: countLabel(h, p.diff.files, "file") }),
 						),
 					p.review !== undefined &&
 						h.li

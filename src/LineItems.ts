@@ -2,12 +2,12 @@ import { Component, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
-import { formatCount, formatMoney, formatPercent } from "./domain/Format.ts"
+import { formatMoney, formatPercent } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, currencyOf, localeOf, localeSource, t } from "./Locale.ts"
 
 // LineItems: the lines of an invoice, a quote or a purchase order, typed in place: what it is, how
 // many, at what price, and the tax it takes. Each line's amount and the totals under them (subtotal,
@@ -389,7 +389,7 @@ export const LineItems = Html.component({
 				}),
 			),
 			h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", LineItemsMessage.ClickedAdd()).children(svg(h, ["M8 3v10M3 8h10"]), t(h, "lineItems.addLine")),
-			h.dl.attrs({ "aria-label": t(h, "lineItems.totalsFormatcount", { formatCount: formatCount(lines.length, "line", undefined, localeOf(h, props.locale)) }), ...sx(styles.totals) }).children(
+			h.dl.attrs({ "aria-label": t(h, "lineItems.totalsFormatcount", { formatCount: countLabel(h, lines.length, "line", localeOf(h, props.locale)) }), ...sx(styles.totals) }).children(
 				h.div.key("subtotal").attrs(sx(styles.pair)).children(
 					h.dt.attrs(sx(styles.term)).children(t(h, "lineItems.subtotal")),
 					h.dd.attrs(sx(styles.figure)).children(money(totals.subtotal)),
