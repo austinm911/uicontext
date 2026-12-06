@@ -85,9 +85,13 @@ export interface EmptyStateOptions<C> {
 	readonly icon?: string
 	/** the one thing to do about it: usually a single Button */
 	readonly actions?: C
-	/** a heading level for the title when the empty state stands for a whole page */
+	/** the title's heading level, when the empty state stands for a whole page or section; a paragraph by default */
+	readonly headingLevel?: 2 | 3
+	/** `compact` inside a table, a list or a panel; `comfortable`, for a page or section, by default */
+	readonly density?: "comfortable" | "compact"
+	/** @deprecated Use `headingLevel`. */
 	readonly heading?: "h2" | "h3" | "p"
-	/** `page` for a whole page or section; `compact` inside a table, a list or a panel; `page` by default */
+	/** @deprecated Use `density`. */
 	readonly variant?: "page" | "compact"
 	/** StyleX styles applied after the empty state's own. */
 	readonly style?: Style
@@ -95,8 +99,9 @@ export interface EmptyStateOptions<C> {
 
 /** A purposeful empty state: what isn't here, why, and what to do. Also the "not found" page of an object. */
 export const EmptyState = <M, C extends View.Children<M> = never>(h: Html.H<M>, options: EmptyStateOptions<C>) => {
-	const title = options.heading === "h2" ? h.h2 : options.heading === "h3" ? h.h3 : h.p
-	const compact = options.variant === "compact"
+	const level = options.headingLevel ?? (options.heading === "h2" ? 2 : options.heading === "h3" ? 3 : undefined)
+	const title = level === 2 ? h.h2 : level === 3 ? h.h3 : h.p
+	const compact = (options.density ?? (options.variant === "compact" ? "compact" : "comfortable")) === "compact"
 	return h.div
 		.attrs(sx(styles.empty, compact && styles.emptyCompact, options.style))
 		.children(

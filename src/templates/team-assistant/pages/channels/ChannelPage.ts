@@ -266,7 +266,7 @@ export const ChannelPageNoDeps = Html.component({
 		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "ChannelNotFound")) {
 			return h.div.attrs(sx(frame.page)).children(
 				PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Commons", href: homeHref() }, { label: "Channel not found" }] }),
-				EmptyState(h, { heading: "h2", title: "This channel doesn’t exist", hint: "It may have been archived, or the link is mistyped.",
+				EmptyState(h, { headingLevel: 2, title: "This channel doesn’t exist", hint: "It may have been archived, or the link is mistyped.",
 					actions: [h.a.attrs({ href: homeHref() }).children("Go to the first channel")] }),
 			)
 		}

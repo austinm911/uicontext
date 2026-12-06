@@ -41,7 +41,7 @@ export const CustomerPageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "People", href: back }, { label: name }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(profile.body)).children(missing
-				? [EmptyState(h, { heading: "h2", title: "This customer doesn’t exist", hint: "They may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to people")] })]
+				? [EmptyState(h, { headingLevel: 2, title: "This customer doesn’t exist", hint: "They may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to people")] })]
 				: QueryView(h, result, {
 				label: "Loading customer",
 				fill: true,

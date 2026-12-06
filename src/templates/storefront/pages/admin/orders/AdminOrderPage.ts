@@ -229,7 +229,7 @@ export const AdminOrderPageNoDeps = Html.component({
 				...(AsyncResult.isSuccess(result) && result.value.fulfillment === "unfulfilled" ? { actions: Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).on("click", AdminOrderPageMessage.ClickedCancelOrder()).children("Cancel order") } : {}),
 			}),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(isMissing(result)
-				? EmptyState(h, { heading: "h2", title: "This order doesn’t exist", hint: "Check the number, or find it in the list.", actions: [h.a.attrs({ href: ordersHref() }).children("All orders")] })
+				? EmptyState(h, { headingLevel: 2, title: "This order doesn’t exist", hint: "Check the number, or find it in the list.", actions: [h.a.attrs({ href: ordersHref() }).children("All orders")] })
 				: QueryView(h, result, {
 					label: "Loading the order",
 					fill: true,

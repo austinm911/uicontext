@@ -72,7 +72,7 @@ export const LandingPagePreview = Html.component({
 			stats: { title: "What changes in the first quarter", lede: "Measured across teams that moved their work to Tidewater in 2025 and 2026.", stats },
 			testimonials: { title: "Teams that switched, in their words", testimonials: testimonials.slice(0, 3) },
 			pricing: Pricing(h, {
-				props: { level: 2, title: "Pricing that grows with your team", lede: "Start free. Pay per person when you need more.", currency: "USD", plans },
+				props: { headingLevel: 2, title: "Pricing that grows with your team", lede: "Start free. Pay per person when you need more.", currency: "USD", plans },
 				onEmit: { RequestedPlan: ({ plan }) => Message.RequestedPlan({ plan }) },
 			}),
 			faq: { title: "Questions before you start", items: faq, open: model.open, onOpenChange: (open) => Message.ToggledFaq({ open }), contact: { label: "Ask us anything else", href: "#contact" }, muted: true },

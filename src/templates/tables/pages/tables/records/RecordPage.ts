@@ -113,7 +113,7 @@ export const RecordPageNoDeps = Html.component({
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Customer CRM", href: TablesRoute.print(TablesRoute.Home()) }, { label: table, href: tableHref(table) }, { label: current }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 				AsyncResult.isFailure(result)
-					? EmptyState(h, { heading: "h2", title: `This ${noun[table][0]} doesn’t exist`, hint: "It may have been deleted, or the link is mistyped.",
+					? EmptyState(h, { headingLevel: 2, title: `This ${noun[table][0]} doesn’t exist`, hint: "It may have been deleted, or the link is mistyped.",
 						actions: [h.a.attrs({ href: tableHref(table) }).children(`Back to ${noun[table][1]}`)] })
 					: !AsyncResult.isSuccess(result) || fields.length === 0
 						? SkeletonList(h, { label: `Loading ${noun[table][0]}`, shape: "text", count: 6 })

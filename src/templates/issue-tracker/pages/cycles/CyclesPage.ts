@@ -94,7 +94,7 @@ export const CyclesPageNoDeps = Html.component({
 					fill: true,
 					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading cycles", shape: "rows", count: 3 })),
 					isEmpty: () => cycles.length === 0,
-					empty: () => EmptyState(h, { heading: "h2", title: "No cycles yet", hint: "Cycles are two-week stretches of planned work. Your backend creates them." }),
+					empty: () => EmptyState(h, { headingLevel: 2, title: "No cycles yet", hint: "Cycles are two-week stretches of planned work. Your backend creates them." }),
 					copy: { Unreachable: "Couldn’t load the cycles." },
 					retry: CyclesPageMessage.ClickedRetry(),
 					ready: () => h.ol.attrs({ "aria-label": "Cycles", ...sx(styles.list) }).children(...cycles.map((cycle) => {

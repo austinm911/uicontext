@@ -14,7 +14,7 @@ import { localeSource, t } from "./Locale.ts"
 // mark and color. All words come from the caller, already in its language; this only arranges them.
 //
 //   Attribution(h, { action: "Sent", actor: agent, onBehalfOf: ana, approvedBy: ben, at: "2026-11-29T10:00:00Z" })
-//   Attribution(h, { actor: agent, compact: true })   // just the mark, for a table cell's corner
+//   Attribution(h, { actor: agent, iconOnly: true })   // just the mark, for a table cell's corner
 //   AiMark(h)                                       // "AI", for a value a model wrote
 
 // The actor lives in the domain; these names stay for code that imports them from here.
@@ -143,6 +143,8 @@ export const attributionText = (a: AttributionData, words: AttributionWords = EN
 
 export interface AttributionOptions extends AttributionData {
 	/** only the actor's mark, with the sentence as its accessible name (a cell's corner) */
+	readonly iconOnly?: boolean
+	/** @deprecated Use `iconOnly`. */
 	readonly compact?: boolean
 	/** show the actor's avatar before the line */
 	readonly avatar?: boolean
@@ -158,7 +160,7 @@ export interface AttributionOptions extends AttributionData {
 export const Attribution = <M>(h: Html.H<M>, options: AttributionOptions) => {
 	const words = options.words ?? ENGLISH
 	const sentence = attributionText(options, words)
-	if (options.compact === true) {
+	if ((options.iconOnly ?? options.compact) === true) {
 		return h.span
 			.attrs({
 				role: "img",

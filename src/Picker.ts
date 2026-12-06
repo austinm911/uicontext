@@ -161,6 +161,8 @@ export const Picker = Html.component({
 		/** shown on the button when nothing is selected */
 		empty: PickerOption,
 		/** an icon-only button (a row in a list), or the full row with its label (a properties panel) */
+		iconOnly: Schema.optional(Schema.Boolean),
+		/** @deprecated Use `iconOnly`. */
 		compact: Schema.optional(Schema.Boolean),
 		/** the value can't be changed or the list opened, as when the plan or a permission rules it out */
 		disabled: Schema.optional(Schema.Boolean),
@@ -185,7 +187,8 @@ export const Picker = Html.component({
 				: $.emit(PickerEvents.RequestedChange({ value })),
 	},
 	view: (h, model) => {
-		const { name, options, selected, empty, compact, disabled, readOnly } = h.props
+		const { name, options, selected, empty, disabled, readOnly } = h.props
+		const compact = h.props.iconOnly ?? h.props.compact
 		const current = options.find((o) => o.value === selected) ?? empty
 		return Menu(h, {
 			props: {

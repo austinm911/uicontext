@@ -125,7 +125,7 @@ export const BillingPageNoDeps = Html.component({
 				),
 				// no account to show once the list is in: say so, rather than wait for a detail never asked for
 				id === null && AsyncResult.isSuccess(h.queries.customers)
-					? EmptyState(h, { heading: "h2", title: "No accounts yet", hint: "Billing shows here once you have an account." })
+					? EmptyState(h, { headingLevel: 2, title: "No accounts yet", hint: "Billing shows here once you have an account." })
 					: QueryView(h, AsyncResult.all({ customers: h.queries.customers, detail }), {
 						label: "Loading billing",
 						fill: true,

@@ -154,7 +154,7 @@ export const EventsPageNoDeps = Html.component({
 						})),
 				}),
 			),
-			selected === null ? null : h.div.attrs({ "aria-busy": detail.waiting ? "true" : undefined, ...sx(styles.detail) }).children(missing ? EmptyState(h, { heading: "h2", title: "This event isn’t tracked", hint: "Pick one from the list." }) : QueryView(h, detail, {
+			selected === null ? null : h.div.attrs({ "aria-busy": detail.waiting ? "true" : undefined, ...sx(styles.detail) }).children(missing ? EmptyState(h, { headingLevel: 2, title: "This event isn’t tracked", hint: "Pick one from the list." }) : QueryView(h, detail, {
 				label: "Loading the event",
 				fill: true,
 				loading: () => h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the event", shape: "block" })),

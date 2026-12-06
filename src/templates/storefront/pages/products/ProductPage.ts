@@ -16,7 +16,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { RatingDisplay } from "../../../../Rating.ts"
 import { Price, QuantityStepper, srOnly, linkButton } from "../../components/Bits.ts"
 import { GridItem, ProductGrid, Section } from "../../components/Grid.ts"
-import { FocusById, TrackZoom, WatchVisible } from "../../components/mounts.ts"
+import { askFocus, FocusAsk, FocusById, noFocusAsk, TrackZoom, WatchVisible } from "../../components/mounts.ts"
 import { type ArtView, artViews, ProductImage } from "../../components/ProductArt.ts"
 import { ProductCard } from "../../components/ProductCard.ts"
 import { galleryMarker, zoomVars } from "../../components/shop.stylex.ts"
@@ -71,6 +71,7 @@ const ProductPageModel = Schema.Struct({
 	addVisible: Schema.Boolean,
 	stars: Schema.NullOr(Schema.Number),
 	reviews: Schema.Number,
+	focus: FocusAsk,
 })
 type ProductPageModel = typeof ProductPageModel.Type
 
@@ -229,7 +230,7 @@ export const ProductPageNoDeps = Html.component({
 	reads: { locale: localeSource, direction },
 	restore: (model) => ({ ...model, lightbox: false, addVisible: true, tried: false }),
 }).make({
-	init: () => ({ size: null, color: null, quantity: 1, tried: false, image: 0, lightbox: false, addVisible: true, stars: null, reviews: REVIEWS }),
+	init: () => ({ size: null, color: null, quantity: 1, tried: false, image: 0, lightbox: false, addVisible: true, stars: null, reviews: REVIEWS, focus: noFocusAsk }),
 	subscriptions: ($) => [ProductAgent($)],
 	update: ($, message) => {
 		const detail = detailOf($.queries.detail)
@@ -256,7 +257,7 @@ export const ProductPageNoDeps = Html.component({
 			UpdatedQuantity: ({ quantity }) => $.evolve({ quantity }),
 			ClickedAdd: () => {
 				if (detail === undefined || current === undefined) return $.model
-				if (detail.product.sizes.length > 0 && current.size === null) return $.evolve({ tried: true }).run(FocusById.make({ id: "product-picker-size" }))
+				if (detail.product.sizes.length > 0 && current.size === null) return $.evolve({ tried: true, focus: askFocus("product-picker-size") })
 				if (current.variant === undefined || current.variant.stock === 0) return $.model
 				return $.emit(ShopPageEvents.RequestedCartEdit({ edit: { _tag: "Add", variant: current.variant.id, quantity: $.model.quantity }, open: true }))
 			},
@@ -279,7 +280,7 @@ export const ProductPageNoDeps = Html.component({
 		const missing = isMissing(result)
 		return h.div.attrs(sx(styles.page, AsyncResult.isFailure(result) && !missing && styles.failed)).children(missing
 			? h.div.attrs(sx(styles.loading)).children(EmptyState(h, {
-				heading: "h2", title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
+				headingLevel: 2, title: "This product isn’t available", hint: "It may have sold out for good, or the link is mistyped.",
 				actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
 			}))
 			: QueryView(h, result, {
@@ -319,7 +320,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 	const filtered = model.stars === null ? detail.reviews : detail.reviews.filter((r) => r.rating === model.stars)
 	const total = detail.reviews.length
 	const average = total === 0 ? 0 : detail.reviews.reduce((n, r) => n + r.rating, 0) / total
-	return h.div.attrs(sx(styles.page)).children(
+	return h.div.attrs(sx(styles.page)).onMount(FocusById({ ask: model.focus })).children(
 		h.div.children(
 			h.nav.attrs({ "aria-label": "Breadcrumb" }).children(h.ol.attrs(sx(styles.crumbs)).children(
 				h.li.children(h.a.attrs({ href: href(StoreRoute.Home()), ...sx(styles.crumbLink) }).children("Home")),
@@ -391,7 +392,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 		Section(h, {
 			id: "reviews", title: "Reviews",
 			children: total === 0
-				? EmptyState(h, { heading: "h3", title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
+				? EmptyState(h, { headingLevel: 3, title: "No reviews yet", hint: "Reviews show here once people who bought it have had it a while." })
 				: h.div.attrs(sx(styles.reviews)).children(
 						h.div.attrs(sx(styles.summaryCard)).children(
 							h.div.attrs(sx(styles.average)).children(h.span.attrs(sx(styles.averageValue)).children(average.toFixed(1)), RatingDisplay(h, { value: average, size: "lg", hideScore: true })),

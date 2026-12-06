@@ -112,7 +112,9 @@ export interface StatusTimelineOptions<M> {
 	/** What the steps are of: "Order 4417", "Deploy to production". */
 	readonly label: string
 	readonly steps: ReadonlyArray<TimelineStep<M>>
-	/** Less room between steps, for a side panel. */
+	/** `compact`: less room between steps, for a side panel. */
+	readonly density?: "comfortable" | "compact"
+	/** @deprecated Use `density: "compact"`. */
 	readonly dense?: boolean
 	/** The current step pulses while it's working; off for a step that's waiting on someone. */
 	readonly working?: boolean
@@ -127,7 +129,7 @@ export const StatusTimeline = <M>(h: Html.H<M>, options: StatusTimelineOptions<M
 			const next = options.steps[i + 1]
 			return h.li
 				.key(`${i}-${step.title}`)
-				.attrs({ "aria-current": step.state === "current" ? "step" : undefined, ...sx(styles.step, options.dense && styles.tight, step.state === "done" && next?.state === "done" && styles.lineDone, last && styles.last) })
+				.attrs({ "aria-current": step.state === "current" ? "step" : undefined, ...sx(styles.step, (options.density === "compact" || options.dense === true) && styles.tight, step.state === "done" && next?.state === "done" && styles.lineDone, last && styles.last) })
 				.children(
 					h.span
 						.attrs({ "aria-hidden": "true", ...sx(styles.dot, step.state === "done" && styles.done, step.state === "current" && styles.current, step.state === "failed" && styles.failed, step.state === "current" && options.working !== false && styles.pulse) })

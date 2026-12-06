@@ -101,6 +101,8 @@ export const RecordListColumn = Schema.Struct({
 	key: Schema.String,
 	at: Schema.optional(Schema.Literals(["start", "end"])),
 	/** only the value's glyph, as in a dense row */
+	iconOnly: Schema.optional(Schema.Boolean),
+	/** @deprecated Use `iconOnly`. */
 	compact: Schema.optional(Schema.Boolean),
 	/** left out of rows on a phone-sized screen, by CSS, so a server-rendered list already has its phone height */
 	wide: Schema.optional(Schema.Boolean),
@@ -946,7 +948,7 @@ const widestValue = (records: ReadonlyArray<Item>, property: Property, locale: s
  */
 const numericWidth = (column: RecordListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
 	if (column.width !== undefined) return styles.sized(`${Math.max(28, column.width)}px`)
-	if (column.compact === true || !MEASURED.has(property.kind)) return null
+	if (iconOnly(column) || !MEASURED.has(property.kind)) return null
 	const chars = widestValue(records, property, locale)
 	const least = property.kind === "number" ? 48 : 96
 	return styles.sized(`clamp(${least}px, calc(${chars}ch + 16px), 200px)`)
@@ -986,7 +988,7 @@ const widestChip = (records: ReadonlyArray<Item>, property: Property, locale: st
  * the kind's usual width or 200px for a label.
  */
 const contentWidth = (column: RecordListColumn, property: Property, records: ReadonlyArray<Item>, locale: string | undefined) => {
-	if (column.compact === true || property.kind === "checkbox") return null
+	if (iconOnly(column) || property.kind === "checkbox") return null
 	const chars = LABELLED.has(property.kind) ? widestChip(records, property, locale) : records.some((item) => !isEmpty(item.values[property.key])) ? -1 : 0
 	if (chars === 0) return styles.sized("28px")
 	if (chars < 0) return null
@@ -995,8 +997,10 @@ const contentWidth = (column: RecordListColumn, property: Property, records: Rea
 }
 
 /** A chip's width by its field's kind, so a list's columns line up from row to row. */
-const chipWidth = (kind: PropertyKind, compact: boolean) => {
-	if (compact) return styles.w28
+const iconOnly = (column: RecordListColumn) => (column.iconOnly ?? column.compact) === true
+
+const chipWidth = (kind: PropertyKind, glyph: boolean) => {
+	if (glyph) return styles.w28
 	switch (kind) {
 		case "number":
 		case "checkbox":
@@ -1535,7 +1539,7 @@ export const RecordList = Html.component({
 
 		if (layout.order.length === 0) {
 			const title = props.empty?.title ?? "Nothing here"
-			const emptyState = props.empty?.hint === undefined ? { title, variant: "compact" as const } : { title, hint: props.empty.hint, variant: "compact" as const }
+			const emptyState = props.empty?.hint === undefined ? { title, density: "compact" as const } : { title, hint: props.empty.hint, density: "compact" as const }
 			return h.div.attrs(sx(styles.root)).children(
 				actionBar,
 				// the caller's own empty state, when it passes `slots.empty`, replaces this one
@@ -1590,7 +1594,7 @@ export const RecordList = Html.component({
 				view: (menu) => {
 					const cellView = (item: Item, column: RecordListColumn, property: Property, trailing: boolean) => {
 						const key = property.key
-						const compact = column.compact === true
+						const compact = iconOnly(column)
 						const shown = shownEdit(model.pending, props.outcomes, item, key)
 						const value = shown._tag === "Pending" ? shown.value : (item.values[key] ?? null)
 						const locked = lockedReason(props, item, key)
@@ -1599,7 +1603,7 @@ export const RecordList = Html.component({
 						const state = item.cells?.[key]
 						const display = h.span
 							.attrs(sx(styles.display))
-							.children(ValueView(h, { property, value, compact, locale: localeOf(h, props.locale) }), CellMarks(h, state))
+							.children(ValueView(h, { property, value, iconOnly: compact, locale: localeOf(h, props.locale) }), CellMarks(h, state))
 						const name = `${property.label}: ${formatValue(property, value, localeOf(h, props.locale)) || "empty"}`
 						const editor = editorOf(property)
 						// why it can't change, why a change was refused, or a note on its value
@@ -1699,7 +1703,7 @@ export const RecordList = Html.component({
 						const starts = layout.columns.filter((c) => c.column.at === "start")
 						const ends = layout.columns.filter((c) => c.column.at !== "start")
 						// the cells that share the title's line on a phone
-						const firstLine = starts.filter((c) => c.column.wide !== true).length + ends.filter((c) => c.column.compact === true && c.column.wide !== true).length
+						const firstLine = starts.filter((c) => c.column.wide !== true).length + ends.filter((c) => iconOnly(c.column) && c.column.wide !== true).length
 						const name = recordName(item)
 						const title = h.div
 							.key(TITLE)

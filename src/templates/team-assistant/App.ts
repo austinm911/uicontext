@@ -103,7 +103,7 @@ export const TeamAssistantNoDeps = Html.component({
 				Thread: (route) => channel(route.params.channel, route.params.thread),
 				Settings: () => SettingsPage(h, { key: "settings" }),
 				NotFound: () => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
-					heading: "h2", title: "Page not found", hint: "This link doesn’t match any channel or page.",
+					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match any channel or page.",
 					actions: [h.a.attrs({ href: homeHref() }).children("Go to the first channel")],
 				})),
 			}),

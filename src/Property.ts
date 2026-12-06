@@ -690,7 +690,7 @@ const styles = stylex.create({
 
 /**
  * A value as it reads in a cell: a choice's glyph and label, chips for a multi-select, a short
- * date, a number in the locale's format. `compact` keeps only the glyph (a row's status ring).
+ * date, a number in the locale's format. `iconOnly` keeps only the glyph (a row's status ring).
  */
 /** A choice as a colored pill, with its glyph when it has one. */
 /**
@@ -808,6 +808,8 @@ export const ValueView = <M>(
 		/** the value to show; undefined shows it empty */
 		readonly value: Value | undefined
 		/** for dense rows: a choice with a glyph shows only the glyph, and fewer attachments show */
+		readonly iconOnly?: boolean
+		/** @deprecated Use `iconOnly`. */
 		readonly compact?: boolean
 		/** the locale numbers and dates are formatted in; the browser's by default */
 		readonly locale?: string | undefined
@@ -815,7 +817,8 @@ export const ValueView = <M>(
 		readonly labelEmpty?: boolean
 	},
 ): View.Content<M, never> => {
-	const { property, value, compact } = options
+	const { property, value } = options
+	const compact = options.iconOnly ?? options.compact
 	const locale = localeOf(h, options.locale)
 	if (isComputedKind(property.kind) && property.error !== undefined) {
 		return h.span

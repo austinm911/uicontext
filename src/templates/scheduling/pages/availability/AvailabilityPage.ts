@@ -114,7 +114,7 @@ export const AvailabilityPageNoDeps = Html.component({
 				fill: true,
 				loading: () => h.p.attrs({ role: "status", ...sx(styles.body, styles.status) }).children("Loading…"),
 				isEmpty: () => value === undefined,
-				empty: () => EmptyState(h, { heading: "h2", title: "No hours set", hint: "Your weekly hours aren’t set up yet." }),
+				empty: () => EmptyState(h, { headingLevel: 2, title: "No hours set", hint: "Your weekly hours aren’t set up yet." }),
 				copy: { Unreachable: "Couldn’t load your availability." },
 				retry: AvailabilityPageMessage.ClickedRetry(),
 				ready: () => value !== undefined && h.div.attrs(sx(styles.body)).children(

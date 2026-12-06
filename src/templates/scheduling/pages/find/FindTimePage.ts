@@ -234,7 +234,7 @@ export const FindTimePageNoDeps = Html.component({
 					copy: { Unreachable: "Couldn’t load the team’s calendars." },
 					retry: FindTimePageMessage.ClickedRetry(),
 					ready: () => days.length === 0
-						? EmptyState(h, { heading: "h2", title: "This week is over", hint: "Look at next week instead.", actions: [Button(h, { size: "sm" }).on("click", FindTimePageMessage.PickedWeek({ week: "1" })).children("Next week")] })
+						? EmptyState(h, { headingLevel: 2, title: "This week is over", hint: "Look at next week instead.", actions: [Button(h, { size: "sm" }).on("click", FindTimePageMessage.PickedWeek({ week: "1" })).children("Next week")] })
 						: [
 							h.div.key("days").attrs({ role: "group", "aria-label": "Day", ...sx(styles.days) }).children(days.map((d) => {
 								const n = counts.get(d) ?? 0

@@ -112,9 +112,9 @@ export const BookPageNoDeps = Html.component({
 			copy: { Unreachable: "Couldn’t load this booking page." },
 			retry: BookPageMessage.ClickedRetry(),
 			ready: () => found === null || hours === undefined
-				? EmptyState(h, { heading: "h2", title: "This booking link doesn't work", hint: "Check the link with the person who sent it." })
+				? EmptyState(h, { headingLevel: 2, title: "This booking link doesn't work", hint: "Check the link with the person who sent it." })
 				: !found.type.active && model.booked === null
-					? EmptyState(h, { heading: "h2", title: `${found.type.title} isn't taking bookings`, hint: `${found.person.name.split(" ")[0]} has paused this page. Ask them for another time.` })
+					? EmptyState(h, { headingLevel: 2, title: `${found.type.title} isn't taking bookings`, hint: `${found.person.name.split(" ")[0]} has paused this page. Ask them for another time.` })
 					: BookingPage(h, {
 						key: `${found.type.id}`,
 						props: {

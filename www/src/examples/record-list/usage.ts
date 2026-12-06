@@ -23,7 +23,7 @@ export const TaskList = (
 			records: tasks,
 			fields,
 			view: { groupBy: "status" },
-			columns: [{ key: "status", at: "start", compact: true }, { key: "assignee", compact: true }],
+			columns: [{ key: "status", at: "start", iconOnly: true }, { key: "assignee", iconOnly: true }],
 			outcomes,
 		},
 		onEmit: only({

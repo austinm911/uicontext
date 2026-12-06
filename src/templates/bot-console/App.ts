@@ -136,7 +136,7 @@ export const BotsAppNoDeps = Html.component({
 		const bot = bots.find((b) => b.id === botId)
 		const group = route._tag === "Group" ? groups.find((g) => g.id === route.params.group) : undefined
 		const empty = (title: string, hint: string, href = directoryHref(), action = "See all bots") =>
-			h.div.attrs(sx(styles.page)).children(EmptyState(h, { heading: "h2", title, hint, actions: [h.a.attrs({ href }).children(action)] }))
+			h.div.attrs(sx(styles.page)).children(EmptyState(h, { headingLevel: 2, title, hint, actions: [h.a.attrs({ href }).children(action)] }))
 		const page = () => {
 			switch (route._tag) {
 				case "Today": return TodayPage(h, { bots, reports, routines, waiting, now, sidebarId: SIDEBAR })

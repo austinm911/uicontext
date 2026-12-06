@@ -39,7 +39,7 @@ const props = (extra: Partial<RecordListProps> = {}): RecordListProps => ({
 	label: "Tasks",
 	records: items,
 	fields: properties,
-	columns: [{ key: "status", at: "start", compact: true }, { key: "estimate" }, { key: "points" }],
+	columns: [{ key: "status", at: "start", iconOnly: true }, { key: "estimate" }, { key: "points" }],
 	actions: [
 		{ id: "done", label: "Mark done" },
 		{ id: "trash", label: "Trash", tone: "danger", consequential: true },

@@ -80,11 +80,11 @@ export const ReschedulePageNoDeps = Html.component({
 			copy: { Unreachable: "Couldn’t load this booking." },
 			retry: ReschedulePageMessage.ClickedRetry(),
 			ready: () => booking === undefined || type === undefined || host === undefined || hours === undefined
-				? EmptyState(h, { heading: "h2", title: "This link doesn't work", hint: "The booking may have been removed." })
+				? EmptyState(h, { headingLevel: 2, title: "This link doesn't work", hint: "The booking may have been removed." })
 				: booking.status === "cancelled" && !settled
-					? EmptyState(h, { heading: "h2", title: "This booking was cancelled", hint: "Book a new time instead.", actions: [h.a.attrs({ href: bookHref(host.id, type.slug) }).children("Book a time")] })
+					? EmptyState(h, { headingLevel: 2, title: "This booking was cancelled", hint: "Book a new time instead.", actions: [h.a.attrs({ href: bookHref(host.id, type.slug) }).children("Book a time")] })
 					: millis(booking.end) < millis(h.props.now) && !settled
-						? EmptyState(h, { heading: "h2", title: "This meeting already happened", actions: [h.a.attrs({ href: bookHref(host.id, type.slug) }).children("Book another")] })
+						? EmptyState(h, { headingLevel: 2, title: "This meeting already happened", actions: [h.a.attrs({ href: bookHref(host.id, type.slug) }).children("Book another")] })
 						: BookingPage(h, {
 							key: `reschedule-${booking.id}`,
 							props: {

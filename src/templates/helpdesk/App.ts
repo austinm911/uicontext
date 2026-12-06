@@ -239,7 +239,7 @@ export const HelpdeskNoDeps = Html.component({
 })
 
 const notFound = <M>(h: Html.H<M>, hint: string) => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
-	heading: "h2", title: "Page not found", hint,
+	headingLevel: 2, title: "Page not found", hint,
 	actions: [h.a.attrs({ href: HelpdeskRoute.print(HelpdeskRoute.Queue()) }).children("Go to the queue")],
 }))
 

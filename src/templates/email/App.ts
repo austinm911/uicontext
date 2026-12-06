@@ -333,7 +333,7 @@ export const EmailNoDeps = EmailDef.make({
 			: route._tag === "Settings" || (route._tag === "SettingsTab" && Schema.is(SettingsTab)(route.params.tab))
 				? SettingsPage(h, { key: "settings", props: { tab: route._tag === "SettingsTab" ? route.params.tab as SettingsTab : "signatures", now } })
 				: h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Not found" }] }), EmptyState(h, {
-					heading: "h2", title: "Page not found", hint: "This link doesn’t match a mailbox or a conversation.",
+					headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a mailbox or a conversation.",
 					actions: [h.a.attrs({ href: home }).children("Go to the inbox")],
 				}))
 		const windows = model.windows.filter((w) => !w.sending)

@@ -191,7 +191,7 @@ export const NewWorkspaceNoDeps = Html.component({
 		if (AsyncResult.isSuccess(h.queries.repos) && repos.length === 0) {
 			const href = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value.connectHref : null
 			return h.section.attrs({ "aria-label": "Connect a repository", ...sx(styles.card) }).children(EmptyState(h, {
-				heading: "h2",
+				headingLevel: 2,
 				title: "Connect a repository to start",
 				hint: "An agent works in a branch of one of your repositories. Connect one, and its branches show here.",
 				...(href === null ? {} : { actions: [h.a.attrs({ href, ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).children("Connect a repository")] }),

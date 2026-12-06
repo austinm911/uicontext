@@ -95,12 +95,11 @@ const WaitToSave = Command.make("email/WaitToSave", { args: { revision: Schema.N
  * Puts the caret where writing starts: the To field for a new message, the body for a reply. The
  * window's fields mount over a few frames (the editor attaches itself), so it tries for a moment.
  */
-const FocusCompose = Command.make("email/FocusCompose", { args: { id: Schema.String, target: Schema.Literals(["to", "body"]) } }, ({ id, target }) =>
+const FocusCompose = Mount.make("email/FocusCompose", { args: { id: Schema.String, target: Schema.Literals(["to", "body"]) } }, (root: HTMLElement, { id, target }) =>
 	Effect.as(Effect.sync(() => {
 		let tries = 0
 		const attempt = () => {
-			const root = document.querySelector(`[data-compose="${CSS.escape(id)}"]`)
-			const field = target === "to" ? root?.querySelector<HTMLElement>(`#${CSS.escape(`${id}-to`)}`) : root?.querySelector<HTMLElement>("[contenteditable=true]")
+			const field = target === "to" ? root.querySelector<HTMLElement>(`#${CSS.escape(`${id}-to`)}`) : root.querySelector<HTMLElement>("[contenteditable=true]")
 			if (field != null) {
 				field.focus()
 				if (document.activeElement === field) return
@@ -308,7 +307,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 			to: d.to, cc: d.cc, bcc: d.bcc, showCc: d.cc.length > 0, showBcc: d.bcc.length > 0, subject: d.subject, body: d.body.length === 0 ? [{ id: `${d.id}-b0`, type: "paragraph", content: [] }] : d.body,
 			quoted: d.quoted, showQuoted: false, attachments: d.attachments, signature: d.signature, revision: 0, savedRevision: 0, savedAt: null, over: "none", problem: null,
 			scheduling: false, schedule: { value: null, instant: null }, tip: null,
-		}).run(FocusCompose.make({ id: d.id, target: $.props.focus }))
+		})
 	},
 	update: {
 		ChangedTo: ($, { addresses }) => $.evolve({ to: addresses, problem: null, ...edited($.model) }).run(WaitToSave.make({ revision: $.model.revision + 1 })),
@@ -397,7 +396,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 				Editor(h, {
 					key: `body:${id}`,
 					props: {
-						id: `${id}-body`, label: "Message", blocks: model.body, compact: true, handles: false,
+						id: `${id}-body`, label: "Message", blocks: model.body, density: "compact", handles: false,
 						blockTypes: ["paragraph", "heading3", "bulleted", "numbered", "quote", "code", "divider"],
 						placeholder: "Write your message", emptyPlaceholder: "Write your message",
 					},
@@ -482,7 +481,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 		))).children(
 			bar,
 			// a minimized window keeps its fields, hidden, so what was typed and where the caret was stay
-			h.div.attrs({ hidden: minimized ? "" : undefined, ...sx(styles.form, minimized && styles.gone) }).children(form),
+			h.div.attrs({ hidden: minimized ? "" : undefined, ...sx(styles.form, minimized && styles.gone) }).onMount(FocusCompose({ id, target: props.focus })).children(form),
 			model.over === "zone" && h.div.attrs({ "aria-hidden": "true", ...sx(styles.drop) }).children("Drop to attach"),
 		))
 	},

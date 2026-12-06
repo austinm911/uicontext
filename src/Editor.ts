@@ -142,7 +142,9 @@ export const EditorProps = Schema.Struct({
 	sync: Schema.optional(EditorSync),
 	/** shown as plain elements, with no editing (below Can edit, a locked page) */
 	readOnly: Schema.optional(Schema.Boolean),
-	/** smaller type, for comments and descriptions in a dense app */
+	/** `compact`: smaller type and no block handles, for comments and descriptions in a dense app */
+	density: Schema.optional(Schema.Literals(["comfortable", "compact"])),
+	/** @deprecated Use `density: "compact"`. */
 	compact: Schema.optional(Schema.Boolean),
 	/** on the empty line with the caret */
 	placeholder: Schema.optional(Schema.String),
@@ -164,7 +166,7 @@ export const EditorProps = Schema.Struct({
 	held: Schema.optional(Schema.NullOr(Range)),
 	/** shows the `aside` slot under the held range (or the selection): an AI prompt, a comment box */
 	aside: Schema.optional(Schema.Boolean),
-	/** block handles, the block menu and block selection; on unless `compact` */
+	/** block handles, the block menu and block selection; on unless `density` is `compact` */
 	handles: Schema.optional(Schema.Boolean),
 	/** the page's address: "Copy link to block" copies it with `#` and the block's id */
 	blockLink: Schema.optional(Schema.String),
@@ -1102,7 +1104,8 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 	}
 }
 
-const handlesOn = (props: EditorProps) => props.handles ?? props.compact !== true
+const compactOf = (props: EditorProps) => (props.density ?? (props.compact === true ? "compact" : "comfortable")) === "compact"
+const handlesOn = (props: EditorProps) => props.handles ?? !compactOf(props)
 
 const partId = (props: EditorProps, part: string) => `editor-${props.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}-${part}`
 
@@ -1465,7 +1468,7 @@ export const Editor = Html.component({
 			databases: partId(p, "databases"),
 		}
 		if (!editable(p)) {
-			return h.div.attrs(sx(styles.wrap)).children(BlocksView(h, { blocks: p.blocks, label: p.label, compact: p.compact === true }))
+			return h.div.attrs(sx(styles.wrap)).children(BlocksView(h, { blocks: p.blocks, label: p.label, density: compactOf(p) ? "compact" : "comfortable" }))
 		}
 		const recent = [...(p.recent ?? []), ...model.recent.filter((k) => !(p.recent ?? []).includes(k))]
 		const items = menuItems(p, model.trigger, recent, h)
@@ -1503,7 +1506,7 @@ export const Editor = Html.component({
 			.on("focusout", ({ within }) => (within ? undefined : EditorMessage.MovedFocus({ within: false })))
 			.children(
 				// keyed: the static copy goes away when the editor is live, and nothing else may move
-				!model.live && BlocksView(h, { blocks: p.blocks, compact: p.compact === true }).key("static"),
+				!model.live && BlocksView(h, { blocks: p.blocks, density: compactOf(p) ? "compact" : "comfortable" }).key("static"),
 				h.div.key("layer").attrs({ id: ids.layer, "aria-hidden": "true", ...sx(styles.layer) }),
 				h.div
 					.key("root")
@@ -1517,7 +1520,7 @@ export const Editor = Html.component({
 						contenteditable: "true",
 						spellcheck: "true",
 						"data-editor": p.id,
-						...sx(blockStyles.doc, p.compact && blockStyles.compact, styles.root, !model.live && styles.hidden),
+						...sx(blockStyles.doc, compactOf(p) && blockStyles.compact, styles.root, !model.live && styles.hidden),
 					})
 					.onMount(
 						AttachEditor({
@@ -1675,7 +1678,7 @@ export const Editor = Html.component({
 															content: [{ text: ["Plan", "Build", "Ship"][column]! }],
 															column,
 														})),
-											compact: true,
+											density: "compact",
 										})),
 									h.span.attrs(sx(styles.previewLabel)).children(activeItem.item.label),
 									h.p.attrs(sx(styles.previewText)).children(activeItem.item.description),

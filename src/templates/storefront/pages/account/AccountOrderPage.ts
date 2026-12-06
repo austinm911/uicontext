@@ -103,7 +103,7 @@ export const AccountOrderPageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
 	view: (h, model) => AccountFrame(h, "orders", isMissing(h.queries.order)
-		? EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "It may belong to another account.", actions: [h.a.attrs({ href: href(StoreRoute.Account()) }).children("Your orders")] })
+		? EmptyState(h, { headingLevel: 2, title: "We can’t find that order", hint: "It may belong to another account.", actions: [h.a.attrs({ href: href(StoreRoute.Account()) }).children("Your orders")] })
 		: QueryView(h, h.queries.order, {
 			label: "Loading the order",
 			fill: true,

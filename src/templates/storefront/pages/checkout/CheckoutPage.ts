@@ -16,7 +16,7 @@ import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts
 import { AddressFields } from "../../components/AddressFields.ts"
 import { BagLines, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
-import { FocusById } from "../../components/mounts.ts"
+import { askFocus, FocusAsk, FocusById, noFocusAsk } from "../../components/mounts.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import {
 	addressLines, addressProblems, arrival, countryOf, deliveryOptions, emailProblem, emptyAddress, itemCount, localDay, money, moneyExact, normalizePostal, subtotalOf, totalsOf,
@@ -83,6 +83,7 @@ const CheckoutModel = Schema.Struct({
 	tried: Schema.Array(Schema.String),
 	placing: Schema.Boolean,
 	placeError: Schema.NullOr(Schema.String),
+	focus: FocusAsk,
 })
 type CheckoutModel = typeof CheckoutModel.Type
 
@@ -147,7 +148,7 @@ export const CheckoutPageNoDeps = Html.component({
 	queries: { addresses: { query: ListAddresses, args: () => ({}) } },
 	restore: (model) => ({ ...model, placing: false }),
 }).make({
-	init: () => ({ wizard: startWizard(steps), email: "", marketing: false, address: emptyAddress("US"), delivery: "standard", tried: [], placing: false, placeError: null }),
+	init: () => ({ wizard: startWizard(steps), email: "", marketing: false, address: emptyAddress("US"), delivery: "standard", tried: [], placing: false, placeError: null, focus: noFocusAsk }),
 	subscriptions: ($) => [CheckoutAgent($)],
 	update: {
 		UpdatedEmail: ($, { email }) => $.evolve({ email }),
@@ -170,11 +171,11 @@ export const CheckoutPageNoDeps = Html.component({
 			}
 			const problems = problemsOf($.model)
 			const first = (stepFields[step] ?? []).find((f) => problems[f as keyof typeof problems] !== undefined)
-			if (first !== undefined) return $.evolve({ tried: (t) => (t.includes(step) ? t : [...t, step]) }).run(FocusById.make({ id: `checkout-${first}` }))
-			return $.evolve({ wizard: nextStep(steps, $.model.wizard), placeError: null }).run(FocusById.make({ id: stepHeadingId("checkout") }))
+			if (first !== undefined) return $.evolve({ tried: (t) => (t.includes(step) ? t : [...t, step]), focus: askFocus(`checkout-${first}`) })
+			return $.evolve({ wizard: nextStep(steps, $.model.wizard), placeError: null, focus: askFocus(stepHeadingId("checkout")) })
 		},
-		ClickedBack: ($) => $.evolve({ wizard: previousStep(steps, $.model.wizard) }).run(FocusById.make({ id: stepHeadingId("checkout") })),
-		PickedStep: ($, { step }) => $.evolve({ wizard: goToStep(steps, $.model.wizard, step) }).run(FocusById.make({ id: stepHeadingId("checkout") })),
+		ClickedBack: ($) => $.evolve({ wizard: previousStep(steps, $.model.wizard), focus: askFocus(stepHeadingId("checkout")) }),
+		PickedStep: ($, { step }) => $.evolve({ wizard: goToStep(steps, $.model.wizard, step), focus: askFocus(stepHeadingId("checkout")) }),
 		SucceededPlaceOrder: ($, { id }) => $.evolve({ placing: false }).run(Router.push(StoreRoute, StoreRoute.Confirmation({ params: { id } })).pipe(Command.asNoop)),
 		FailedPlaceOrder: ($, { reason }) => $.evolve({ placing: false, placeError: reason }),
 	},
@@ -189,7 +190,7 @@ export const CheckoutPageNoDeps = Html.component({
 		if (cart.lines.length === 0 && !model.placing) {
 			return h.div.attrs(sx(styles.page)).children(
 				h.h1.attrs(sx(styles.title)).children("Checkout"),
-				EmptyState(h, { heading: "h2", title: "Your bag is empty", hint: "Add something to check out.", actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")] }),
+				EmptyState(h, { headingLevel: 2, title: "Your bag is empty", hint: "Add something to check out.", actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")] }),
 			)
 		}
 		const rules = countryOf(model.address.country)
@@ -254,7 +255,7 @@ export const CheckoutPageNoDeps = Html.component({
 			BagLines(h, { lines: cart.lines, readOnly: true }),
 			Summary(h, { totals, code: promo?.code ?? null, shippingPending: "After your address", taxPending: "After your address" }),
 		]
-		return h.div.attrs(sx(styles.page)).children(
+		return h.div.attrs(sx(styles.page)).onMount(FocusById({ ask: model.focus })).children(
 			h.h1.attrs(sx(styles.title)).children("Checkout"),
 			h.div.attrs(sx(styles.layout)).children(
 				h.div.attrs(sx(styles.stack)).children(

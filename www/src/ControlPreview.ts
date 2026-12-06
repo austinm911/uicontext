@@ -257,7 +257,7 @@ export const ControlPreview = Html.component({
 							options: statuses,
 							selected: model.status,
 							empty: statuses[0],
-							compact: false,
+							iconOnly: false,
 						},
 						onEmit: { RequestedChange: ({ value }) => Message.PickedStatus({ value }) },
 					}),

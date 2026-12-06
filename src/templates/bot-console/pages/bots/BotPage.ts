@@ -415,7 +415,7 @@ export const BotPageNoDeps = Html.component({
 		const caption = bot.paused ? "Paused" : bot.activity !== undefined ? `${bot.activity}…` : running ? "Thinking…" : bot.role
 
 		const thread = AsyncResult.isFailure(sessionResult)
-			? EmptyState(h, { heading: "h2", title: "This bot isn't available", hint: "It may have been deleted." })
+			? EmptyState(h, { headingLevel: 2, title: "This bot isn't available", hint: "It may have been deleted." })
 			: session === undefined
 			? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the conversation", shape: "rows", count: 4 }))
 			: session.entries.length === 0
@@ -575,7 +575,7 @@ export const BotPageNoDeps = Html.component({
 				...(model.wide ? {} : { style: styles.sheet }),
 				children: h.props.report === undefined ? [] : [h.div.attrs(sx(styles.report)).children(
 					report === undefined
-						? EmptyState(h, { heading: "h2", title: "This report is gone", hint: "It may have been deleted with its bot.", actions: [h.a.attrs({ href: directoryHref() }).children("See all bots")] })
+						? EmptyState(h, { headingLevel: 2, title: "This report is gone", hint: "It may have been deleted with its bot.", actions: [h.a.attrs({ href: directoryHref() }).children("See all bots")] })
 						: ReportBody(h, { report, bot: bots.find((b) => b.id === report.bot) ?? bot, onFollowUp: BotPageMessage.ClickedFollowUp({ report: report.id }) }),
 				)],
 			}),

@@ -43,9 +43,11 @@ describe("API reference", () => {
 	}, 30_000)
 
 	it("lists the var groups a caller can theme, from what the item installs", () => {
-		expect(api["board"]?.styling).toEqual([{ name: "boardVars", description: expect.stringContaining("createTheme") as string, vars: [expect.objectContaining({ name: "columnWidth", default: "300px" })] }])
-		expect(api["line-chart"]?.styling.map((group) => group.name)).toEqual(["chart"])
+		// the board's own group, then those of what it installs: its buttons can be themed too
+		expect(api["board"]?.styling[0]).toEqual({ name: "boardVars", description: expect.stringContaining("createTheme") as string, vars: [expect.objectContaining({ name: "columnWidth", default: "300px" })] })
+		expect(api["board"]?.styling.map((group) => group.name)).toEqual(["boardVars", "buttonTone", "buttonPrimary"])
+		expect(api["line-chart"]?.styling.map((group) => group.name)).toEqual(["chart", "series"])
 		// groups the kit uses internally, such as the app shell's, aren't listed
-		expect(api["app-shell"]?.styling).toEqual([])
+		expect(api["app-shell"]?.styling.map((group) => group.name)).not.toContain("shellVars")
 	})
 })

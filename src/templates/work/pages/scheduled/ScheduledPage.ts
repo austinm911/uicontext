@@ -138,7 +138,7 @@ export const ScheduledPageNoDeps = Html.component({
 			model.notice !== null && h.p.attrs({ role: "alert", ...sx(styles.notice) }).children(model.notice),
 			h.div.attrs(sx(styles.scroll)).children(
 				scheduled.length === 0
-					? EmptyState(h, { heading: "h2", title: "Nothing scheduled", hint: "Make a task recurring from its page, or start one here." })
+					? EmptyState(h, { headingLevel: 2, title: "Nothing scheduled", hint: "Make a task recurring from its page, or start one here." })
 					: [
 						h.p.key("intro").attrs(sx(styles.intro)).children("Work runs these on their own and tells you what it did."),
 						h.ul.key("list").attrs({ "aria-label": "Scheduled tasks", ...sx(styles.list) }).children(scheduled.map((task) => h.li.key(task.id).children(ScheduledTaskCard(h, {

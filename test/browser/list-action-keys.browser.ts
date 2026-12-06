@@ -33,7 +33,7 @@ const Host = Html.component({
 		h.output.attrs({ "data-opened": model.opened ?? "" }),
 		RecordList(h, {
 			key: "list",
-			props: { label: "Backlog", records: model.records, fields, columns: [{ key: "priority", at: "start", compact: true }], actions: [{ id: "done", label: "Done", key: "e" }] },
+			props: { label: "Backlog", records: model.records, fields, columns: [{ key: "priority", at: "start", iconOnly: true }], actions: [{ id: "done", label: "Done", key: "e" }] },
 			onEmit: {
 				RequestedAction: ({ items }) => Message.Done({ items }),
 				RequestedOpen: ({ item }) => Message.Opened({ item }),

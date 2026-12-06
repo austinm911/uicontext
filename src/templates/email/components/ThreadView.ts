@@ -355,7 +355,7 @@ export const ThreadViewNoDeps = Html.component({
 		)
 		const missing = AsyncResult.isFailure(h.queries.thread) && Option.exists(AsyncResult.error(h.queries.thread), (e) => e._tag === "MailNotFound")
 		const content = missing
-			? EmptyState(h, { heading: "h2", title: "This conversation isn’t here", hint: "It may have been deleted forever, or the link is mistyped.",
+			? EmptyState(h, { headingLevel: 2, title: "This conversation isn’t here", hint: "It may have been deleted forever, or the link is mistyped.",
 				actions: [h.a.attrs({ href: props.back }).children("Back to the list")] })
 			: QueryView(h, h.queries.thread, {
 				label: "Loading the conversation",
@@ -505,7 +505,7 @@ const OpenMessage = (h: Html.H<ThreadViewMessage>, m: Message, thread: Thread, m
 			h.dt.attrs(sx(styles.dt)).children("Date"), h.dd.attrs(sx(styles.dd)).children(fullTime(m.at, props.now, readerLocale(h))),
 		),
 		m.invite !== null && Invitation(h, m, response),
-		m.body.trim() !== "" && h.div.attrs(sx(styles.text)).children(BlocksView(h, { blocks: blocksOf(m), compact: true })),
+		m.body.trim() !== "" && h.div.attrs(sx(styles.text)).children(BlocksView(h, { blocks: blocksOf(m), density: "compact" })),
 		m.quoted !== null && [
 			h.button.attrs({ type: "button", "aria-expanded": `${model.quotes.includes(m.id)}`, "aria-label": model.quotes.includes(m.id) ? "Hide quoted text" : "Show quoted text", ...sx(styles.quoteToggle) })
 				.on("click", ThreadViewMessage.ClickedQuote({ message: m.id })).children(MailIcon(h, "more", 16)),

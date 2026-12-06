@@ -53,7 +53,7 @@ export const ConfirmationPageNoDeps = Html.component({
 	init: () => ({}),
 	update: { ClickedRetry: ($) => $.run(ReloadStore.make()) },
 	view: (h) => h.div.attrs(sx(styles.page)).children(isMissing(h.queries.order)
-		? EmptyState(h, { heading: "h2", title: "We can’t find that order", hint: "Your orders are in your account.", actions: [h.a.attrs({ href: collectionHref("all") }).children("Keep shopping")] })
+		? EmptyState(h, { headingLevel: 2, title: "We can’t find that order", hint: "Your orders are in your account.", actions: [h.a.attrs({ href: collectionHref("all") }).children("Keep shopping")] })
 		: QueryView(h, h.queries.order, {
 			label: "Loading your order",
 			fill: true,

@@ -9,6 +9,7 @@ import { DesignRoute } from "./routes.ts"
 // The browser entry: mount the design tool on the browser's Router, with the agent tools. Import
 // this from your page's script and give the element a height, such as `#app { height: 100dvh }`.
 // Platform Layers only: the app provides its own services.
+// eslint-disable-next-line no-restricted-syntax -- the entry point finds the element it mounts in
 const root = document.getElementById("app")
 if (root === null) throw new Error("The design tool mounts in an element with the id app.")
 

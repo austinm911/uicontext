@@ -138,16 +138,23 @@ export class WatchPresence extends Command.Service<WatchPresence>()("helpdesk/Wa
 		desk.presence(ticket).pipe(Stream.map((viewers) => TicketPageMessage.ChangedPresence({ viewers })))))
 }
 
-const FocusComposer = Command.make("TicketPage/FocusComposer", {}, () => Effect.sync(() => {
-	document.querySelector<HTMLTextAreaElement>("[data-ticket-composer] textarea")?.focus({ preventScroll: true })
-	return Component.noop
-}))
-
-/** Puts focus in the reply box as a ticket opens, unless a touch keyboard would cover the ticket. */
-const FocusComposerOnOpen = Command.make("TicketPage/FocusComposerOnOpen", {}, () => Effect.sync(() => {
-	if (!window.matchMedia("(pointer: coarse)").matches) document.querySelector<HTMLTextAreaElement>("[data-ticket-composer] textarea")?.focus({ preventScroll: true })
-	return Component.noop
-}))
+/**
+ * Puts focus in the reply box each time `asked` changes, and as a ticket opens unless a touch
+ * keyboard would cover the ticket.
+ */
+const FocusReply = Mount.makeStream("TicketPage/FocusReply", { args: { ticket: Schema.String, asked: Schema.Number } }, (node: HTMLElement, _args, changes) =>
+	Stream.suspend(() => {
+		let last: { readonly ticket: string; readonly asked: number } | null = null
+		return changes.pipe(
+			Stream.tap((next) => Effect.sync(() => {
+				const opened = last?.ticket !== next.ticket
+				const asked = last !== null && last.asked !== next.asked
+				last = next
+				if (asked || (opened && !matchMedia("(pointer: coarse)").matches)) node.querySelector<HTMLTextAreaElement>("textarea")?.focus({ preventScroll: true })
+			})),
+			Stream.drain,
+		)
+	}))
 
 // --- the page ------------------------------------------------------------------------------------------
 
@@ -230,6 +237,8 @@ const TicketPageModel = Schema.Struct({
 	advance: Schema.NullOr(Schema.String),
 	/** a solve is on its way: a second press waits for it, so one ticket is solved once */
 	solving: Schema.Boolean,
+	/** counts asks to put focus in the reply box: a mode key, a macro, an article, an accepted draft */
+	focusAsked: Schema.Number,
 })
 type TicketPageModel = typeof TicketPageModel.Type
 
@@ -315,7 +324,7 @@ export const TicketPageNoDeps = Html.component({
 }).make({
 	init: () => ({
 		mode: "reply", seed: null, version: 0, afterSend: null, macroTags: [], send: null, sending: null, edits: [], refusals: {}, seq: 0,
-		suggestion: "pending", duplicate: "pending", merge: null, viewers: [], sheet: false, wide: true, advance: null, solving: false,
+		suggestion: "pending", duplicate: "pending", merge: null, viewers: [], sheet: false, wide: true, advance: null, solving: false, focusAsked: 0,
 	}),
 	subscriptions: ($) => {
 		const loaded = AsyncResult.isSuccess($.queries.detail)
@@ -334,12 +343,12 @@ export const TicketPageNoDeps = Html.component({
 	update: {
 		ClickedRetry: ($) => $.run(ReloadDesk.make()),
 		// an opened ticket is answered: typing goes to the reply box, never to the ticket's keys
-		LoadedTicket: ($) => $.run(WatchPresence.make({ ticket: $.props.id }), FocusComposerOnOpen.make()),
+		LoadedTicket: ($) => $.run(WatchPresence.make({ ticket: $.props.id })),
 		ChangedPresence: ($, { viewers }) => $.evolve({ viewers }),
 		Resized: ($, { wide }) => $.evolve({ wide, sheet: wide ? false : $.model.sheet }),
 		ToggledSheet: ($, { open }) => $.evolve({ sheet: open }),
 		PickedMode: ($, { mode }) => $.evolve({ mode, afterSend: null }),
-		PressedModeKey: ($, { mode }) => $.evolve({ mode, afterSend: mode === $.model.mode ? $.model.afterSend : null }).run(FocusComposer.make()),
+		PressedModeKey: ($, { mode }) => $.evolve({ mode, afterSend: mode === $.model.mode ? $.model.afterSend : null, focusAsked: (n) => n + 1 }),
 		DraftedComposer: ($, { text }) => $.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: $.model.mode, text })),
 		PickedAfterSend: ($, { value }) => $.evolve({ afterSend: Schema.is(AfterSend)(value) ? value : null }),
 		SentComposer: ($, { text, request, files }) => {
@@ -365,26 +374,23 @@ export const TicketPageNoDeps = Html.component({
 			const macro = AsyncResult.isSuccess($.queries.settings) ? $.queries.settings.value.macros.find((m) => m.id === id) : undefined
 			if (detail === undefined || macro === undefined) return $.model
 			const text = append(currentText($.model, $.props), fillMacro(macro.body, { customer: detail.requester.name, org: detail.org?.name ?? null, agent: me.name, ticket: detail.ticket.id }))
-			return $.evolve({ mode: "reply", seed: { mode: "reply", text }, version: (v) => v + 1, macroTags: macro.tags, afterSend: macro.status === null || macro.status === "new" ? $.model.afterSend : macro.status })
+			return $.evolve({ mode: "reply", seed: { mode: "reply", text }, version: (v) => v + 1, focusAsked: (n) => n + 1, macroTags: macro.tags, afterSend: macro.status === null || macro.status === "new" ? $.model.afterSend : macro.status })
 				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: "reply", text }))
-				.run(FocusComposer.make())
 		},
 		PickedArticle: ($, { id }) => {
 			const article = AsyncResult.getOrElse($.queries.articles, () => []).find((a) => a.id === id)
 			if (article === undefined) return $.model
 			const text = append(currentText($.model, $.props), `[${article.title}](${articleUrl(article)})`)
-			return $.evolve({ seed: { mode: $.model.mode, text }, version: (v) => v + 1 })
+			return $.evolve({ seed: { mode: $.model.mode, text }, version: (v) => v + 1, focusAsked: (n) => n + 1 })
 				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: $.model.mode, text }))
-				.run(FocusComposer.make())
 		},
 		AnsweredSuggestion: ($, { status }) => {
 			if (status !== "accepted") return $.evolve({ suggestion: status })
 			const suggestion = detailOf($)?.suggestion
 			if (suggestion == null) return $.model
 			// the draft goes into the reply box, to read and change before it's sent
-			return $.evolve({ suggestion: "accepted", mode: "reply", seed: { mode: "reply", text: suggestion.body }, version: (v) => v + 1 })
+			return $.evolve({ suggestion: "accepted", mode: "reply", seed: { mode: "reply", text: suggestion.body }, version: (v) => v + 1, focusAsked: (n) => n + 1 })
 				.emit(TicketPageEvents.RequestedDraft({ ticket: $.props.id, kind: "reply", text: suggestion.body }))
-				.run(FocusComposer.make())
 		},
 		RequestedEdit: ($, { key, value }) => {
 			const request = `field:${key}:${$.model.seq}`
@@ -476,7 +482,7 @@ export const TicketPageNoDeps = Html.component({
 				],
 			}),
 			missing ? h.div.attrs(sx(frame.page, frame.middle)).children(EmptyState(h, {
-				heading: "h2", title: "This ticket doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
+				headingLevel: 2, title: "This ticket doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 				actions: [h.a.attrs({ href: HelpdeskRoute.print(view === null ? HelpdeskRoute.Queue() : viewRoute(view)) }).children("Back to the queue")],
 			})) : QueryView(h, result, {
 				label: "Loading ticket",
@@ -606,7 +612,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 			),
 		},
 	}))
-	const reply = ticket.mergedInto === null && h.div.attrs({ "data-ticket-composer": "", ...ownKeys, ...sx(styles.reply, note && styles.replyNote) }).children(h.div.attrs(sx(styles.replyInner)).children(
+	const reply = ticket.mergedInto === null && h.div.attrs({ "data-ticket-composer": "", ...ownKeys, ...sx(styles.reply, note && styles.replyNote) }).onMount(FocusReply({ ticket: ticket.id, asked: model.focusAsked })).children(h.div.attrs(sx(styles.replyInner)).children(
 		h.div.attrs(sx(styles.replyBar)).children(
 			SegmentedControl(h, { label: "Reply or note", size: "sm", value: model.mode, options: [{ value: "reply", label: "Reply" }, { value: "note", label: "Internal note" }],
 				onChange: (mode) => TicketPageMessage.PickedMode({ mode: mode === "note" ? "note" : "reply" }) }),

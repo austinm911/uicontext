@@ -1,7 +1,7 @@
 import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Inbox, type InboxItem } from "../../../../Inbox.ts"
 import { QueryView } from "../../../../QueryView.ts"
@@ -9,6 +9,7 @@ import { sx } from "../../../../Sx.ts"
 import { space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { timeZone } from "../../../shared/clock.ts"
+import { FocusInside } from "../../../shared/focus.ts"
 import { commandOf, navigationCommands } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
@@ -57,18 +58,13 @@ export class ChangeNotifications extends Command.Service<ChangeNotifications>()(
 		change._tag === "Read" ? issues.markRead(change.ids, change.read) : change._tag === "Snooze" ? issues.snooze(change.id, change.until) : issues.archive(change.id)))
 }
 
-/** Focuses the inbox's current row, unless focus is already in the list. */
-const FocusInbox = Command.make("InboxPage/FocusInbox", {}, () => Effect.sync(() => {
-	const list = document.querySelector<HTMLElement>("[data-inbox-list]")
-	if (list !== null && !list.contains(document.activeElement)) list.querySelector<HTMLElement>('[tabindex="0"]')?.focus()
-	return Component.noop
-}))
-
 const InboxPageModel = Schema.Struct({
 	/** what the person did, shown over the list until the list agrees */
 	read: Schema.Record(Schema.String, Schema.Boolean),
 	snoozed: Schema.Record(Schema.String, Schema.NullOr(Schema.String)),
 	cleared: Schema.Array(Schema.String),
+	/** counts move keys pressed outside the list, each of which brings focus to its current row */
+	focusAsked: Schema.Number,
 })
 
 const styles = stylex.create({
@@ -109,7 +105,7 @@ export const InboxPageNoDeps = Html.component({
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
 }).make({
-	init: () => ({ read: {}, snoozed: {}, cleared: [] }),
+	init: () => ({ read: {}, snoozed: {}, cleared: [], focusAsked: 0 }),
 	subscriptions: () => [pageKeys("IssueInbox", [
 		{ key: "j", message: InboxPageMessage.PressedMoveKey() },
 		{ key: "k", message: InboxPageMessage.PressedMoveKey() },
@@ -129,7 +125,7 @@ export const InboxPageNoDeps = Html.component({
 			$.evolve({ cleared: (c) => [...c, item] }).run(ChangeNotifications.make({ change: { _tag: "Archive", id: item } })),
 		RequestedSnooze: ($, { item, until }) =>
 			$.evolve({ snoozed: (s) => ({ ...s, [item]: until }) }).run(ChangeNotifications.make({ change: { _tag: "Snooze", id: item, until } })),
-		PressedMoveKey: ($) => $.run(FocusInbox.make()),
+		PressedMoveKey: ($) => $.evolve({ focusAsked: (n) => n + 1 }),
 		ClickedRetry: ($) => $.run(ReloadIssues.make()),
 		RequestedCommand: ($, { id }) => {
 			const command = commandOf(id)
@@ -164,7 +160,7 @@ export const InboxPageNoDeps = Html.component({
 		})
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Inbox" }] }),
-			h.div.attrs({ "data-inbox-list": "", ...sx(styles.body) }).children(QueryView(h, h.queries.inbox, {
+			h.div.attrs(sx(styles.body)).onMount(FocusInside({ asked: model.focusAsked, target: '[tabindex="0"]' })).children(QueryView(h, h.queries.inbox, {
 				label: "Loading inbox",
 				fill: true,
 				loading: () => list(true),

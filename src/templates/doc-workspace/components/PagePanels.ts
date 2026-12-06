@@ -151,7 +151,7 @@ export const PageHistoryNoDeps = Html.component({
 					h.p.attrs(sx(styles.note)).children(picked.id === latest.id ? "This is the page as it is now." : `As ${nameOf(picked.author)} left it on ${when(picked.at)}. Restoring keeps today’s version in history.`),
 					h.div.attrs(sx(styles.previewBody)).children(Editor(h, {
 						key: picked.id,
-						props: { id: `version-${picked.id}`, label: `Version of ${when(picked.at)}`, blocks: picked.blocks, readOnly: true, compact: true, handles: false },
+						props: { id: `version-${picked.id}`, label: `Version of ${when(picked.at)}`, blocks: picked.blocks, readOnly: true, density: "compact", handles: false },
 					})),
 				),
 			)

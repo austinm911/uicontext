@@ -37,11 +37,11 @@ export const NoMatches = Html.component({
 					label: "Mobile app issues",
 					records: issues.filter((issue) => issue.title.toLowerCase().includes(query)),
 					fields: issueFields,
-					columns: [{ key: "status", at: "start", compact: true }],
+					columns: [{ key: "status", at: "start", iconOnly: true }],
 				},
 				slots: {
 					empty: EmptyState(h, {
-						variant: "compact",
+						density: "compact",
 						title: `No issues match “${query}”`,
 						hint: "Search by part of the title.",
 						actions: [Button(h, { size: "sm" }).on("click", Message.ClearedSearch()).children("Clear search")],

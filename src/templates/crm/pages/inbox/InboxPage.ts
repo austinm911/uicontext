@@ -185,7 +185,7 @@ export const InboxPageNoDeps = Html.component({
 			? h.div.attrs(sx(styles.readPane, openId === null && styles.hideNarrow)).children(
 				openId === null || loading
 					? EmptyState(h, { title: "Pick an email to read", icon: "✉" })
-					: EmptyState(h, { heading: "h2", title: "This email isn’t here", hint: "It may have been removed.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Inbox()) }).children("Back to the inbox")] }),
+					: EmptyState(h, { headingLevel: 2, title: "This email isn’t here", hint: "It may have been removed.", actions: [h.a.attrs({ href: CrmRoute.print(CrmRoute.Inbox()) }).children("Back to the inbox")] }),
 			)
 			: (() => {
 				const contact = contactOf(open)

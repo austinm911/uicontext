@@ -203,7 +203,7 @@ export const StoreShell = Html.component({
 			Returns: () => ReturnsPage(h, { key: "returns", props: { now } }),
 			Dashboard: () => null, Orders: () => null, AdminOrder: () => null, Products: () => null, NewProduct: () => null, ProductEditor: () => null, Customers: () => null, Discounts: () => null,
 			NotFound: () => h.div.attrs(sx(styles.notFound)).children(EmptyState(h, {
-				heading: "h2", title: "Page not found", hint: "This link doesn’t match a product or a page in the shop.",
+				headingLevel: 2, title: "Page not found", hint: "This link doesn’t match a product or a page in the shop.",
 				actions: [h.a.attrs({ href: collectionHref("all"), ...linkButton({ tone: "primary" }) }).children("Shop all")],
 			})),
 		})
@@ -218,7 +218,7 @@ export const StoreShell = Html.component({
 				children: [bagFailed
 					? h.div.children(bagFailure)
 					: lines.length === 0
-					? EmptyState(h, { heading: "h3", title: "Your bag is empty", hint: "Find something you’ll use every day.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] })
+					? EmptyState(h, { headingLevel: 3, title: "Your bag is empty", hint: "Find something you’ll use every day.", actions: [h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary" }) }).children("Shop new arrivals")] })
 					: h.div.attrs({ "aria-busy": busy ? "true" : "false", ...sx(styles.sheetBody) }).children(
 							FreeShipping(h, subtotal),
 							BagLines(h, {

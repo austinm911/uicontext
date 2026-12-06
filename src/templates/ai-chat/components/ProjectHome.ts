@@ -147,7 +147,7 @@ export const ProjectHomeNoDeps = Html.component({
 		const result = h.queries.project
 		const project = AsyncResult.getOrElse(result, () => undefined)
 		if (AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "ProjectNotFound")) {
-			return EmptyState(h, { heading: "h2", title: "This project doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a new chat")] })
+			return EmptyState(h, { headingLevel: 2, title: "This project doesn't exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a new chat")] })
 		}
 		if (project === undefined) {
 			return h.div.attrs(sx(styles.home)).children(QueryView(h, result, {

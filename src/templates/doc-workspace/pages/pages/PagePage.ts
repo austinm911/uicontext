@@ -197,24 +197,47 @@ const SavePageOnLeave = SaveOnLeave(
 		}),
 )
 
-/** Puts the caret in the comments panel's box once it shows, so a new comment starts with typing. */
-const FocusCommentBox = Command.make("doc-workspace/FocusCommentBox", {}, () =>
-	Effect.gen(function* () {
-		for (let tries = 0; tries < 40; tries++) {
-			const box = document.querySelector<HTMLTextAreaElement>('[data-comments-panel] textarea')
-			if (box !== null) {
-				box.focus()
-				return Component.noop
-			}
-			yield* Effect.sleep("25 millis")
-		}
-		return Component.noop
+/** Waits until `find` finds something inside `node`: child components and the editor fill it in after the commit. */
+const inside = <A>(node: HTMLElement, find: () => A | null) => Effect.callback<A>((resume) => {
+	const now = find()
+	if (now !== null) return resume(Effect.succeed(now))
+	const observer = new MutationObserver(() => {
+		const found = find()
+		if (found === null) return
+		observer.disconnect()
+		resume(Effect.succeed(found))
+	})
+	observer.observe(node, { subtree: true, childList: true, attributes: true, attributeFilter: ["contenteditable"] })
+	return Effect.sync(() => observer.disconnect())
+})
+
+/** Puts the caret in the comments panel's box each time a new comment is asked for, so it starts with typing. */
+const FocusCommentBox = Mount.makeStream("DocPage/FocusCommentBox", { args: { asked: Schema.Number } }, (node: HTMLElement, _args, changes) =>
+	Stream.suspend(() => {
+		let last = 0
+		return changes.pipe(
+			Stream.switchMap(({ asked }) => {
+				const fresh = asked !== 0 && asked !== last
+				last = asked
+				return fresh ? Stream.fromEffect(Effect.map(inside(node, () => node.querySelector<HTMLTextAreaElement>("textarea")), (box) => box.focus())) : Stream.empty
+			}),
+			Stream.drain,
+		)
 	}))
 
-/** A titled page with nothing in it yet (a new daily note) opens with the caret in its body. */
-const StartWriting = Mount.make("DocPage/StartWriting", { args: { empty: Schema.Boolean } }, (node: HTMLElement, { empty }) =>
+/**
+ * Puts the caret where writing starts on a page with nothing in it yet: the title of an untitled
+ * one (a page just made), so the person names it first, or the body of a titled one (a daily note).
+ */
+const StartWriting = Mount.make("DocPage/StartWriting", { args: { start: Schema.Literals(["none", "title", "body"]) } }, (node: HTMLElement, { start }) =>
 	Effect.gen(function* () {
-		if (!empty) return Component.noop
+		if (start === "none") return Component.noop
+		if (start === "title") {
+			const title = yield* inside(node, () => node.querySelector<HTMLTextAreaElement>("textarea[data-page-title]"))
+			const active = document.activeElement
+			if (!(active instanceof HTMLElement && (active.isContentEditable || active.matches("input, textarea, select")))) title.focus()
+			return Component.noop
+		}
 		for (let tries = 0; tries < 20; tries++) {
 			const body = node.querySelector<HTMLElement>("[data-editor]")
 			const line = body?.querySelector("[data-text]")
@@ -239,29 +262,25 @@ const StartWriting = Mount.make("DocPage/StartWriting", { args: { empty: Schema.
 	}))
 
 /**
- * Scrolls the page to a block and marks it for a moment, as a citation or a backlink asks. The
- * mark is a fade of the block's background: it stays a plain fade when motion is reduced.
+ * Scrolls the page to a block and marks it for a moment, as a citation or a backlink asks: once the
+ * editor has taken over its element, so the mark lands on the block it keeps. The mark is a fade of
+ * the block's background: it stays a plain fade when motion is reduced.
  */
-const RevealBlock = Mount.make("DocPage/RevealBlock", { args: { block: Schema.String } }, (node: HTMLElement, { block }) =>
-	Effect.gen(function* () {
-		if (block === "") return Component.noop
-		for (let tries = 0; tries < 80; tries++) {
-			// once the editor has taken over its element, so the mark lands on the block it keeps
-			const live = node.closest("article")?.querySelector<HTMLElement>("[data-editor]")?.isContentEditable === true
-			const target = live ? node.closest("article")?.querySelector<HTMLElement>(`[data-block="${CSS.escape(block)}"]`) : null
-			if (target !== null && target !== undefined) {
-				node.closest("article")?.setAttribute("data-revealed", block)
+const RevealBlock = Mount.makeStream("DocPage/RevealBlock", { args: { block: Schema.String, restored: Schema.Number } }, (node: HTMLElement, _args, changes) =>
+	changes.pipe(
+		Stream.switchMap(({ block }) => block === "" ? Stream.empty : Stream.fromEffect(Effect.map(
+			inside(node, () => node.querySelector<HTMLElement>("[data-editor]")?.isContentEditable === true ? node.querySelector<HTMLElement>(`[data-block="${CSS.escape(block)}"]`) : null),
+			(target) => {
+				node.setAttribute("data-revealed", block)
 				target.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
 				target.animate(
 					[{ backgroundColor: `color-mix(in srgb, ${color.caution} 24%, transparent)` }, { backgroundColor: `color-mix(in srgb, ${color.caution} 24%, transparent)`, offset: 0.6 }, { backgroundColor: "transparent" }],
 					{ duration: 2400, easing: "ease-out" },
 				)
-				return Component.noop
-			}
-			yield* Effect.sleep("50 millis")
-		}
-		return Component.noop
-	}))
+			},
+		))),
+		Stream.drain,
+	))
 
 export class CreateCollection extends Command.Service<CreateCollection>()("doc-workspace/CreateCollection", {
 	args: { block: Schema.String },
@@ -544,6 +563,8 @@ const PagePageModel = Schema.Struct({
 	edits: Schema.Number,
 	/** a restored version, while its page refetches: the editor starts over with it */
 	restored: Schema.Number,
+	/** counts asks for a new comment, each of which puts the caret in the comments panel's box */
+	commentAsked: Schema.Number,
 })
 type PagePageModel = typeof PagePageModel.Type
 /** what the autosave would send: the title and body as written */
@@ -586,7 +607,7 @@ export const PagePageNoDeps = Html.component({
 	},
 	restore: (model) => ({ ...model, draft: null, outcomes: [], sharing: false }),
 }).make({
-	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, title: null, body: null, unsaved: false, edits: 0, restored: 0 })
+	init: ($) => $.set({ panel: null, active: null, draft: null, outcomes: [], sharing: false, title: null, body: null, unsaved: false, edits: 0, restored: 0, commentAsked: 0 })
 		.run(ViewPage.make({ id: $.props.id })),
 	subscriptions: ($) => [
 		PageAgent($),
@@ -645,7 +666,7 @@ export const PagePageNoDeps = Html.component({
 		RequestedVerify: ($, { until }) => $.run(VerifyPage.make({ page: $.props.id, until, remove: false, at: $.props.now })),
 		RequestedUnverify: ($) => $.run(VerifyPage.make({ page: $.props.id, until: null, remove: true, at: $.props.now })),
 		RequestedOwner: ($, { person }) => $.run(SetOwner.make({ page: $.props.id, owner: person })),
-		AskedToComment: ($, { range, text }) => $.evolve({ draft: { range, quote: text }, panel: "comments", active: null }).run(FocusCommentBox.make()),
+		AskedToComment: ($, { range, text }) => $.evolve({ draft: { range, quote: text }, panel: "comments", active: null, commentAsked: (n) => n + 1 }),
 		OpenedComment: ($, { comment }) => $.evolve({ active: comment, panel: "comments", draft: null }),
 		ShowedAllComments: ($) => $.evolve({ active: null, draft: null }),
 		PostedComment: ($, { request, thread, body }) =>
@@ -726,7 +747,7 @@ export const PagePageNoDeps = Html.component({
 		)
 		if (loaded === null) {
 			return h.div.attrs(sx(frame.page)).children(bar, h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(detail) && Option.exists(AsyncResult.error(detail), (e) => e._tag === "PageNotFound")
-				? EmptyState(h, { heading: "h2", title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
+				? EmptyState(h, { headingLevel: 2, title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
 					actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")] })
 				: QueryView(h, detail, {
 					label: "Loading page",
@@ -756,7 +777,7 @@ export const PagePageNoDeps = Html.component({
 		return h.div.attrs(sx(frame.page)).children(
 			bar,
 			h.div.attrs(sx(styles.split)).children(h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).onMount(SavePageOnLeave({ id: page.id, title: page.title, patch: model.unsaved ? unsavedPatch(model) : null })).children(
-				h.article.key(page.id).attrs(sx(styles.doc)).onMount(StartWriting({ empty: loaded.page.title !== "" && loaded.page.blocks.length === 0 })).children(
+				h.article.key(page.id).attrs(sx(styles.doc)).onMount(StartWriting({ start: loaded.page.blocks.length > 0 ? "none" : loaded.page.title === "" ? "title" : "body" })).children(
 					PageTitle(h, {
 						key: page.id,
 						props: {
@@ -774,8 +795,7 @@ export const PagePageNoDeps = Html.component({
 						},
 					}),
 					h.div.attrs(sx(styles.row)).children(
-						h.div.attrs(sx(styles.column)).children(
-							h.span.key(`reveal:${h.props.block ?? ""}:${model.restored}`).onMount(RevealBlock({ block: h.props.block ?? "" })),
+						h.div.attrs(sx(styles.column)).onMount(RevealBlock({ block: h.props.block ?? "", restored: model.restored })).children(
 							(wiki || page.verification !== undefined) && VerifiedBadge(h, {
 								key: page.id,
 								props: { page: page.id, owner: page.owner ?? page.author ?? me.id, now, ...(page.verification === undefined ? {} : { verification: page.verification }) },
@@ -905,7 +925,7 @@ export const PagePageNoDeps = Html.component({
 				),
 				)),
 				model.panel !== null &&
-					h.aside.attrs({ "aria-label": panelTitle, "data-comments-panel": model.panel === "comments" ? "" : undefined, ...sx(styles.panel) }).children(
+					h.aside.attrs({ "aria-label": panelTitle, ...sx(styles.panel) }).onMount(FocusCommentBox({ asked: model.draft === null ? 0 : model.commentAsked })).children(
 						h.div.attrs(sx(styles.panelHead)).children(
 							h.h2.attrs(sx(styles.panelTitle)).children(panelTitle),
 							h.button

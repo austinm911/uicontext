@@ -92,7 +92,7 @@ export const InboxPageNoDeps = Html.component({
 				copy: { Unreachable: "Couldn’t load your inbox." },
 				retry: InboxPageMessage.ClickedRetry(),
 				isEmpty: (items) => items.length === 0,
-				empty: () => EmptyState(h, { heading: "h2", title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here." }),
+				empty: () => EmptyState(h, { headingLevel: 2, title: "Nothing waiting on you", hint: "Reminders to verify your pages, and mentions of you, show up here." }),
 				ready: (items) => {
 					const reminders = items.filter((i) => i.kind !== "mention")
 					const mentions = items.filter((i) => i.kind === "mention")

@@ -239,7 +239,7 @@ export const CollectionPageNoDeps = Html.component({
 		const loading = !AsyncResult.isSuccess(result)
 		if (!loading && collection === undefined) {
 			return h.div.attrs(sx(styles.page)).children(h.div.attrs(sx(styles.head)).children(EmptyState(h, {
-				heading: "h2", title: "Collection not found", hint: "It may have ended, or the link is mistyped.",
+				headingLevel: 2, title: "Collection not found", hint: "It may have ended, or the link is mistyped.",
 				actions: [h.a.attrs({ href: collectionHref("all") }).children("Shop all")],
 			})))
 		}
@@ -318,7 +318,7 @@ export const CollectionPageNoDeps = Html.component({
 						loading: () => GridSkeleton(h, PAGE_SIZE),
 						isEmpty: () => results.length === 0,
 						empty: () => EmptyState(h, {
-							heading: "h2",
+							headingLevel: 2,
 							title: base.length === 0 ? "Nothing here yet" : "No products match",
 							hint: base.length === 0 ? "This collection fills up as products are added." : "Try fewer filters, or a different search.",
 							actions: base.length === 0 ? [h.a.attrs({ href: collectionHref("all") }).children("Shop all")] : [Button(h, { tone: "primary" }).on("click", CollectionPageMessage.ClickedClearFilters()).children("Clear filters")],
