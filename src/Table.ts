@@ -1,5 +1,6 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
+import { VirtualList } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -22,6 +23,9 @@ const styles = stylex.create({
 		animationTimeline: "scroll(self inline)",
 	},
 	table: { inlineSize: "100%", borderCollapse: "collapse", fontSize: font.base },
+	// a long table scrolls in a box of its own, with its header kept in view
+	long: { maxBlockSize: "70svh", overflowY: "auto", overscrollBehavior: "contain" },
+	stuck: { position: "sticky", insetBlockStart: 0, zIndex: 1, backgroundColor: color.app },
 	caption: {
 		textAlign: "start",
 		color: color.muted,
@@ -67,9 +71,15 @@ interface Column<Row, M, R> {
 	readonly style?: Style
 }
 
-/** A native table for read-only collections. Compose row actions inside cells. It renders every row: past a few hundred, use the data grid, which renders only the rows in view. */
+/** Past this many rows, a table draws only the rows in view, in a box that scrolls under its header. */
+const LONG = 200
+
+/**
+ * A native table for read-only collections. Compose row actions inside cells. Past 200 rows it scrolls
+ * in a box of its own under a header that stays put, and draws only the rows in view.
+ */
 export const Table = <M, Row, R = never>(
-	h: Pick<Html.H<M>, "div" | "table" | "caption" | "thead" | "tbody" | "tr" | "th" | "td">,
+	h: Html.H<M>,
 	options: {
 		/** a title above the table that names what it lists, read first by screen readers */
 		readonly caption?: string
@@ -90,36 +100,65 @@ export const Table = <M, Row, R = never>(
 	},
 ): View.WithRequirements<Html.H<M>["div"], NoInfer<R>> => {
 	const compact = options.density === "compact"
-	return h.div.attrs(sx(styles.viewport, options.columns.some((c) => c.optional === true) && styles.frame)).children(
-	h.table.attrs({ "aria-label": options.label, ...sx(styles.table) }).children(
-		options.caption === undefined ? null : h.caption.attrs(sx(styles.caption)).children(options.caption),
-		h.thead.children(
-			h.tr.children(options.columns.map(({ key, heading, numeric, optional }) =>
-				h.th.key(key).attrs({ scope: "col", ...sx(styles.cell, styles.heading, compact && styles.compact, numeric && styles.numeric, optional && styles.optional) })
-					.children(heading),
-			)),
-		),
-		h.tbody.children(
-			options.rows.length === 0
-				? h.tr.children(
-					h.td.attrs({ colspan: String(options.columns.length), ...sx(styles.cell, styles.empty) })
-						.children(options.empty),
-				)
-				: options.rows.map((row) =>
-					h.tr.key(options.rowKey(row)).attrs(sx(options.hover && styles.hover)).children(
-						options.columns.map(({ key, cell, numeric, rowHeader, optional, style }) =>
-							rowHeader
-								? h.th.key(key).attrs({
-									scope: "row",
-									...sx(styles.cell, styles.rowHeading, compact && styles.compact, numeric && styles.numeric, optional && styles.optional, style),
-								}).children(cell(row))
-								: h.td.key(key).attrs(sx(styles.cell, compact && styles.compact, numeric && styles.numeric, optional && styles.optional, style)).children(cell(row)),
+	const long = options.rows.length > LONG
+	const header = h.thead.children(
+		h.tr.children(options.columns.map(({ key, heading, numeric, optional }) =>
+			h.th.key(key).attrs({ scope: "col", ...sx(styles.cell, styles.heading, compact && styles.compact, numeric && styles.numeric, optional && styles.optional, long && styles.stuck) })
+				.children(heading),
+		)),
+	)
+	const row = (item: Row, tr: ReturnType<Html.H<M>["tr"]["key"]>) =>
+		tr.attrs(sx(options.hover && styles.hover)).children(
+			options.columns.map(({ key, cell, numeric, rowHeader, optional, style }) =>
+				rowHeader
+					? h.th.key(key).attrs({
+						scope: "row",
+						...sx(styles.cell, styles.rowHeading, compact && styles.compact, numeric && styles.numeric, optional && styles.optional, style),
+					}).children(cell(item))
+					: h.td.key(key).attrs(sx(styles.cell, compact && styles.compact, numeric && styles.numeric, optional && styles.optional, style)).children(cell(item)),
+			),
+		)
+	const caption = options.caption === undefined ? null : h.caption.attrs(sx(styles.caption)).children(options.caption)
+	const frame = sx(styles.viewport, options.columns.some((c) => c.optional === true) && styles.frame, long && styles.long)
+	if (long) {
+		const keys = options.rows.map(options.rowKey)
+		return h.div.children(VirtualList(h, {
+			key: `table:${options.label ?? options.caption ?? ""}`,
+			props: {
+				keys,
+				itemSize: compact ? 37 : 45,
+				initialCount: 40,
+				overscan: 10,
+				// the header row is the first row
+				firstPosition: 2,
+				setSize: keys.length + 1,
+			},
+			view: (list) =>
+				list.viewport(h.div).attrs(frame).children(
+					list.table(h.table).attrs({ "aria-label": options.label, ...sx(styles.table) }).children(
+						caption,
+						header,
+						list.list(h.tbody).children(
+							...list.items.map((index) => row(options.rows[index]!, list.item({ element: h.tr.key(keys[index]!), index }))),
 						),
 					),
 				),
+		}))
+	}
+	return h.div.attrs(frame).children(
+		h.table.attrs({ "aria-label": options.label, ...sx(styles.table) }).children(
+			caption,
+			header,
+			h.tbody.children(
+				options.rows.length === 0
+					? h.tr.children(
+						h.td.attrs({ colspan: String(options.columns.length), ...sx(styles.cell, styles.empty) })
+							.children(options.empty),
+					)
+					: options.rows.map((item) => row(item, h.tr.key(options.rowKey(item)))),
+			),
 		),
-	),
-)
+	)
 }
 
 /** @deprecated Renamed `Table`. */
