@@ -228,6 +228,63 @@ const FileIcon = <M>(h: Html.H<M>) =>
 		h.path.attrs({ d: "M4 2h5l3 3v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM9 2v3h3", stroke: "currentColor", "stroke-width": "1.5", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 	)
 
+/**
+ * One row, built again only when what it shows changes: `h.lazy` compares these arguments, so moving
+ * focus through thousands of rows patches the two that changed rather than every row.
+ */
+const treeRow = (
+	h: Html.H<typeof TreeViewMessage.Type>,
+	node: TreeNode,
+	level: number,
+	position: number,
+	siblings: number,
+	open: boolean | null,
+	loading: boolean,
+	selected: boolean,
+	stop: boolean,
+	plain: boolean,
+) =>
+	h.li
+		.key(node.id)
+		.ref(Row.at(node.id))
+		.attrs({
+			role: "treeitem",
+			"aria-level": String(level),
+			"aria-setsize": String(siblings),
+			"aria-posinset": String(position),
+			"aria-expanded": open === null ? undefined : open ? "true" : "false",
+			"aria-selected": selected ? "true" : "false",
+			"aria-disabled": node.disabled === true ? "true" : undefined,
+			"aria-busy": loading ? "true" : undefined,
+			tabindex: stop ? "0" : "-1",
+			...sx(styles.row, node.disabled && styles.disabled, indent(level)),
+		})
+		.on("click", TreeViewMessage.ClickedRow({ id: node.id }))
+		.on("focus", TreeViewMessage.FocusedRow({ id: node.id }))
+		.on("keydown", ({ key, ctrl, meta, alt }) => {
+			if (ctrl || meta || alt || key === "Tab" || key === "Escape") return undefined
+			return TreeViewMessage.PressedKey({ id: node.id, key })
+		}, { preventDefault: true })
+		.children(
+			open === null
+				? h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) })
+				: h.span
+						.attrs({ "aria-hidden": "true", ...sx(styles.chevron) })
+						.children(
+							h.svg.attrs({ viewBox: "0 0 12 12", fill: "none", ...sx(styles.chevronIcon, mirrorInRtl) }).children(
+								h.path.attrs({ d: "M4.5 2.5L8 6l-3.5 3.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
+							),
+						),
+			plain
+				? null
+				: h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(
+						node.glyph !== undefined ? GlyphView(h, node.glyph) : open === null ? FileIcon(h) : FolderIcon(h, open),
+					),
+			h.span.attrs({ title: node.label, dir: "auto", ...sx(styles.label) }).children(node.label),
+			h.span.attrs({ "aria-hidden": "true", ...sx(styles.spacer) }),
+			node.meta === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.meta) }).children(node.meta),
+		)
+
 export const TreeView = Html.component({
 	name: "TreeView",
 	props: TreeViewProps,
@@ -267,46 +324,7 @@ export const TreeView = Html.component({
 		return h.ul.attrs({ role: "tree", "aria-label": props.label, ...sx(styles.tree) }).children(
 			rows.flatMap((row) => {
 				const { node } = row
-				const item = h.li
-					.key(node.id)
-					.ref(Row.at(node.id))
-					.attrs({
-						role: "treeitem",
-						"aria-level": String(row.level),
-						"aria-setsize": String(row.siblings),
-						"aria-posinset": String(row.position),
-						"aria-expanded": row.open === null ? undefined : row.open ? "true" : "false",
-						"aria-selected": node.id === props.selected ? "true" : "false",
-						"aria-disabled": node.disabled === true ? "true" : undefined,
-						"aria-busy": row.loading ? "true" : undefined,
-						tabindex: node.id === stop ? "0" : "-1",
-						...sx(styles.row, node.disabled && styles.disabled, indent(row.level)),
-					})
-					.on("click", TreeViewMessage.ClickedRow({ id: node.id }))
-					.on("focus", TreeViewMessage.FocusedRow({ id: node.id }))
-					.on("keydown", ({ key, ctrl, meta, alt }) => {
-						if (ctrl || meta || alt || key === "Tab" || key === "Escape") return undefined
-						return TreeViewMessage.PressedKey({ id: node.id, key })
-					}, { preventDefault: true })
-					.children(
-						row.open === null
-							? h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) })
-							: h.span
-									.attrs({ "aria-hidden": "true", ...sx(styles.chevron) })
-									.children(
-										h.svg.attrs({ viewBox: "0 0 12 12", fill: "none", ...sx(styles.chevronIcon, mirrorInRtl) }).children(
-											h.path.attrs({ d: "M4.5 2.5L8 6l-3.5 3.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
-										),
-									),
-						props.plain === true
-							? null
-							: h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(
-									node.glyph !== undefined ? GlyphView(h, node.glyph) : row.open === null ? FileIcon(h) : FolderIcon(h, row.open),
-								),
-						h.span.attrs({ title: node.label, dir: "auto", ...sx(styles.label) }).children(node.label),
-						h.span.attrs({ "aria-hidden": "true", ...sx(styles.spacer) }),
-						node.meta === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.meta) }).children(node.meta),
-					)
+				const item = h.lazy(treeRow, node, row.level, row.position, row.siblings, row.open, row.loading, node.id === props.selected, node.id === stop, props.plain === true)
 				return row.loading
 					? [item, h.li.key(`${node.id}:loading`).attrs({ role: "none", "aria-live": "polite", ...sx(styles.loading, indent(row.level + 1)) }).children(t(h, "treeView.loading"))]
 					: [item]

@@ -222,16 +222,20 @@ function observeViewport(viewport: HTMLElement, options: Options) {
 		options.report(Message.UnreadAboveChanged({ above }))
 	}
 
+	// rows run top to bottom, so a binary search finds the first one in view: a few reads, not one
+	// per row, which with thousands of rows made every scroll and resize slow
 	const remember = () => {
 		const top = viewport.getBoundingClientRect().top
-		for (const node of viewport.querySelectorAll("[data-anchor]")) {
-			const rect = node.getBoundingClientRect()
-			if (rect.bottom > top) {
-				anchor = { node, offset: rect.top - top }
-				return
-			}
+		const rows = viewport.querySelectorAll("[data-anchor]")
+		let low = 0
+		let high = rows.length
+		while (low < high) {
+			const mid = (low + high) >>> 1
+			if (rows[mid]!.getBoundingClientRect().bottom > top) high = mid
+			else low = mid + 1
 		}
-		anchor = null
+		const node = rows[low]
+		anchor = node === undefined ? null : { node, offset: node.getBoundingClientRect().top - top }
 	}
 
 	const sync = () => {

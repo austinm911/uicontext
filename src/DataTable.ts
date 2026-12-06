@@ -67,7 +67,7 @@ interface Column<Row, M, R> {
 	readonly style?: Style
 }
 
-/** A native table for read-only collections. Compose row actions inside cells. */
+/** A native table for read-only collections. Compose row actions inside cells. It renders every row: past a few hundred, use the data grid, which renders only the rows in view. */
 export const DataTable = <M, Row, R = never>(
 	h: Pick<Html.H<M>, "div" | "table" | "caption" | "thead" | "tbody" | "tr" | "th" | "td">,
 	options: {
