@@ -5,7 +5,7 @@ import type { ApiEntry, ApiRow, ApiStyleGroup } from "../../scripts/api-referenc
 import { api } from "./generated/api.ts"
 import { InstallBlock } from "./Install.ts"
 
-// The reference half of a component page: how to install the item, then the API of everything it
+// The reference half of a component page: the item's install line, and the API of everything it
 // exports, generated from the source (scripts/api-reference.ts). Loaded with the page, in its own
 // chunk, so other pages don't carry every item's API.
 
@@ -100,12 +100,7 @@ export const ComponentReference = Html.component({
 	view: (h) => {
 		const { slug, part } = h.props
 		const item = Object.hasOwn(api, slug) ? api[slug] : undefined
-		if (part === "install") {
-			return h.section.attrs({ id: "installation", class: "doc-section" }).children(
-				h.h2.children("Installation"),
-				InstallBlock(h, { key: slug, props: { item: slug, files: item?.files ?? [], dependencies: item?.dependencies ?? [] } }),
-			)
-		}
+		if (part === "install") return InstallBlock(h, { key: slug, props: { item: slug } })
 		// the page asks for this part only when the item has an API to list (`documented`)
 		const entries = item?.entries ?? []
 		return h.section.attrs({ id: "api", class: "doc-section" }).children(

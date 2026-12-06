@@ -2,7 +2,7 @@ import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
 import { blockHref } from "./BlockCatalog.ts"
 import { componentHref } from "./components.ts"
-import { aiInterfacesHref, DocHeader, docNeighbors } from "./Docs.ts"
+import { aiInterfacesHref, DocHeader } from "./Docs.ts"
 
 export const patterns = [
 	{
@@ -65,15 +65,12 @@ export const patterns = [
 export const aiInterfaceLinks = patterns.map(({ id, title }) => [id, title] as const)
 
 export function AiInterfaces<M>(h: Html.H<M>): View.Content<M> {
-	const [previous, next] = docNeighbors(aiInterfacesHref)
 	return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
 		DocHeader(h, {
 			path: aiInterfacesHref,
 			trail: [{ href: "/docs", label: "Docs" }, { label: "AI interfaces" }],
 			title: "AI interfaces",
 			description: "Which pieces to use, from the first message to the result someone reviews.",
-			previous,
-			next,
 		}),
 		patterns.map(({ id, title, description, links }) =>
 			h.section.key(id).attrs({ id, class: "doc-section" }).children(

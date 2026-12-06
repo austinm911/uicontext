@@ -1,6 +1,6 @@
 import type { View } from "effect/ui"
 import type { Html } from "effect/ui/html"
-import { Code, CommandBlock, DocHeader, pageNeighbors, Section } from "./Docs.ts"
+import { Code, CommandBlock, DocHeader, Section } from "./Docs.ts"
 import { agents } from "./agentsGuide.ts"
 import { testing } from "./testingGuide.ts"
 import { type Guide, type GuideBlock, guideLinks, installation, intro, updating } from "./guides.ts"
@@ -40,9 +40,8 @@ const Block = <M>(h: Html.H<M>, block: GuideBlock): View.Content<M> => {
 }
 
 const GuidePage = <M>(h: Html.H<M>, guide: Guide): View.Content<M> => {
-	const [previous, next] = pageNeighbors(guide.path)
 	return h.article.attrs({ class: "doc-page", "data-copy-page": "" }).children(
-		DocHeader(h, { path: guide.path, trail: guide.trail, title: guide.title, description: guide.description, previous, next }),
+		DocHeader(h, { path: guide.path, trail: guide.trail, title: guide.title, description: guide.description }),
 		...guide.sections.map((section) => Section(h, section.id, section.title, section.blocks.map((block) => Block(h, block)))),
 	)
 }
