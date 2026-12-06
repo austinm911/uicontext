@@ -143,7 +143,6 @@ export const ReportsPageNoDeps = Html.component({
 		}) }]
 		const money0 = { style: "currency", currency: "USD", digits: 0 } as const
 		const chartStatus = loading ? "loading" as const : "ready" as const
-		const noop = { Highlighted: () => undefined, RequestedSelect: () => undefined, RequestedToggle: () => undefined, RequestedRetry: () => undefined }
 		const sections = () => h.div.attrs(sx(styles.sections)).children(
 			h.div.attrs({ role: "group", "aria-label": "Summary", ...sx(styles.stats) }).children(
 				Stat(h, { label: "Won", value: loading ? null : now.wonAmount, loading, format: money0, change: (() => { const c = change(now.wonAmount, before.wonAmount); return c === undefined ? undefined : { value: c, period } })(), locale: localeOf(h, undefined) ?? "en-US" }),
@@ -161,7 +160,7 @@ export const ReportsPageNoDeps = Html.component({
 							onChange: (measure) => ReportsPageMessage.PickedMeasure({ measure }) }),
 					),
 					Chart(h, { key: `won-lost:${model.measure}`, props: { type: "bar", label: "Won and lost by month", series: outcomeSeries, status: chartStatus, height: 260,
-						...(model.measure === "amount" ? { format: money0 } : {}), empty: "No deals closed in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
+						...(model.measure === "amount" ? { format: money0 } : {}), empty: "No deals closed in this period.", locale: localeOf(h, undefined) ?? "en-US" } }),
 				),
 				h.section.attrs({ "aria-labelledby": "by-stage", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.cardHead)).children(
@@ -169,17 +168,17 @@ export const ReportsPageNoDeps = Html.component({
 						h.p.attrs(sx(styles.cardHint)).children(count(open.length, "open deal", "open deals", locale)),
 					),
 					Chart(h, { key: "by-stage", props: { type: "bar", horizontal: true, label: "Open pipeline by stage", series: stageSeries, format: money0, status: chartStatus, height: 260,
-						empty: "No open deals.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
+						empty: "No open deals.", locale: localeOf(h, undefined) ?? "en-US" } }),
 				),
 				h.section.attrs({ "aria-labelledby": "win-rate", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "win-rate", ...sx(styles.cardTitle) }).children("Win rate by month"),
 					Chart(h, { key: "win-rate", props: { type: "line", label: "Win rate by month", series: [{ id: "rate", label: "Win rate", color: 3, points: quarterly }], markers: true,
-						format: { style: "percent", digits: 0 }, status: chartStatus, height: 220, legend: false, empty: "No deals closed in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
+						format: { style: "percent", digits: 0 }, status: chartStatus, height: 220, legend: false, empty: "No deals closed in this period.", locale: localeOf(h, undefined) ?? "en-US" } }),
 				),
 				h.section.attrs({ "aria-labelledby": "cycle", ...sx(styles.card) }).children(
 					h.h2.attrs({ id: "cycle", ...sx(styles.cardTitle) }).children("Days to win, by deal size"),
 					Chart(h, { key: "cycle", props: { type: "bar", label: "Days to win, by deal size", series: cycleSeries, status: chartStatus, height: 220, legend: false,
-						format: { style: "unit", unit: "day", digits: 0 }, empty: "No deals won in this period.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
+						format: { style: "unit", unit: "day", digits: 0 }, empty: "No deals won in this period.", locale: localeOf(h, undefined) ?? "en-US" } }),
 				),
 			),
 			h.section.attrs({ "aria-labelledby": "by-owner", ...sx(styles.card) }).children(

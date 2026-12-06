@@ -37,7 +37,9 @@ const { t } = labels(chartLabels)
 // and whether the table is showing.
 //
 //   Chart(h, { props: { type: "area", label: "Monthly recurring revenue", series, x: { kind: "time" },
-//     format: { style: "currency", currency: "USD" } }, onEmit: { … } })
+//     format: { style: "currency", currency: "USD" } } })
+//
+// A static chart needs no `onEmit`; pass `only({ … })` for the events you handle.
 //
 // - Hover reads every series at the nearest x; bars highlight their band. Tap does the same on touch.
 // - Focus the plot and use the arrow keys to step through points; each is announced. Enter selects.

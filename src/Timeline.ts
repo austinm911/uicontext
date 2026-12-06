@@ -148,9 +148,12 @@ export const TimelineMessage = UiSchema.TaggedEnum({
 })
 export type TimelineMessage = typeof TimelineMessage.Type
 
-/** The record-view events: a timeline asks for date edits (one per changed date) and to open a record. */
+/** What a timeline asks of its host: date edits (one per changed date), to open a record, or other days. */
 export const TimelineEvents = UiSchema.TaggedEnum({
-	...RecordViewEvents,
+	/** a bar moved or resized, by drag or key; answer through `outcomes` with the same `request` */
+	RequestedEdit: RecordViewEvents.RequestedEdit,
+	/** open the record's page */
+	RequestedOpen: RecordViewEvents.RequestedOpen,
 	/** asks to show other days, as ISO dates: Previous, Next, or Today when today is outside the range */
 	RequestedRange: { from: Schema.String, to: Schema.String },
 	/** asks for another column width: a day, a week or a month */

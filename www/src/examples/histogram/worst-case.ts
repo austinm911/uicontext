@@ -18,12 +18,11 @@ const orders = Array.from({ length: 10_000 }, (_, i) => (i % 997 === 0 ? -((i % 
 export const HistogramWorstCase = <M>(h: Html.H<M>) => {
 	const item = (key: string, label: string, chart: View.Content<M>) =>
 		h.section.key(key).attrs(sx(styles.case)).children(h.p.attrs(sx(styles.label)).children(label), chart)
-	const ignore = { ChangedRange: () => undefined, CommittedRange: () => undefined }
 	return h.div.attrs(sx(styles.cases)).children(
-		item("outliers", "10,000 orders, refunds and millions", Histogram(h, { key: "outliers", props: { id: "worst-outliers", label: "Order totals from customers on the legacy annual enterprise agreement", values: orders, unit: "order", format: { style: "currency", currency: "USD", digits: 0 }, markers: [{ value: 0, label: "Zero" }, { value: 4_821_390, label: "Largest order on record" }], locale: "en-US" }, onEmit: ignore })),
-		item("same", "Every value the same", Histogram(h, { key: "same", props: { id: "worst-same", label: "Seats per account", values: Array.from({ length: 1_284 }, () => 5), unit: "account", locale: "en-US" }, onEmit: ignore })),
-		item("one", "One value, with a range", Histogram(h, { key: "one", props: { id: "worst-one", label: "Response time", values: [412], unit: "request", format: { style: "unit", unit: "millisecond", digits: 0 }, range: [0, 1_000], locale: "en-US" }, onEmit: ignore })),
-		item("none", "No values", Histogram(h, { key: "none", props: { id: "worst-none", label: "Response time", values: [], unit: "request", format: { style: "unit", unit: "millisecond", digits: 0 }, locale: "en-US" }, onEmit: ignore })),
+		item("outliers", "10,000 orders, refunds and millions", Histogram(h, { key: "outliers", props: { id: "worst-outliers", label: "Order totals from customers on the legacy annual enterprise agreement", values: orders, unit: "order", format: { style: "currency", currency: "USD", digits: 0 }, markers: [{ value: 0, label: "Zero" }, { value: 4_821_390, label: "Largest order on record" }], locale: "en-US" } })),
+		item("same", "Every value the same", Histogram(h, { key: "same", props: { id: "worst-same", label: "Seats per account", values: Array.from({ length: 1_284 }, () => 5), unit: "account", locale: "en-US" } })),
+		item("one", "One value, with a range", Histogram(h, { key: "one", props: { id: "worst-one", label: "Response time", values: [412], unit: "request", format: { style: "unit", unit: "millisecond", digits: 0 }, range: [0, 1_000], locale: "en-US" } })),
+		item("none", "No values", Histogram(h, { key: "none", props: { id: "worst-none", label: "Response time", values: [], unit: "request", format: { style: "unit", unit: "millisecond", digits: 0 }, locale: "en-US" } })),
 	)
 }
 
