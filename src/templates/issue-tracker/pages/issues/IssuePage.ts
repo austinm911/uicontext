@@ -27,7 +27,7 @@ import { SaveOnLeave } from "../../../shared/leave.ts"
 import { commandOf, issueCommands, navigationCommands, relatedValue } from "../../commands.ts"
 import { PageEvents } from "../../components/scope.ts"
 import { TrackerCommands } from "../../components/TrackerCommands.ts"
-import { issueFieldsFor, IssuesTag, issueShortcuts, me, meActor, members, relationKeys, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
+import { type IssueDetail, issueFieldsFor, IssuesTag, issueShortcuts, me, meActor, members, relationKeys, statusGlyph, TriageDecision } from "../../domain/Issue.ts"
 import { personName, teamOf, type Workspace } from "../../domain/Workspace.ts"
 import { GetIssue } from "../../queries/GetIssue.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
@@ -345,126 +345,128 @@ export const IssuePageNoDeps = Html.component({
 		const team = teamOf(String(issue?.values["team"] ?? ""))
 		const teamHref = team === undefined ? IssueTrackerRoute.print(IssueTrackerRoute.Issues()) : IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: team.id } }))
 		const position = h.props.position
+		const detail = ({ issue, description, threads, activity }: IssueDetail) => {
+			const children = issues.filter((i) => i.values["parent"] === issue.id)
+			const closed = children.filter((i) => i.values["status"] === "done" || i.values["status"] === "canceled").length
+			const subscribers = Array.isArray(issue.values["subscribers"]) ? issue.values["subscribers"] : []
+			const subscribed = subscribers.includes(me.id)
+			const duplicate = typeof issue.values["duplicateOf"] === "string" ? issue.values["duplicateOf"] : null
+			const banner = issue.values["status"] === "triage"
+				? { tone: "warning" as const, text: `Waiting in triage${typeof issue.values["source"] === "string" ? `, from ${issue.values["source"]}` : ""}.`, action: { id: "accept", label: "Accept" } }
+				: duplicate !== null ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.` } : null
+			return Detail(h, {
+				key: issue.id,
+				props: {
+					record: issue, fields, panel: panelOf(issue), outcomes, titleEditable: true, shortcuts: issueShortcuts, banner,
+					agentId: `issue-tracker-issue:${issue.id}`, locale: "en-US",
+					...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
+				},
+				slots: {
+					body: h.div.onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
+						Editor(h, {
+							key: `description:${issue.id}`,
+							props: {
+								id: `issue-${issue.id}-description`,
+								label: "Description",
+								blocks: model.description ?? description,
+								compact: true,
+								// pictures need an upload store; add "image" once your backend has one
+								blockTypes: ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "toggle", "quote", "callout", "code", "divider"],
+								mentions: true,
+								mentionOptions: members.map((m) => ({ id: m.id, kind: "person" as const, label: m.name })),
+								emptyPlaceholder: "Add a description…",
+								placeholder: "Type / for blocks",
+							},
+							onEmit: only({
+								RequestedChange: ({ blocks }) => IssuePageMessage.EditedDescription({ blocks }),
+								Blurred: () => IssuePageMessage.BlurredDescription(),
+							}),
+						}),
+						model.saveError !== null && h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
+					),
+					activity: [
+						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-subs`, ...sx(styles.section) }).children(
+							h.div.attrs(sx(styles.sectionHead)).children(
+								h.h2.attrs({ id: `issue-${issue.id}-subs`, ...sx(styles.heading) }).children("Sub-issues"),
+								children.length > 0 && ProgressCircle(h, { value: closed, max: children.length, size: "sm", label: "Sub-issues done", showLabel: false }),
+								children.length > 0 && h.span.attrs(sx(styles.headCount)).children(`${closed}/${children.length}`),
+							),
+							h.ul.attrs({ "aria-label": `Sub-issues of ${issue.id}`, ...sx(styles.subs) }).children(
+								...children.map((child) => SubIssueRow(h, child)),
+								...model.subPending.map((title, i) => h.li.key(`pending:${i}`).attrs({ "aria-busy": "true", ...sx(styles.sub) }).children(
+									h.span.attrs(sx(styles.subKey)).children("…"),
+									h.span.attrs(sx(styles.subTitle)).children(title),
+								)),
+								h.li.key("add").attrs(sx(styles.sub)).children(
+									h.input
+										.attrs({ type: "text", "aria-label": "Add a sub-issue", placeholder: "Add sub-issue…", autocomplete: "off", ...sx(styles.addSub) })
+										.value(model.subTitle)
+										.on("input", ({ value }) => IssuePageMessage.UpdatedSubIssueTitle({ title: value }))
+										.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", whileTyping: true, message: IssuePageMessage.SubmittedSubIssue() }]), { preventDefault: true }),
+								),
+							),
+							model.subError !== null && h.p.attrs({ role: "alert", ...sx(styles.subError) }).children(model.subError),
+						),
+						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
+							h.div.attrs(sx(styles.sectionHead)).children(
+								h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),
+								h.button
+									.attrs({
+										type: "button", "aria-pressed": `${subscribed}`,
+										title: subscribed ? "You hear about every change" : `${subscribers.length === 0 ? "Nobody" : subscribers.map(personName).join(", ")} hears about changes`,
+										...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.subscribe })),
+									})
+									.on("click", IssuePageMessage.ClickedSubscribe({ subscribed: !subscribed }))
+									.children(subscribed ? "Unsubscribe" : "Subscribe"),
+							),
+							Activity(h, { key: `activity:${issue.id}`, props: {
+								label: `History of ${issue.id}`, entries: activity, now: h.props.now, presentation: "compact", locale: "en-US",
+							} }),
+						),
+						h.section.attrs({ "aria-labelledby": `issue-${issue.id}-comments`, ...sx(styles.section) }).children(
+							h.h2.attrs({ id: `issue-${issue.id}-comments`, ...sx(styles.heading) }).children("Comments"),
+							Comments(h, {
+								key: `comments:${issue.id}`,
+								props: {
+									label: `Comments on ${issue.id}`,
+									agentId: `issue-tracker-comments:${issue.id}`,
+									threads,
+									me: meActor,
+									mentionables: members,
+									can: ["comment"],
+									outcomes: model.commentOutcomes,
+									now: h.props.now,
+									locale: "en-US",
+									empty: "",
+								},
+								onEmit: only({
+									RequestedPost: ({ request, thread, body }) => IssuePageMessage.RequestedComment({ request, thread, body }),
+									RequestedEdit: ({ request, comment, body }) => IssuePageMessage.RequestedEditComment({ request, comment, body }),
+									RequestedDelete: ({ request, comment }) => IssuePageMessage.RequestedDeleteComment({ request, comment }),
+								}),
+							}),
+						),
+					],
+				},
+				onEmit: {
+					RequestedOpen: ({ item }) => IssuePageMessage.RequestedOpen({ item }),
+					RequestedEdit: (e) => IssuePageMessage.RequestedEdit(e),
+					RequestedAction: ({ action }) => IssuePageMessage.ClickedDetailAction({ action }),
+				},
+			})
+		}
 		return h.div.attrs(sx(frame.page)).children(Toaster(h, { style: frame.page, children: [h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: team?.name ?? "Issues", href: teamHref }, { label: issue?.id ?? h.props.id.toUpperCase() }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Option.exists(AsyncResult.error(result), (e) => e._tag === "IssueNotFound")
 				? EmptyState(h, { heading: "h2", title: "This issue doesn’t exist", hint: "It may have been deleted, or the link is mistyped.",
 					actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Back to issues")] })
-				: QueryView(h, result, {
+				: AsyncResult.isSuccess(result) ? detail(result.value) : QueryView(h, result, {
 				label: "Loading issue",
 				loading: () => SkeletonList(h, { label: "Loading issue", shape: "text", count: 6 }),
 				copy: { Unreachable: "Couldn’t load this issue." },
 				retry: IssuePageMessage.ClickedRetry(),
-				ready: ({ issue, description, threads, activity }) => {
-					const children = issues.filter((i) => i.values["parent"] === issue.id)
-					const closed = children.filter((i) => i.values["status"] === "done" || i.values["status"] === "canceled").length
-					const subscribers = Array.isArray(issue.values["subscribers"]) ? issue.values["subscribers"] : []
-					const subscribed = subscribers.includes(me.id)
-					const duplicate = typeof issue.values["duplicateOf"] === "string" ? issue.values["duplicateOf"] : null
-					const banner = issue.values["status"] === "triage"
-						? { tone: "warning" as const, text: `Waiting in triage${typeof issue.values["source"] === "string" ? `, from ${issue.values["source"]}` : ""}.`, action: { id: "accept", label: "Accept" } }
-						: duplicate !== null ? { tone: "neutral" as const, text: `Closed as a duplicate of ${duplicate}.` } : null
-					return Detail(h, {
-						key: issue.id,
-						props: {
-							record: issue, fields, panel: panelOf(issue), outcomes, titleEditable: true, shortcuts: issueShortcuts, banner,
-							agentId: `issue-tracker-issue:${issue.id}`, locale: "en-US",
-							...(position === null ? {} : { position: { index: position.index, count: position.count, previous: position.previous, next: position.next } }),
-						},
-						slots: {
-							body: h.div.onMount(SaveDescriptionOnLeave({ id: issue.id, blocks: model.unsaved ? model.description : null })).children(
-								Editor(h, {
-									key: `description:${issue.id}`,
-									props: {
-										id: `issue-${issue.id}-description`,
-										label: "Description",
-										blocks: model.description ?? description,
-										compact: true,
-										// pictures need an upload store; add "image" once your backend has one
-										blockTypes: ["paragraph", "heading2", "heading3", "bulleted", "numbered", "todo", "toggle", "quote", "callout", "code", "divider"],
-										mentions: true,
-										mentionOptions: members.map((m) => ({ id: m.id, kind: "person" as const, label: m.name })),
-										emptyPlaceholder: "Add a description…",
-										placeholder: "Type / for blocks",
-									},
-									onEmit: only({
-										RequestedChange: ({ blocks }) => IssuePageMessage.EditedDescription({ blocks }),
-										Blurred: () => IssuePageMessage.BlurredDescription(),
-									}),
-								}),
-								model.saveError !== null && h.p.attrs({ role: "alert", ...sx(styles.saveError) }).children(model.saveError),
-							),
-							activity: [
-								h.section.attrs({ "aria-labelledby": `issue-${issue.id}-subs`, ...sx(styles.section) }).children(
-									h.div.attrs(sx(styles.sectionHead)).children(
-										h.h2.attrs({ id: `issue-${issue.id}-subs`, ...sx(styles.heading) }).children("Sub-issues"),
-										children.length > 0 && ProgressCircle(h, { value: closed, max: children.length, size: "sm", label: "Sub-issues done", showLabel: false }),
-										children.length > 0 && h.span.attrs(sx(styles.headCount)).children(`${closed}/${children.length}`),
-									),
-									h.ul.attrs({ "aria-label": `Sub-issues of ${issue.id}`, ...sx(styles.subs) }).children(
-										...children.map((child) => SubIssueRow(h, child)),
-										...model.subPending.map((title, i) => h.li.key(`pending:${i}`).attrs({ "aria-busy": "true", ...sx(styles.sub) }).children(
-											h.span.attrs(sx(styles.subKey)).children("…"),
-											h.span.attrs(sx(styles.subTitle)).children(title),
-										)),
-										h.li.key("add").attrs(sx(styles.sub)).children(
-											h.input
-												.attrs({ type: "text", "aria-label": "Add a sub-issue", placeholder: "Add sub-issue…", autocomplete: "off", ...sx(styles.addSub) })
-												.value(model.subTitle)
-												.on("input", ({ value }) => IssuePageMessage.UpdatedSubIssueTitle({ title: value }))
-												.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", whileTyping: true, message: IssuePageMessage.SubmittedSubIssue() }]), { preventDefault: true }),
-										),
-									),
-									model.subError !== null && h.p.attrs({ role: "alert", ...sx(styles.subError) }).children(model.subError),
-								),
-								h.section.attrs({ "aria-labelledby": `issue-${issue.id}-activity`, ...sx(styles.section) }).children(
-									h.div.attrs(sx(styles.sectionHead)).children(
-										h.h2.attrs({ id: `issue-${issue.id}-activity`, ...sx(styles.heading) }).children("Activity"),
-										h.button
-											.attrs({
-												type: "button", "aria-pressed": `${subscribed}`,
-												title: subscribed ? "You hear about every change" : `${subscribers.length === 0 ? "Nobody" : subscribers.map(personName).join(", ")} hears about changes`,
-												...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.subscribe })),
-											})
-											.on("click", IssuePageMessage.ClickedSubscribe({ subscribed: !subscribed }))
-											.children(subscribed ? "Unsubscribe" : "Subscribe"),
-									),
-									Activity(h, { key: `activity:${issue.id}`, props: {
-										label: `History of ${issue.id}`, entries: activity, now: h.props.now, presentation: "compact", locale: "en-US",
-									} }),
-								),
-								h.section.attrs({ "aria-labelledby": `issue-${issue.id}-comments`, ...sx(styles.section) }).children(
-									h.h2.attrs({ id: `issue-${issue.id}-comments`, ...sx(styles.heading) }).children("Comments"),
-									Comments(h, {
-										key: `comments:${issue.id}`,
-										props: {
-											label: `Comments on ${issue.id}`,
-											agentId: `issue-tracker-comments:${issue.id}`,
-											threads,
-											me: meActor,
-											mentionables: members,
-											can: ["comment"],
-											outcomes: model.commentOutcomes,
-											now: h.props.now,
-											locale: "en-US",
-											empty: "",
-										},
-										onEmit: only({
-											RequestedPost: ({ request, thread, body }) => IssuePageMessage.RequestedComment({ request, thread, body }),
-											RequestedEdit: ({ request, comment, body }) => IssuePageMessage.RequestedEditComment({ request, comment, body }),
-											RequestedDelete: ({ request, comment }) => IssuePageMessage.RequestedDeleteComment({ request, comment }),
-										}),
-									}),
-								),
-							],
-						},
-						onEmit: {
-							RequestedOpen: ({ item }) => IssuePageMessage.RequestedOpen({ item }),
-							RequestedEdit: (e) => IssuePageMessage.RequestedEdit(e),
-							RequestedAction: ({ action }) => IssuePageMessage.ClickedDetailAction({ action }),
-						},
-					})
-				},
+				// the page draws the issue itself: its Detail needs services the generic ready slot can’t carry
+				ready: () => null,
 			}))),
 			TrackerCommands(h, {
 				placeholder: issue === undefined ? "Jump to a view or an issue…" : "Change this issue, or jump anywhere…",
