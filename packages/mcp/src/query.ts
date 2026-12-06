@@ -374,11 +374,12 @@ const blockText = (index: McpIndex, block: SetupBlock): string => {
 		return block.steps.map((step, i) => [`### ${i + 1}. ${step.title}`, ...step.blocks.map((inner) => blockText(index, inner))].join("\n\n")).join("\n\n")
 	}
 	if ("terms" in block) return block.terms.map(([term, description]) => `- ${term}: ${description}`).join("\n")
+	if ("demo" in block) return ""
 	return block.links.map(({ href, label }) => `- [${label}](${href.startsWith("/") ? `${index.site}${href}` : href})`).join("\n")
 }
 
 const sectionText = (index: McpIndex, section: SetupSection) =>
-	[`## ${section.title}`, ...section.blocks.map((block) => blockText(index, block))].join("\n\n")
+	[`## ${section.title}`, ...section.blocks.map((block) => blockText(index, block)).filter((text) => text !== "")].join("\n\n")
 
 const setupChoices: ReadonlyArray<readonly [id: string, words: RegExp]> = [
 	["monorepo", /mono|workspace|turbo|nx|pnpm-workspace/u],
