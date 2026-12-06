@@ -393,7 +393,8 @@ const styles = stylex.create({
 	presetOn: { borderColor: color.fg, boxShadow: `inset 0 0 0 1px ${color.fg}` },
 	presetName: { maxWidth: "100%", lineHeight: 1.2, textAlign: "center", textWrap: "balance" },
 	presetDots: { display: "flex" },
-	dot: { width: 14, height: 14, borderRadius: corner.pill, boxShadow: `0 0 0 1.5px ${color.panel}`, flexShrink: 0 },
+	// an inner edge, so a dark dot still shows on a dark tile
+	dot: { width: 14, height: 14, borderRadius: corner.pill, boxShadow: `0 0 0 1.5px ${color.panel}, inset 0 0 0 1px color-mix(in srgb, ${color.fg} 14%, transparent)`, flexShrink: 0 },
 	dotLeft: { marginInlineEnd: -4 },
 	grays: { display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: space.xs },
 	grayChip: {
@@ -446,7 +447,7 @@ const styles = stylex.create({
 	grow: { flex: "1", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	small: { fontSize: font.xs, color: color.muted },
 	scale: { display: "grid", gridTemplateColumns: "repeat(11, minmax(0, 1fr))", gap: 2, borderRadius: corner.tag, overflow: "hidden" },
-	scaleStep: { height: 18, display: "grid", placeItems: "center" },
+	scaleStep: { height: 18, display: "grid", placeItems: "center", boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${color.fg} 10%, transparent)` },
 	badges: { display: "grid", gridTemplateColumns: "auto 1fr auto", alignItems: "center", columnGap: space.md, rowGap: space.xs, fontSize: font.xs, color: color.muted },
 	ratio: { fontVariantNumeric: "tabular-nums", color: color.fg, textAlign: "end" },
 	picker: { padding: space.sm, borderWidth: 1, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.raised },
