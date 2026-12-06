@@ -10,7 +10,10 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { suggestLabels } from "./locale/en/suggest.ts"
+
+const { t } = labels(suggestLabels)
 
 // Suggestions: a value an AI proposes, beside the property it would set, for a person to accept or
 // dismiss, with "why" (the model's reason). A value that was applied automatically shows a badge

@@ -6,7 +6,10 @@ import { Input } from "./FormControls.ts"
 import { formatKeys, Kbd, splitKeys, spokenKeys } from "./Kbd.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { shortcutEditorLabels } from "./locale/en/shortcutEditor.ts"
+
+const { t } = labels(shortcutEditorLabels)
 
 // ShortcutEditor: the keyboard shortcuts an app has, to change: a settings page's Keyboard
 // section, an editor's key bindings. Each command shows its keys; press the keys button and then

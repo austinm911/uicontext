@@ -5,7 +5,10 @@ import { Effect, Stream } from "effect"
 import { Button } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { settingsLabels } from "./locale/en/settings.ts"
+
+const { t } = labels(settingsLabels)
 
 // Settings: a settings page's body, a scrolling column of titled sections, each a heading, a
 // sentence about it, an optional control beside the heading, and a card that holds the controls.

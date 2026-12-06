@@ -5,7 +5,10 @@ import { Effect, Schema } from "effect"
 import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { color, font, icon, space } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { copyButtonLabels } from "./locale/en/copyButton.ts"
+
+const { t } = labels(copyButtonLabels)
 
 const Message = UiSchema.TaggedEnum({
 	ClickedCopy: {},

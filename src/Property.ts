@@ -25,7 +25,10 @@ import {
 	Sort,
 	Value,
 } from "./domain/Record.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { propertyLabels } from "./locale/en/property.ts"
+
+const { t } = labels(propertyLabels)
 
 // The schemas live in the domain; these names stay for code written against this module.
 export { CellState, Item, OptionTone, Outcome, Property, PropertyKind, PropertyOption, Provenance, Sort, Value }

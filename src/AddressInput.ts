@@ -7,7 +7,10 @@ import { Input, Select } from "./FormControls.ts"
 import { flagOf } from "./PhoneInput.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { addressInputLabels } from "./locale/en/addressInput.ts"
+
+const { t } = labels(addressInputLabels)
 
 // AddressInput: a postal address that fits the country it's in: checkout, shipping, billing, a
 // company's registered office. Pick the country and the fields change to match: ZIP code and state

@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Kbd, spokenKeys } from "./Kbd.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { keyHintsLabels } from "./locale/en/keyHints.ts"
+
+const { t } = labels(keyHintsLabels)
 
 // KeyHints: the strip of keys along the foot of a palette, a picker or a viewer: "↑ ↓ Move · ↵ Open ·
 // Esc Close". Each hint is one or more keys that do the same thing, then what they do. On a touch

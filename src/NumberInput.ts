@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { given, localeOf, localeSource, t } from "./Locale.ts"
+import { given, labels, localeOf, localeSource } from "./Locale.ts"
+import { numberInputLabels } from "./locale/en/numberInput.ts"
+
+const { t } = labels(numberInputLabels)
 
 // NumberInput: a number field with − and + buttons, a range, and the reader's own number format:
 // "€1.234,50", "12 kg", "45%". The kit's `NumberField` formats and parses for the locale, refuses

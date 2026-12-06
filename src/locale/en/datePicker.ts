@@ -1,0 +1,15 @@
+export const datePickerLabels = {
+	"datePicker.chooseLabel": "Choose {label}",
+	"datePicker.done": "Done",
+	"datePicker.formatdatePressEnterTo": "{formatDate}. Press Enter to pick it.",
+	"datePicker.month": "Month",
+	"datePicker.nextMonth": "Next month",
+	"datePicker.noDate": "No date",
+	"datePicker.notADateYet": "Not a date yet. Try “tomorrow”, “in 2 weeks” or “Mar 5”.",
+	"datePicker.openCalendarAlt": "Open calendar (Alt+↓)",
+	"datePicker.previousMonth": "Previous month",
+	"datePicker.today": "Today",
+	"datePicker.typeADate": "Type a date",
+	"datePicker.typeADateLike": "Type a date, like “next fri”",
+	"datePicker.year": "Year",
+} as const

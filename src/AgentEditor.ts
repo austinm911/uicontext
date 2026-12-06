@@ -15,7 +15,10 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t, tParts } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { agentEditorLabels } from "./locale/en/agentEditor.ts"
+
+const { t, tParts } = labels(agentEditorLabels)
 
 // Agent Settings: one agent's identity and settings. `AgentAvatar` and `AgentCard` show who an agent is in
 // lists, galleries and headers; `AgentEditor` is its settings form: name, description and

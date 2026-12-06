@@ -17,7 +17,10 @@ import { formatDateTime } from "./domain/Time.ts"
 import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
-import { countLabel, localeSource, t, withLocale } from "./Locale.ts"
+import { countLabel, labels, localeSource, withLocale } from "./Locale.ts"
+import { memoryLabels } from "./locale/en/memory.ts"
+
+const { t } = labels(memoryLabels)
 
 // Memory: what an agent remembers in one scope. Each entry says what it is, where it came from and
 // when. A person corrects it in place, forgets it (after a confirmation that quotes it), approves or

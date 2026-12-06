@@ -10,7 +10,12 @@ import { color, corner, density, elevation, font, icon, motion, space, stroke } 
 import { shellVars } from "./appShell.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { localeSource, t, type LabelKey } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { appShellLabels } from "./locale/en/appShell.ts"
+
+const english = appShellLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // App Shell: the app frame, the anatomy most apps share. Six regions, each optional and each a named
 // landmark, so a chat app fills rail, sidebar and main while an editor fills all six:

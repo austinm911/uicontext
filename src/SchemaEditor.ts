@@ -8,7 +8,10 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { schemaEditorLabels } from "./locale/en/schemaEditor.ts"
+
+const { t } = labels(schemaEditorLabels)
 
 // SchemaEditor: the shape of some data, field by field: a tool's parameters for an agent, the
 // structured output a model must return, a webhook's payload, a form's fields. Each field has a

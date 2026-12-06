@@ -5,7 +5,10 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { sortableListLabels } from "./locale/en/sortableList.ts"
+
+const { t } = labels(sortableListLabels)
 
 // SortableList: rows you put in order by dragging them or with the keyboard: a roadmap's priorities,
 // an onboarding checklist's steps, a playlist, the order of a dashboard's widgets. The caller owns the

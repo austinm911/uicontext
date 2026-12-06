@@ -4,7 +4,10 @@ import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { type Persona, PersonaAvatar, type PersonaState } from "./Persona.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { taskTreeLabels } from "./locale/en/taskTree.ts"
+
+const { t } = labels(taskTreeLabels)
 
 // Task Tree: assistants and the tasks each one owns, as a sidebar. An assistant row (face, name,
 // a star, how long since it last worked) with its tasks hanging under it on a connector line, each

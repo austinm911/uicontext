@@ -5,7 +5,10 @@ import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t, tParts } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { retrievalResultsLabels } from "./locale/en/retrievalResults.ts"
+
+const { t, tParts } = labels(retrievalResultsLabels)
 
 // RetrievalResults: what a search over documents found for a question, before an assistant answers
 // from it: each passage ranked by score, with its source and place, the question's words marked in

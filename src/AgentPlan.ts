@@ -8,8 +8,12 @@ import { Ring } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
-import type { LabelKey } from "./locale/en.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { agentPlanLabels } from "./locale/en/agentPlan.ts"
+
+const english = agentPlanLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Agent Plan and Checklist: what an agent did and what it plans to do.
 //

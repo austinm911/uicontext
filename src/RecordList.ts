@@ -72,7 +72,10 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Spoken } from "./Spoken.ts"
 import { only } from "./Emit.ts"
-import { countLabel, localeOf, localeSource, t, withLocale } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource, withLocale } from "./Locale.ts"
+import { recordListLabels } from "./locale/en/recordList.ts"
+
+const { t } = labels(recordListLabels)
 
 // RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:

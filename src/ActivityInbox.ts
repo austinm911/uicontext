@@ -9,7 +9,10 @@ import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { activityInboxLabels } from "./locale/en/activityInbox.ts"
+
+const { t } = labels(activityInboxLabels)
 
 // Activity Inbox: everything in a chat aimed at the reader: mentions, replies in threads they're in,
 // and reactions to what they wrote. Filters narrow it (each with its unread count), every row says

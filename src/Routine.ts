@@ -17,7 +17,10 @@ import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t, timeZoneOf, withLocale } from "./Locale.ts"
+import { labels, localeSource, timeZoneOf, withLocale } from "./Locale.ts"
+import { routineLabels } from "./locale/en/routine.ts"
+
+const { t } = labels(routineLabels)
 
 // Routines: one routine (a schedule or a trigger that starts an agent or automation). Its trigger
 // in plain words with the parsed result, the time zone, the next run in the person's time zone,

@@ -12,7 +12,10 @@ import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { PullRequestCheck } from "./PullRequest.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { checksLabels } from "./locale/en/checks.ts"
+
+const { t } = labels(checksLabels)
 
 // CI Checks: a branch's CI checks. A row of counts (in progress, passed, failed, skipped), then each
 // check with its status in words, how long it took and why it failed, with Re-run on a failed one.

@@ -3,7 +3,10 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { qrCodeLabels } from "./locale/en/qrCode.ts"
+
+const { t } = labels(qrCodeLabels)
 
 // QrCode: text as a QR code a phone camera reads: a link to open on a phone, an authenticator's
 // setup key, a ticket at the door, a device to pair. Drawn as one SVG path, so it's sharp at any size,

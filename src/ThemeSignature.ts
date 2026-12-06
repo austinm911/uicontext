@@ -8,7 +8,10 @@ import { sx, liveRegion } from "./Sx.ts"
 import { signatureRow } from "./themeSpec.stylex.ts"
 import { SpecIcon, type SpecIcon as SpecIconName, typeStyle } from "./ThemeSpec.ts"
 import { color, corner, density, elevation, family, motion, signal, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { themeSignatureLabels } from "./locale/en/themeSignature.ts"
+
+const { t } = labels(themeSignatureLabels)
 
 // ThemeSignature: the one piece of UI that shows a design language's personality, small but working,
 // drawn only with the language's role tokens. Eight of them, one per language:

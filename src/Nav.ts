@@ -12,7 +12,10 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { navLabels } from "./locale/en/nav.ts"
+
+const { t } = labels(navLabels)
 
 // Sidebar: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
 // that collapses it and an optional add button, holding a tree of items: teams and sub-teams, pages

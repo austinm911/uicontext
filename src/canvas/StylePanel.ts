@@ -6,7 +6,10 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, space } from "../tokens.stylex.ts"
 import { type CanvasChange, indexScene, isConnector, patch, type Shape, type ShapePatch } from "./Scene.ts"
 import type { DrawStyle } from "./Viewport.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { stylePanelLabels } from "../locale/en/stylePanel.ts"
+
+const { t } = labels(stylePanelLabels)
 
 // StylePanel: the whiteboard's quick style controls. Color, fill, dash, size, connector route and
 // sticky note color, in one compact floating panel. A pick changes the selected shapes and the

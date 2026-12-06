@@ -12,7 +12,10 @@ import { Dialog } from "./Dialog.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { shareLabels } from "./locale/en/share.ts"
+
+const { t } = labels(shareLabels)
 
 // Sharing: who has which role on an object, add people or groups, change a role, remove someone, and
 // set general access (who else can open it). Shown as a native modal <dialog> or inline on a page.

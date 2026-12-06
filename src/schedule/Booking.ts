@@ -17,7 +17,10 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { icsFileName, toIcs } from "./Ics.ts"
-import { countLabel, given, localeOf, localeSource, t, timeZoneOf, tParts, withLocale, withNotes } from "../Locale.ts"
+import { countLabel, given, labels, localeOf, localeSource, timeZoneOf, withLocale, withNotes } from "../Locale.ts"
+import { bookingLabels } from "../locale/en/booking.ts"
+
+const { t, tParts } = labels(bookingLabels)
 
 // BookingPage: the public page people book a time on. The host's card says who, what and how long
 // (with a choice of lengths); a month shows the days that have a time left, in the visitor's zone,

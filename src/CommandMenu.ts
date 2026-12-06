@@ -30,7 +30,10 @@ export {
 	type ShownCommand,
 	shownCommands,
 } from "./CommandMenu.core.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { commandMenuLabels } from "./locale/en/commandMenu.ts"
+
+const { t } = labels(commandMenuLabels)
 
 // K-CMD: the command menu. Mod+K opens it in a native modal <dialog>; typing filters every command the
 // person may run on what they're looking at (`context`), grouped; arrows move, Enter runs, Escape goes

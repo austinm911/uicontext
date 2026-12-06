@@ -7,7 +7,10 @@ import { Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { treeViewLabels } from "./locale/en/treeView.ts"
+
+const { t } = labels(treeViewLabels)
 
 // TreeView: nested items you open and close: a repository's folders, a drive, a product catalog's
 // categories, an org's teams. Rows are given flat, each naming its parent, so the tree comes straight

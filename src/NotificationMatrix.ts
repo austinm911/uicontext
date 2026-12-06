@@ -7,7 +7,10 @@ import { Checkbox } from "./Checkbox.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { notificationMatrixLabels } from "./locale/en/notificationMatrix.ts"
+
+const { t } = labels(notificationMatrixLabels)
 
 // NotificationMatrix: what to be told about, and where: a settings page's notifications, a team's
 // alert routing, a project's watch settings. A row per event in groups, a column per channel (email,

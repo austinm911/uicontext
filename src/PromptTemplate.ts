@@ -6,7 +6,10 @@ import { ShowText } from "./ShowText.ts"
 import { Input } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { promptTemplateLabels } from "./locale/en/promptTemplate.ts"
+
+const { t } = labels(promptTemplateLabels)
 
 // PromptTemplate: the instructions an agent or an AI feature runs with, with {{variables}} the app
 // fills in each time: a customer's name, the ticket's text, today's date. The variables stand out

@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { formControlsLabels } from "./locale/en/formControls.ts"
+
+const { t } = labels(formControlsLabels)
 
 // A native select draws its own arrow; hide it and draw a small chevron with two gradient strokes in
 // the muted ink, so it follows the theme and color scheme, with room on the right so the value never

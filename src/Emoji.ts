@@ -31,7 +31,10 @@ export {
 	FREQUENT_EMOJI,
 	insertEmoji,
 } from "./Emoji.core.ts"
-import { localeSource, t, withNotes } from "./Locale.ts"
+import { labels, localeSource, withNotes } from "./Locale.ts"
+import { emojiLabels } from "./locale/en/emoji.ts"
+
+const { t } = labels(emojiLabels)
 
 // --- styles ----------------------------------------------------------------------------------------
 

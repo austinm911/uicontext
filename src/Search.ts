@@ -12,7 +12,10 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { searchLabels } from "./locale/en/search.ts"
+
+const { t } = labels(searchLabels)
 
 // Search: search with an AI answer. A search field (an ARIA combobox over the results), filters by
 // source with counts, the results as real links with the matched words marked, and above them an AI

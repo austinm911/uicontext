@@ -10,7 +10,10 @@ import { ColorPicker, type ColorSwatch } from "./ColorPicker.ts"
 import { parseHex, toCss, toHex6 } from "./Color.ts"
 import { NumberScrubber } from "./NumberScrubber.ts"
 import type { AlignEdge, EffectKind, LayoutAlign, Paint, ShapeEffect, Sizing, TextStyle } from "./Scene.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { inspectorLabels } from "../locale/en/inspector.ts"
+
+const { t } = labels(inspectorLabels)
 
 // The inspector's controls, as view functions an app lays out in its properties panel: sections,
 // the align and distribute bar, the nine-point alignment grid, the padding box, fixed / hug / fill

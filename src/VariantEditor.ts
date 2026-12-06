@@ -9,7 +9,10 @@ import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
+import { currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
+import { variantEditorLabels } from "./locale/en/variantEditor.ts"
+
+const { t } = labels(variantEditorLabels)
 
 // VariantEditor: a product's options and the variants they make: sizes and colors for a shirt,
 // plans and terms for a subscription, formats for a print. Name up to three options and type their

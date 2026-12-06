@@ -6,7 +6,10 @@ import { formatBytes } from "./domain/Upload.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import type { MessageAttachment } from "./Conversation.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { messageCardsLabels } from "./locale/en/messageCards.ts"
+
+const { t } = labels(messageCardsLabels)
 
 // Message cards: what sits under a message's text in a channel. Files as cards (an image as a
 // thumbnail), a pasted link's preview, and an app's card: a build that passed or failed, a standup

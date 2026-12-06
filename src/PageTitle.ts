@@ -10,7 +10,10 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Item, Property, readValue, ValueView } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { anchorName } from "./Anchor.ts"
-import { localeSource, t, withLocale } from "./Locale.ts"
+import { labels, localeSource, withLocale } from "./Locale.ts"
+import { pageTitleLabels } from "./locale/en/pageTitle.ts"
+
+const { t } = labels(pageTitleLabels)
 
 // PageTitle: the top of a document. A large title the person types into, with "Untitled" until
 // they do; an icon (an emoji) and a cover that "Add icon" and "Add cover" put there, showing as

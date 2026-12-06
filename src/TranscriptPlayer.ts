@@ -7,7 +7,10 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { transcriptPlayerLabels } from "./locale/en/transcriptPlayer.ts"
+
+const { t } = labels(transcriptPlayerLabels)
 
 // TranscriptPlayer: a recording and what was said in it, kept together: a meeting, a support call,
 // an interview, a voice note. The line being spoken lights up as it plays and the list keeps it in

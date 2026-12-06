@@ -12,7 +12,10 @@ import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { countLabel, localeSource, t, timeZoneOf } from "../Locale.ts"
+import { countLabel, labels, localeSource, timeZoneOf } from "../Locale.ts"
+import { conversationListLabels } from "../locale/en/conversationList.ts"
+
+const { t } = labels(conversationListLabels)
 
 // Conversation List: the chats in an AI chat's sidebar. Pinned chats first, then each project with
 // its chats, then the rest by when they last changed: Today, Yesterday, Previous 7 days, Previous 30

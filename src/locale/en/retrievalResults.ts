@@ -1,0 +1,15 @@
+export const retrievalResultsLabels = {
+	"retrievalResults.belowTheScoreCutoff": "Below the {score} cutoff",
+	"retrievalResults.exclude": "Exclude",
+	"retrievalResults.excluded": "Excluded",
+	"retrievalResults.formatcountFromFormatcountFormatnumber": "{formatCount} from {formatCount2} · {formatNumber} used",
+	"retrievalResults.formatnumberExcluded": " · {formatNumber} excluded",
+	"retrievalResults.include": "Include",
+	"retrievalResults.nothingWasFound": "Nothing was found.",
+	"retrievalResults.scoreScore": "Score {score}",
+	"retrievalResults.searchedForQuery": "Searched for {query}",
+	"retrievalResults.showAll": "Show all",
+	"retrievalResults.showLess": "Show less",
+	"retrievalResults.showPassagesFrom": "Show passages from",
+	"retrievalResults.usedInAnswer": "Used in answer",
+} as const

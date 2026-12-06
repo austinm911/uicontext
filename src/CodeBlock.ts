@@ -5,7 +5,10 @@ import { Schema } from "effect"
 import { CopyButton } from "./CopyButton.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, space, stroke, typography } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { codeBlockLabels } from "./locale/en/codeBlock.ts"
+
+const { t } = labels(codeBlockLabels)
 
 // CodeBlock: code to read and copy: an install command, an API example, a config file, the snippet
 // an agent wrote. It colors TypeScript, JavaScript, JSON and shell, numbers the lines of a whole

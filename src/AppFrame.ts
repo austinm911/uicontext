@@ -5,7 +5,10 @@ import { AppShell, type ShellShortcut, SidebarButton } from "./AppShell.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatNumber } from "./domain/Format.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { appFrameLabels } from "./locale/en/appFrame.ts"
+
+const { t } = labels(appFrameLabels)
 
 // AppFrame: the frame every app shares. The app shell (rail, a resizable sidebar that turns into a drawer
 // on narrow frames, tabs, the page, a side panel and a status bar; every region but the page is

@@ -13,7 +13,10 @@ import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { approvalLabels } from "./locale/en/approval.ts"
+
+const { t } = labels(approvalLabels)
 
 // Approval: the question before a risky action runs. It shows the exact action (what, where, to
 // whom, with what content), who asked, who may answer, the choices this product offers (allow

@@ -5,7 +5,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { swipeListLabels } from "./locale/en/swipeList.ts"
+
+const { t } = labels(swipeListLabels)
 
 // SwipeList: rows a phone user swipes to act on, as a mail inbox, notifications or a task list
 // work: swipe left to archive, right to mark read. The action's color and name show under the row as

@@ -6,7 +6,10 @@ import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
-import { localeOf, localeSource, t } from "../Locale.ts"
+import { labels, localeOf, localeSource } from "../Locale.ts"
+import { statLabels } from "../locale/en/stat.ts"
+
+const { t } = labels(statLabels)
 
 // Stat: one number that matters, how it changed, against when, and where it's heading.
 //

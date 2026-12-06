@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeOf, t } from "./Locale.ts"
+import { labels, localeOf } from "./Locale.ts"
+import { showMoreLabels } from "./locale/en/showMore.ts"
+
+const { t } = labels(showMoreLabels)
 
 // ShowMore: the footer of a list that shows part of it: "Showing 20 of 134 orders" and a button for
 // the next page. While the next page loads, the button says so and stays put, so a second press

@@ -13,8 +13,12 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
-import type { LabelKey } from "./locale/en.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { pullRequestLabels } from "./locale/en/pullRequest.ts"
+
+const english = pullRequestLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Pull Request: a pull request: its state, branch and base, the size of the change, checks, reviewers, and
 // whether it can merge and what stands in the way. It asks for a review, a merge and a re-run of a

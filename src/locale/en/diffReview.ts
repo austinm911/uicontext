@@ -1,0 +1,18 @@
+export const diffReviewLabels = {
+	"diffReview.addAComment": "Add a comment",
+	"diffReview.addAnotherComment": "Add another comment…",
+	"diffReview.addComment": "Add comment",
+	"diffReview.agent": "Agent",
+	"diffReview.changes": "Changes",
+	"diffReview.close": "Close",
+	"diffReview.comment": "Comment",
+	"diffReview.delete": "Delete",
+	"diffReview.deleteThisDraftComment": "Delete this draft comment",
+	"diffReview.formatcountOnFormatcount": "{formatCount} on {formatCount2} ",
+	"diffReview.notSentYet": "· not sent yet",
+	"diffReview.sendToAgent": "Send to agent",
+	"diffReview.sending": "Sending…",
+	"diffReview.tellTheAgentWhat": "Tell the agent what to change here…",
+	"diffReview.toAdd": " to add",
+	"diffReview.yourReview": "Your review",
+} as const

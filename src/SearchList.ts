@@ -6,9 +6,12 @@ import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { only } from "./Emit.ts"
 import { Glyph, GlyphView } from "./Glyph.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { searchLabels } from "./locale/en/search.ts"
+
+const { t } = labels(searchLabels)
 
 // Search List: a filter box over a list you pick one from, drawn in place, for a dialog or a panel:
 // "Merge into…", "Move to project…", "Mark as a duplicate of…". Typing filters the list, the arrow

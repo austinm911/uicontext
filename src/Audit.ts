@@ -15,8 +15,12 @@ import type { Tone } from "./variants.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
-import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
-import { en, type LabelKey } from "./locale/en.ts"
+import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { auditLabels } from "./locale/en/audit.ts"
+
+const english = auditLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Audit Log: a filterable record of agent and admin actions: when, who (and for whom), what, where,
 // and how it ended (succeeded, failed, refused or held, with the reason).
@@ -199,7 +203,7 @@ export const auditToCsv = (entries: ReadonlyArray<AuditEntry>): string =>
 			e.action,
 			e.target?.label ?? "",
 			e.place ?? "",
-			e.result.label ?? en[statusWords[e.result.status].label],
+			e.result.label ?? english[statusWords[e.result.status].label],
 			e.result.reason ?? "",
 			e.detail ?? "",
 		]),
@@ -285,7 +289,7 @@ const AuditLogAgent = Agent.contract({
 				action: e.action,
 				target: e.target?.label ?? null,
 				place: e.place ?? null,
-				result: e.result.label ?? en[statusWords[e.result.status].label],
+				result: e.result.label ?? english[statusWords[e.result.status].label],
 				reason: e.result.reason ?? null,
 				rowAction: e.rowAction ?? null,
 			})),
@@ -330,7 +334,7 @@ const AuditLogAgent = Agent.contract({
 				const e = entryOf(props, message.id)
 				return e === undefined
 					? null
-					: { id: e.id, rowAction: e.rowAction ?? null, result: e.result.label ?? en[statusWords[e.result.status].label] }
+					: { id: e.id, rowAction: e.rowAction ?? null, result: e.result.label ?? english[statusWords[e.result.status].label] }
 			},
 			enabled: (_model, props) => props.entries.some((e) => e.rowAction !== undefined),
 			check: (_model, props, message: { readonly id: string }) =>

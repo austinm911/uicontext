@@ -61,8 +61,12 @@ export {
 	ComposerShortcut,
 } from "./Composer.core.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
-import type { LabelKey } from "./locale/en.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { composerLabels } from "./locale/en/composer.ts"
+
+const english = composerLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 /** A file the browser handed over, with its thumbnail URL when it's an image. */
 const IncomingFile = Schema.Struct({ file: Schema.instanceOf(File), preview: Schema.NullOr(Schema.String) })

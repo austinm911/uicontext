@@ -6,7 +6,10 @@ import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
-import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { turnFooterLabels } from "./locale/en/turnFooter.ts"
+
+const { t } = labels(turnFooterLabels)
 
 // Turn Footer: the line under an agent's turn. How long it worked and when it finished, the tokens
 // and what they cost, a Copy for the answer, and a chip for each file it changed ("client.ts +12 −4"),

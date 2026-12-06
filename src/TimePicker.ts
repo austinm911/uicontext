@@ -11,7 +11,10 @@ import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour }
 import { makeSegmentField } from "./dates/SegmentField.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t, withLocale } from "./Locale.ts"
+import { labels, localeSource, withLocale } from "./Locale.ts"
+import { timePickerLabels } from "./locale/en/timePicker.ts"
+
+const { t } = labels(timePickerLabels)
 
 // Times of day. TimeField is typed part by part, like DateField: hour, minute and, on a 12-hour
 // clock, AM or PM, with the arrow keys stepping by `minuteStep`. TimePicker is one box you type in

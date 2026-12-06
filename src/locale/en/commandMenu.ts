@@ -1,0 +1,16 @@
+export const commandMenuLabels = {
+	"commandMenu.back": "Back",
+	"commandMenu.command": "1 command",
+	"commandMenu.commandMenu": "Command menu",
+	"commandMenu.commands": "Commands",
+	"commandMenu.escToClose": "esc to close",
+	"commandMenu.escToGoBack": "esc to go back",
+	"commandMenu.lengthCommands": "{length} commands",
+	"commandMenu.nothingHereYet": "Nothing here yet.",
+	"commandMenu.nothingMatchesQueryTry": "Nothing matches “{query}”. Try fewer letters.",
+	"commandMenu.searching": "Searching…",
+	"commandMenu.searchingForMore": "Searching for more…",
+	"commandMenu.shortcutShortcut": "Shortcut {shortcut}",
+	"commandMenu.toMove": "↑↓ to move",
+	"commandMenu.toRun": "↵ to run",
+} as const

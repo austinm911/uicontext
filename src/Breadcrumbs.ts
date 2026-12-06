@@ -6,7 +6,10 @@ import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { breadcrumbsLabels } from "./locale/en/breadcrumbs.ts"
+
+const { t } = labels(breadcrumbsLabels)
 
 // Breadcrumbs: where a page sits, from the top of its tree down to it. Each step opens its page
 // (a real link when it has `href`); the last is the page itself. A long trail keeps its first step

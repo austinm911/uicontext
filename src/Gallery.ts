@@ -11,7 +11,10 @@ import { filterItems } from "./Filter.ts"
 import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
+import { labels, localeOf, localeSource, withLocale } from "./Locale.ts"
+import { galleryLabels } from "./locale/en/gallery.ts"
+
+const { t } = labels(galleryLabels)
 
 // Gallery: records as cards (a database's gallery view). Each card is the record's title, an
 // optional cover image (`view.cover`: an image URL, or the first of a files field), and its first

@@ -3,7 +3,10 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { browserLabels } from "./locale/en/browser.ts"
+
+const { t } = labels(browserLabels)
 
 // Browser Panel: the browser an agent drives, shown beside its work so a person can see the real page
 // it's reading. Tabs with their site's mark and a close button, back, forward and reload, and an

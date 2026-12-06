@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { workspaceRailLabels } from "./locale/en/workspaceRail.ts"
+
+const { t } = labels(workspaceRailLabels)
 
 // Workspace Rail: the narrow strip at the far edge of a chat app: the workspaces you belong to, then
 // the app's top places (Home, DMs, Activity), each an icon with its name on hover. Only direct

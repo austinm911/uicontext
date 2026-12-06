@@ -1,0 +1,15 @@
+export const appShellLabels = {
+	"appShell.closePanellabel": "Close {panelLabel}",
+	"appShell.keyboardShortcuts": "Keyboard shortcuts (⌘/)",
+	"appShell.keyboardShortcuts2": "Keyboard shortcuts",
+	"appShell.moveToTheNextRegion": "Move to the next region",
+	"appShell.moveToThePreviousRegion": "Move to the previous region",
+	"appShell.resizeName": "Resize {name}",
+	"appShell.showKeyboardShortcuts": "Show keyboard shortcuts",
+	"appShell.showLabel": "Show {label}",
+	"appShell.showOrHideTheSidePanel": "Show or hide the side panel",
+	"appShell.showOrHideTheSidebar": "Show or hide the sidebar",
+	"appShell.status": "Status",
+	"appShell.tabs": "Tabs",
+	"appShell.then": "then",
+} as const

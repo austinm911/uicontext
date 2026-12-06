@@ -9,7 +9,10 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { contextMeterLabels } from "../locale/en/contextMeter.ts"
+
+const { t } = labels(contextMeterLabels)
 
 // Context Meter: how much of the model's context window a conversation has used. A small ring in the
 // composer fills as the chat grows; pressing it opens where the tokens go (instructions, files, the

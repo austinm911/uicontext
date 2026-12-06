@@ -3,7 +3,10 @@ import { Meter as KitMeter } from "effect/ui/kit"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, space } from "./tokens.stylex.ts"
-import { localeOf, t } from "./Locale.ts"
+import { labels, localeOf } from "./Locale.ts"
+import { meterLabels } from "./locale/en/meter.ts"
+
+const { t } = labels(meterLabels)
 
 // Meter: how much of a fixed amount is used, read at a glance: a server's disk and memory, a
 // battery, a drive's storage by kind of file. It stands still, unlike Progress, which moves toward

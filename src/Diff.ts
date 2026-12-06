@@ -10,7 +10,10 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { diffLabels } from "./locale/en/diff.ts"
+
+const { t } = labels(diffLabels)
 
 // Diff: before and after, for text or code. Lines are compared with Myers' algorithm and the words
 // inside a changed line with it again, so a one-word edit reads as one word. Removed text is a real

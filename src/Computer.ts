@@ -12,8 +12,12 @@ import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t, tParts, withLocale } from "./Locale.ts"
-import type { LabelKey } from "./locale/en.ts"
+import { labels, localeSource, withLocale } from "./Locale.ts"
+import { computerLabels } from "./locale/en/computer.ts"
+
+const english = computerLabels
+const { t, tParts } = labels(english)
+type LabelKey = keyof typeof english
 
 // Computer: watch an agent's computer or browser as it works. The screen is native media: an <img>
 // (an MJPEG stream, or the latest frame the app has), a <video> (a recording), or an <iframe> (an

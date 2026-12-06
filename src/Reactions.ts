@@ -5,7 +5,10 @@ import { Effect, Schema, Stream } from "effect"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { reactionsLabels } from "./locale/en/reactions.ts"
+
+const { t } = labels(reactionsLabels)
 
 // Reactions: the small emoji answers under a message ("👍 3"), and a picker to add one. A chip shows
 // the emoji and how many reacted; the reader's own reaction is tinted and pressed, and pressing a

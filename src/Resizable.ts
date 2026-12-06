@@ -6,7 +6,10 @@ import { Effect, Option, Queue, Schema, Stream } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, motion } from "./tokens.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { resizableLabels } from "./locale/en/resizable.ts"
+
+const { t } = labels(resizableLabels)
 
 // Resizable: panels side by side (or stacked) with a handle between each pair: a mail app's list and
 // message, an editor and its preview, a chat and its thread. Drag a handle, or focus it and use the

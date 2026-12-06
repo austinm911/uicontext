@@ -8,7 +8,10 @@ import { Button, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { statesLabels } from "./locale/en/states.ts"
+
+const { t } = labels(statesLabels)
 
 // Empty State: the states every screen has besides "here is your data".
 //

@@ -14,7 +14,10 @@ import { CropArea } from "./crop.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeOf, localeSource, t } from "../Locale.ts"
+import { labels, localeOf, localeSource } from "../Locale.ts"
+import { avatarUploadLabels } from "../locale/en/avatarUpload.ts"
+
+const { t } = labels(avatarUploadLabels)
 
 // Avatar Upload: a person's photo or a workspace's logo, with Upload, Change and Remove beside it.
 // Choosing, dropping or pasting a picture opens a cropper (a circle for a person, a rounded square

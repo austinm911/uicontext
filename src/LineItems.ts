@@ -7,7 +7,10 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { countLabel, currencyOf, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, currencyOf, labels, localeOf, localeSource } from "./Locale.ts"
+import { lineItemsLabels } from "./locale/en/lineItems.ts"
+
+const { t } = labels(lineItemsLabels)
 
 // LineItems: the lines of an invoice, a quote or a purchase order, typed in place: what it is, how
 // many, at what price, and the tax it takes. Each line's amount and the totals under them (subtotal,

@@ -8,7 +8,10 @@ import { sx } from "./Sx.ts"
 import { color, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { threadPaneLabels } from "./locale/en/threadPane.ts"
+
+const { t } = labels(threadPaneLabels)
 
 // Thread Pane: a reply thread opened beside a channel. Where there's room it's a panel at the
 // channel's side: focus moves to its heading when it opens and goes back to what opened it when it

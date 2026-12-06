@@ -38,7 +38,10 @@ export {
 	inboxRows,
 	SnoozeChoice,
 } from "./Inbox.core.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { inboxLabels } from "./locale/en/inbox.ts"
+
+const { t } = labels(inboxLabels)
 
 // K-INBOX: the things that changed or wait on the person, each linking to its object. Rows are
 // links (so opening one is a real navigation, middle-click included) in a list with one Tab stop:

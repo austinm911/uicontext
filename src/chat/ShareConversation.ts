@@ -9,7 +9,10 @@ import { relativeTime } from "../domain/Time.ts"
 import { Switch } from "../Switch.ts"
 import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, font, space, stroke, density } from "../tokens.stylex.ts"
-import { countLabel, localeSource, t } from "../Locale.ts"
+import { countLabel, labels, localeSource } from "../Locale.ts"
+import { shareConversationLabels } from "../locale/en/shareConversation.ts"
+
+const { t } = labels(shareConversationLabels)
 
 // Share Conversation: a read-only link to a chat as it is now. The link is a snapshot: messages sent
 // after it stay private until the person updates it, and the dialog says how many that is. Copy the

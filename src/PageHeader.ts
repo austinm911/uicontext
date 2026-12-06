@@ -5,7 +5,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, space } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { pageHeaderLabels } from "./locale/en/pageHeader.ts"
+
+const { t } = labels(pageHeaderLabels)
 
 const styles = stylex.create({
 	header: { display: "grid", gap: space.lg },

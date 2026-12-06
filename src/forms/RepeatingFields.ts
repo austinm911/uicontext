@@ -8,7 +8,10 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, density } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { rowsVars } from "./repeatingFields.stylex.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { repeatingFieldsLabels } from "../locale/en/repeatingFields.ts"
+
+const { t } = labels(repeatingFieldsLabels)
 
 // RepeatingFields: a group of fields someone adds rows to, such as teammates to invite (an email
 // and a role each) or an invoice's line items. Rows are added at the end, removed, and reordered by

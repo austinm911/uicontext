@@ -1,0 +1,17 @@
+export const calendarLabels = {
+	"calendar.aCalendarPlacesRecords": "A calendar places records on a date field. Add one to see these records by date.",
+	"calendar.createOnFormat": "{create} on {format}",
+	"calendar.dismiss": "Dismiss",
+	"calendar.hiddenMore": "{hidden} more",
+	"calendar.hiddenMoreOnFormat": "{hidden} more on {format}",
+	"calendar.labelByLabel": "{label} by {label2}",
+	"calendar.month": "Month",
+	"calendar.nextMonth": "Next month",
+	"calendar.noDateField": "No date field",
+	"calendar.previousMonth": "Previous month",
+	"calendar.showFewerOnFormat": "Show fewer on {format}",
+	"calendar.showLess": "Show less",
+	"calendar.titleAgenda": "{title} agenda",
+	"calendar.today": "Today",
+	"calendar.unnamedRecord": "Unnamed record",
+} as const

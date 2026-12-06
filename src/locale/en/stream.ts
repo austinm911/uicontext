@@ -1,0 +1,16 @@
+export const streamLabels = {
+	"stream.code": "Code",
+	"stream.copy": "Copy",
+	"stream.languageCode": "{language} code",
+	"stream.nameCode": "{name} code",
+	"stream.retry": "Retry",
+	"stream.scrollLongLines": "Scroll long lines",
+	"stream.showAllTolocalestringLines": "Show all {toLocaleString} lines",
+	"stream.showLess": "Show less",
+	"stream.stop": "Stop",
+	"stream.thinking": "Thinking…",
+	"stream.tolocalestringLines": " · {toLocaleString} lines",
+	"stream.wrap": "Wrap",
+	"stream.wrapLongLines": "Wrap long lines",
+	"stream.writing": "Writing",
+} as const

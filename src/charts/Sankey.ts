@@ -8,7 +8,10 @@ import { series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { frameStyles, slotOf } from "./Frame.ts"
-import { localeOf, localeSource, t } from "../Locale.ts"
+import { labels, localeOf, localeSource } from "../Locale.ts"
+import { sankeyLabels } from "../locale/en/sankey.ts"
+
+const { t } = labels(sankeyLabels)
 
 // SankeyChart: where things go from one stage to the next, as bands as wide as how many went: visits
 // from each source to signup and on to paid, a budget from income to spending, tickets from channel to

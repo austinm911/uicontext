@@ -7,7 +7,10 @@ import { Input } from "./FormControls.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { treeSelectLabels } from "./locale/en/treeSelect.ts"
+
+const { t } = labels(treeSelectLabels)
 
 // TreeSelect: a field that picks from a tree: a folder to move a file to, a category for a product,
 // the teams a rule applies to, a region inside a country. It opens a tree with a search: typing

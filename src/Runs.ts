@@ -24,7 +24,12 @@ import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { isLive, RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t, timeZoneOf, type LabelKey, withLocale } from "./Locale.ts"
+import { labels, localeOf, localeSource, timeZoneOf, withLocale } from "./Locale.ts"
+import { runsLabels } from "./locale/en/runs.ts"
+
+const english = runsLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Run History: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each

@@ -11,7 +11,10 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { avatarLabels } from "./locale/en/avatar.ts"
+
+const { t } = labels(avatarLabels)
 
 // Avatar: a person's picture, or their initials on a color fixed by their id, with an optional
 // presence dot. A picture that fails to load falls back to the initials. AvatarGroup stacks several

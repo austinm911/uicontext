@@ -12,7 +12,10 @@ import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { countLabel, localeSource, t } from "../Locale.ts"
+import { countLabel, labels, localeSource } from "../Locale.ts"
+import { projectKnowledgeLabels } from "../locale/en/projectKnowledge.ts"
+
+const { t } = labels(projectKnowledgeLabels)
 
 // Project Knowledge: what an assistant reads in every chat of a project. The files people added
 // (picked with Add, or dropped on the card), and the project's own instructions: how to behave and

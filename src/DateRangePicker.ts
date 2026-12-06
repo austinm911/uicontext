@@ -30,7 +30,10 @@ import {
 	UnavailableDates,
 } from "./dates/DateMath.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t, withLocale } from "./Locale.ts"
+import { labels, localeSource, withLocale } from "./Locale.ts"
+import { dateRangePickerLabels } from "./locale/en/dateRangePicker.ts"
+
+const { t } = labels(dateRangePickerLabels)
 
 // DateRangePicker: a report's period. The button shows the range, or the preset it matches ("Last
 // 7 days"). It opens two months side by side: press a first day, see the range follow the pointer

@@ -8,7 +8,10 @@ import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { channelSidebarLabels } from "./locale/en/channelSidebar.ts"
+
+const { t } = labels(channelSidebarLabels)
 
 // Channel Sidebar: a chat app's list of conversations, in sections: Starred, the reader's own
 // sections ("Launch"), Channels, Direct messages, Apps. Each row says what it is (# public, a lock for

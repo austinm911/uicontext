@@ -21,7 +21,10 @@ import {
 } from "./Blocks.ts"
 import { editor } from "./editor.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { editorBlocksLabels } from "./locale/en/editorBlocks.ts"
+
+const { t } = labels(editorBlocksLabels)
 
 // How Editor's blocks look, shared by the static copy (server, tests, read-only) and the live
 // editor's Mount, so the page doesn't shift when the editor takes over. `BlocksView` is also the

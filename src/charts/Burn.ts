@@ -7,7 +7,10 @@ import { color, corner, font, space } from "../tokens.stylex.ts"
 import { Chart } from "./Chart.ts"
 import { chart } from "./chart.stylex.ts"
 import type { ChartSeries } from "./Data.ts"
-import { localeOf, t } from "../Locale.ts"
+import { labels, localeOf } from "../Locale.ts"
+import { burnLabels } from "../locale/en/burn.ts"
+
+const { t } = labels(burnLabels)
 
 // BurnChart: a sprint, cycle or milestone between two dates, as work done against work planned. Above
 // the chart, the scope (and how much it grew), what's done and what's left, and a forecast in words:

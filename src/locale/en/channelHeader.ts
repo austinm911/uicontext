@@ -1,0 +1,15 @@
+export const channelHeaderLabels = {
+	"channelHeader.back": "Back",
+	"channelHeader.conversationOptions": "Conversation options",
+	"channelHeader.copyLink": "Copy link",
+	"channelHeader.everyNewMessage": "Every new message",
+	"channelHeader.inCallword": "In {callWord}",
+	"channelHeader.joinPeople": "Join · {people}",
+	"channelHeader.mentionsOnly": "Mentions only",
+	"channelHeader.mute": "Mute",
+	"channelHeader.nothing": "Nothing",
+	"channelHeader.notifyMeAbout": "Notify me about",
+	"channelHeader.startACallword": "Start a {callWord}",
+	"channelHeader.summarize": "Summarize",
+	"channelHeader.views": "Views",
+} as const

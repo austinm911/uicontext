@@ -1,0 +1,15 @@
+export const transcriptPlayerLabels = {
+	"transcriptPlayer.backSeconds": "Back 10 seconds",
+	"transcriptPlayer.noMatches": "No matches",
+	"transcriptPlayer.pause": "Pause",
+	"transcriptPlayer.play": "Play",
+	"transcriptPlayer.playFromClockSpeaker": "Play from {clock}, {speaker}",
+	"transcriptPlayer.player": "Player",
+	"transcriptPlayer.position": "Position",
+	"transcriptPlayer.searchLabel": "Search {label}",
+	"transcriptPlayer.searchTheTranscript": "Search the transcript",
+	"transcriptPlayer.speed": "Speed",
+	"transcriptPlayer.spokenclockOfSpokenclock": "{spokenClock} of {spokenClock2}",
+	"transcriptPlayer.transcriptFormatcount": "Transcript, {formatCount}",
+	"transcriptPlayer.whoTalkedHowMuch": "Who talked how much",
+} as const

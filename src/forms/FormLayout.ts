@@ -8,7 +8,10 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
 import { safeArea } from "../safeArea.stylex.ts"
-import { countLabel, localeSource, t } from "../Locale.ts"
+import { countLabel, labels, localeSource } from "../Locale.ts"
+import { formLayoutLabels } from "../locale/en/formLayout.ts"
+
+const { t } = labels(formLayoutLabels)
 
 // The frame around a form's fields: sections with a heading beside or above them, rows of two
 // fields that stack in a narrow container, the error summary at the top of a long form, the actions

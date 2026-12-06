@@ -3,7 +3,10 @@ import * as stylex from "@stylexjs/stylex"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { promptSuggestionsLabels } from "../locale/en/promptSuggestions.ts"
+
+const { t } = labels(promptSuggestionsLabels)
 
 // Prompt Suggestions: what an empty chat offers to start with, each sending (or filling in) its
 // prompt when pressed. As cards, a short title and the rest of the prompt, two columns where there's

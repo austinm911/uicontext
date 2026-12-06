@@ -1,0 +1,16 @@
+export const shareConversationLabels = {
+	"shareConversation.copyLink": "Copy link",
+	"shareConversation.createLink": "Create link",
+	"shareConversation.deleteLink": "Delete link",
+	"shareConversation.done": "Done",
+	"shareConversation.linkToTheChat": "Link to the chat",
+	"shareConversation.manySinceShared": "{messages} since you shared it aren't in the link.",
+	"shareConversation.oneSinceShared": "{messages} since you shared it isn't in the link.",
+	"shareConversation.saving": "Saving…",
+	"shareConversation.shareChat": "Share chat",
+	"shareConversation.sharedFormatcountRelativetime": "Shared {formatCount} · {relativeTime}",
+	"shareConversation.showMyNameOn": "Show my name on the shared chat",
+	"shareConversation.theSharedChatDoesn": "The shared chat doesn't show your name.",
+	"shareConversation.theSharedChatShows": "The shared chat shows your name.",
+	"shareConversation.updateLink": "Update link",
+} as const

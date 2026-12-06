@@ -29,8 +29,12 @@ import { formatDate, formatNumber, kindGlyph, kindLabel, Pill, ratingMax } from 
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
-import type { LabelKey } from "./locale/en.ts"
+import { labels, localeOf, localeSource } from "./Locale.ts"
+import { fieldEditorLabels } from "./locale/en/fieldEditor.ts"
+
+const english = fieldEditorLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Field Editor: a dialog to create a field or change one: its name, kind, description, and what the
 // kind needs: choices and their colors for a select, the format of a number (with a live preview),

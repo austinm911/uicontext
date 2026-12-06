@@ -7,7 +7,10 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { sheetLabels } from "./locale/en/sheet.ts"
+
+const { t } = labels(sheetLabels)
 
 // Sheet: a panel that slides in from the end, the start or the bottom of the screen, over the page:
 // filters, a record's details, a phone's menu. It's a modal dialog: focus moves in and stays, Escape

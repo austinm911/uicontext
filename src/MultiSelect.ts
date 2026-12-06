@@ -10,7 +10,10 @@ import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { multiSelectLabels } from "./locale/en/multiSelect.ts"
+
+const { t } = labels(multiSelectLabels)
 
 // MultiSelect: pick several from a known list: an issue's assignees, a project's teams, the regions
 // a deploy goes to. The picks show as chips in the field, each with its own remove button; the list

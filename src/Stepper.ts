@@ -6,7 +6,10 @@ import { Schema } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { stepperLabels } from "./locale/en/stepper.ts"
+
+const { t } = labels(stepperLabels)
 
 // Stepper: where someone is in a flow of several steps, such as a sign-up wizard, an import or
 // workspace setup. Each step is complete, current, upcoming, or has an error to fix; optional steps

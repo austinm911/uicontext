@@ -13,7 +13,10 @@ import { color, corner, density, font, space, stroke } from "../tokens.stylex.ts
 import { Availability, formatHoursRange, formatMinute, type HoursRange, rangesProblem } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { countLabel, given, localeOf, localeSource, t } from "../Locale.ts"
+import { countLabel, given, labels, localeOf, localeSource } from "../Locale.ts"
+import { availabilityEditorLabels } from "../locale/en/availabilityEditor.ts"
+
+const { t } = labels(availabilityEditorLabels)
 
 // AvailabilityEditor: when someone can be booked. Each weekday is on or off, with one or more
 // stretches of hours ("9:00 AM – 12:00 PM, 1:00 – 5:00 PM"); a day's hours copy to the rest of the

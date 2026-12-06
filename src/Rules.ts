@@ -11,7 +11,12 @@ import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeSource, t, type LabelKey } from "./Locale.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { rulesLabels } from "./locale/en/rules.ts"
+
+const english = rulesLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Agent Permissions: what an agent may do without asking.
 //

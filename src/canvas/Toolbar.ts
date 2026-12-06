@@ -8,7 +8,12 @@ import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, density, elevation, motion, space } from "../tokens.stylex.ts"
 import type { CanvasMode, CanvasTool } from "./Viewport.ts"
-import { type LabelKey, localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { toolbarLabels } from "../locale/en/toolbar.ts"
+
+const english = toolbarLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Toolbar: the floating toolbar of a canvas, at its top or bottom. Tools sit in groups; a group with
 // more than one tool shows the one in use and a small arrow that opens the others, so shapes, pens

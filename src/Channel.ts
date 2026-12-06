@@ -21,7 +21,10 @@ import { Reasoning, Thinking } from "./Stream.ts"
 import { groupMessages, type Grouped, MessageAction, ConversationMessage } from "./Conversation.ts"
 import { safeArea } from "./safeArea.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { countLabel, localeOf, localeSource, t, withNotes } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource, withNotes } from "./Locale.ts"
+import { channelLabels } from "./locale/en/channel.ts"
+
+const { t } = labels(channelLabels)
 
 // Channel: a team's timeline, where people and agents talk. Days are separated ("Today",
 // "Yesterday", "Monday, November 30") by a date that sticks to the top while you scroll through its

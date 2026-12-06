@@ -5,7 +5,10 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { imageAnnotatorLabels } from "./locale/en/imageAnnotator.ts"
+
+const { t } = labels(imageAnnotatorLabels)
 
 // ImageAnnotator: notes pinned to places on a picture: feedback on a design, a bug on a screenshot,
 // a fix marked on a floor plan. Click the picture where the note goes, write it, and a numbered

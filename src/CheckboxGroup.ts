@@ -3,7 +3,10 @@ import * as stylex from "@stylexjs/stylex"
 import { Checkbox } from "./Checkbox.ts"
 import { type Style, sx, liveRegion } from "./Sx.ts"
 import { color, density, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { checkboxGroupLabels } from "./locale/en/checkboxGroup.ts"
+
+const { t } = labels(checkboxGroupLabels)
 
 // CheckboxGroup: several choices under one question, any number of them on: which emails to get,
 // which regions a webhook fires for, which fields an export includes. A legend asks the question,

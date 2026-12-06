@@ -9,7 +9,10 @@ import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { tabStripLabels } from "./locale/en/tabStrip.ts"
+
+const { t } = labels(tabStripLabels)
 
 // Tab Strip: document tabs over the app's main area, as an editor or a browser has them: one per
 // open thing, opened, closed and reordered by the person. Not the tabs inside a page (`Tabs`), which

@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { descriptionListLabels } from "./locale/en/descriptionList.ts"
+
+const { t } = labels(descriptionListLabels)
 
 // DescriptionList: a record's facts as label and value pairs: an order's number, total and address,
 // a server's region and IP, an invoice's dates. `rows` puts the label beside its value and stacks

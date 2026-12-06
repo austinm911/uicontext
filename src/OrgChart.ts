@@ -7,7 +7,10 @@ import { initials } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource } from "./Locale.ts"
+import { orgChartLabels } from "./locale/en/orgChart.ts"
+
+const { t } = labels(orgChartLabels)
 
 // OrgChart: who reports to whom: a company's people page, a team directory, the agents under an
 // orchestrator. Cards in a top-down tree joined by lines; each with reports has a count to open or

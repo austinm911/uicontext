@@ -7,7 +7,10 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, font, motion, space, density } from "../tokens.stylex.ts"
 import { ShowThumbnail } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
-import { localeSource, t } from "../Locale.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { partsLabels } from "../locale/en/parts.ts"
+
+const { t } = labels(partsLabels)
 
 // Pieces the upload controls share: the upload mark, a file's thumbnail or kind tile, a thin
 // progress bar, and the list of files the rules turned away.

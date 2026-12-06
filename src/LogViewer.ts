@@ -6,7 +6,10 @@ import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { logViewerLabels } from "./locale/en/logViewer.ts"
+
+const { t } = labels(logViewerLabels)
 
 // LogViewer: the lines a deploy, a job, an agent's run or a server writes, as they come: each with
 // its time, its level and where it came from. It follows the newest line until the reader scrolls

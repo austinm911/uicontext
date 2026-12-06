@@ -9,8 +9,12 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { localeSource, t, type LabelKey } from "../Locale.ts"
-import { en } from "../locale/en.ts"
+import { labels, localeSource } from "../Locale.ts"
+import { composerControlsLabels } from "../locale/en/composerControls.ts"
+
+const english = composerControlsLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 // Composer Controls: the switches that sit in a chat composer beside the model. `ResearchToggle`
 // turns research on for the next message: the assistant searches and reads many sources and writes
@@ -190,7 +194,7 @@ const EffortPickerAgent = Agent.contract({
 	id: (props: EffortPickerProps) => props.agentId ?? "effort-picker",
 	label: () => "Effort",
 	snapshot: { schema: Schema.Struct({ value: Effort }), from: (_model: EffortPickerModel, props) => ({ value: props.value }) },
-	choices: () => effortLevels.map((l) => ({ value: l.id, label: en[l.label] })),
+	choices: () => effortLevels.map((l) => ({ value: l.id, label: english[l.label] })),
 	actions: {
 		PickedEffort: {
 			description: "Set how hard the model thinks before it answers: low, medium or high",

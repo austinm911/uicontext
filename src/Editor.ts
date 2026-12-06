@@ -52,8 +52,12 @@ import { blockStyles, BlocksView, isPerson } from "./EditorBlocks.ts"
 import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFile, Trigger } from "./EditorMount.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
-import type { LabelKey } from "./locale/en.ts"
+import { countLabel, labels, localeSource } from "./Locale.ts"
+import { editorLabels } from "./locale/en/editor.ts"
+
+const english = editorLabels
+const { t } = labels(english)
+type LabelKey = keyof typeof english
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 

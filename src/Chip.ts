@@ -4,7 +4,10 @@ import * as stylex from "@stylexjs/stylex"
 import { iconStroke } from "./IconStroke.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { chipLabels } from "./locale/en/chip.ts"
+
+const { t } = labels(chipLabels)
 
 // Chip: a small rounded label you can act on: a filter that's on ("Status: Open ×"), a link to a
 // collection ("Linen"), a choice among several ("Remote"). With `onPress` it's a button, and with

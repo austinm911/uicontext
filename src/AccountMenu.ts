@@ -10,7 +10,10 @@ import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { labels, localeSource } from "./Locale.ts"
+import { accountMenuLabels } from "./locale/en/accountMenu.ts"
+
+const { t } = labels(accountMenuLabels)
 
 // App Shell's account menu: the sidebar's first row. A button with the workspace (its mark and name) or
 // the signed-in person opens a menu (the kit's `Menu`, in the top layer): who is signed in, the

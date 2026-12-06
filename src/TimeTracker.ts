@@ -8,7 +8,10 @@ import { series } from "./charts/chart.stylex.ts"
 import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
+import { countLabel, labels, localeOf, localeSource, timeZoneOf } from "./Locale.ts"
+import { timeTrackerLabels } from "./locale/en/timeTracker.ts"
+
+const { t } = labels(timeTrackerLabels)
 
 // TimeTracker: a running timer and the time it has logged: what you're working on, for which
 // project, ticking while it runs, then the day's entries under it with each day's total. Start

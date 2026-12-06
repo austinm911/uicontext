@@ -7,7 +7,10 @@ import { series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { frameStyles, Legend, slotOf } from "./Frame.ts"
-import { countLabel, localeOf, t } from "../Locale.ts"
+import { countLabel, labels, localeOf } from "../Locale.ts"
+import { treemapLabels } from "../locale/en/treemap.ts"
+
+const { t } = labels(treemapLabels)
 
 // K-TREEMAP: how a whole splits into many parts, as tiles whose areas are their values: cloud spend
 // by service, disk by folder, revenue by product. Parts can belong to groups, each its own color,
