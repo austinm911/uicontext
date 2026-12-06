@@ -1055,7 +1055,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .section-head > div { display: grid; gap: .5rem; }
 .app-grid-label { margin-top: 1.5rem; color: var(--muted); font-size: .875rem; font-weight: 500; }
 .app-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
-.app-card { display: grid; grid-template-rows: auto auto 1fr; height: 100%; border: 1px solid var(--line); border-radius: .875rem; overflow: clip; background: var(--surface); transition: border-color var(--fast) var(--ease), box-shadow 200ms var(--ease-out); }
+.app-card { display: grid; grid-template-rows: auto auto 1fr auto; height: 100%; border: 1px solid var(--line); border-radius: .875rem; overflow: clip; background: var(--surface); transition: border-color var(--fast) var(--ease), box-shadow 200ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .app-card:hover { border-color: var(--strong-line); box-shadow: var(--shadow-lift); } }
 .app-card-bar { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding-block: .375rem; padding-inline: .875rem .625rem; border-bottom: 1px solid var(--line); background: var(--subtle); color: var(--ink); text-decoration: none; touch-action: manipulation; }
 /* a long name wraps rather than losing its end */
@@ -1072,6 +1072,10 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .app-card-scale [inert] { pointer-events: none; }
 /* a still of the app's first screen, painted only near the viewport */
 .app-still { content-visibility: auto; contain-intrinsic-size: 1200px 750px; overflow: hidden; }
+.app-card-docs { justify-self: start; display: inline-flex; align-items: center; gap: .25rem; margin: 0 .875rem .875rem; color: var(--ink); font-size: .8125rem; font-weight: 500; text-decoration: none; }
+.app-card-docs > svg:dir(rtl) { scale: -1 1; }
+@media (hover: hover) and (pointer: fine) { .app-card-docs:hover { text-decoration: underline; } }
+.app-card-docs:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: .25rem; }
 .app-card-description { align-self: start; margin: .75rem .875rem .875rem; color: var(--muted); font-size: .8125rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* a fingertip gets 44px targets */

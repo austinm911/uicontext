@@ -13,6 +13,7 @@ import * as AgentConfirm from "../../src/agent/AgentConfirm.ts"
 import * as AgentPage from "../../src/agent/AgentPage.ts"
 import { allow } from "./agent.config.ts"
 import { deferredStill, stillPath, stillSlugs } from "./landing/apps.ts"
+import { nestAppHeadingsHtml } from "./landing/headings.ts"
 import { fillStills, renderStill, stillFile } from "./landing/still.server.ts"
 import { allPaths, twinPaths } from "./pages.ts"
 import { Site, SiteRoute } from "./Site.ts"
@@ -34,7 +35,7 @@ const Home = HttpRouter.use(Effect.fnUntraced(function* (router) {
 		render.pipe(
 			Effect.provide(Router.static({ routes: SiteRoute, url: request.url })),
 			Effect.provideContext(services),
-			Effect.map((rendered) => HttpServerResponse.text(fillStills(document(rendered)), { contentType: "text/html" })),
+			Effect.map((rendered) => HttpServerResponse.text(nestAppHeadingsHtml(fillStills(document(rendered))), { contentType: "text/html" })),
 		))
 }))
 

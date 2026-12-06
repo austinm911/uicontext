@@ -3,12 +3,14 @@ import type { View } from "effect/ui"
 import { Html } from "effect/ui/html"
 import { Effect, Queue, Schema, Stream } from "effect"
 import { Popover, PopoverTrigger } from "../../src/Popover.ts"
+import { blockHref } from "./BlockCatalog.ts"
 import { installCommand } from "./components.ts"
 import { CopyIcon } from "./Copy.ts"
 import { Icon } from "./icons.ts"
 import { installCommandFor } from "./Install.ts"
 import { cardWake, deferredStill, flagships, type LandingApp, moreApps, piecesOf, previewHref, stillHref } from "./landing/apps.ts"
 import { AppIsland, preloadWhenIdle, type Wake } from "./landing/AppIsland.ts"
+import { nestAppHeadings } from "./landing/headings.ts"
 import { AppIcon } from "./landing/icons.ts"
 import { templateRoot } from "./templateRoots.ts"
 
@@ -57,6 +59,11 @@ const PreloadApp = Command.make("Landing.PreloadApp", { args: { slug: Schema.Str
 /** Loads every flagship's code once the browser is idle, so switching tabs never waits. */
 const PreloadFlagships = Mount.make("Landing.PreloadFlagships", {}, () =>
 	Effect.sync(() => preloadWhenIdle(flagships.map(({ slug }) => slug))).pipe(Effect.as(Component.noop)))
+
+/** The apps' h1s read as level 2, under the page's title. */
+const NestHeadings = Mount.makeStream("Landing.NestHeadings", {}, (node: HTMLElement) =>
+	Stream.callback<Message>(() => Effect.acquireRelease(Effect.sync(() => nestAppHeadings(node)), (stop) => Effect.sync(stop))),
+)
 
 /**
  * Escape that the app didn't use (no popup or dialog open in it) hands focus back to the tabs, so a
@@ -116,6 +123,7 @@ const AppCard = <M>(h: Html.H<M>, app: LandingApp, heading: "h3", wake: Wake) =>
 				),
 			),
 			h.p.attr("class", "app-card-description").children(app.template.description),
+			h.a.attrs({ class: "app-card-docs", href: blockHref(app.slug), "aria-label": `${app.name} docs` }).children("Docs", Icon(h, "arrow", 13)),
 		),
 	)
 
@@ -152,9 +160,9 @@ export const Landing = Html.component({
 	},
 	view: (h, { active, pieces }): View.Content<Message> => {
 		const app = flagships.find(({ slug }) => slug === active) ?? first
-		const install = installCommandFor("npm", "board")
+		const install = installCommandFor("npm", app.slug)
 		const parts = piecesOf(app.template)
-		return h.div.attr("class", "landing").children(
+		return h.div.attr("class", "landing").onMount(NestHeadings({})).children(
 			h.section.attrs({ class: "hero", "aria-labelledby": "hero-title" }).children(
 				h.h1.attr("id", "hero-title").children("Start from a working app"),
 				h.p.attr("class", "hero-sub").children(
@@ -212,6 +220,7 @@ export const Landing = Html.component({
 										h.li.key(piece.slug).children(h.a.attr("href", piece.href).children(piece.title)))),
 								],
 							}),
+							h.a.attrs({ class: "stage-action", href: blockHref(app.slug), "aria-label": `${app.name} docs` }).children("Docs"),
 							CopyIcon(h, { key: "install", props: { value: installCommand(app.slug), label: `Copy the command that installs ${app.name}`, text: "Install" } }),
 							h.a.attrs({ class: "stage-action stage-action--primary", href: previewHref(app.slug) }).children("Open full app", Icon(h, "diagonal", 13)),
 						),
