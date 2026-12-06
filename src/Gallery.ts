@@ -190,6 +190,8 @@ const styles = stylex.create({
 	gridCompact: { gap: space.md, padding: { default: space.md, "@container (max-width: 480px)": space.sm } },
 	small: { gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 180px), 1fr))" },
 	large: { gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))" },
+	// nothing to scroll, so no scroll box a keyboard can't reach
+	emptyRoot: { display: "flex", flexDirection: "column", minHeight: 0 },
 	scroller: { overflowY: "auto", overscrollBehavior: "contain", minHeight: 0, containerType: "inline-size" },
 	cell: { display: "flex", minWidth: 0 },
 	card: {
@@ -326,7 +328,7 @@ export const Gallery = Html.component({
 			return SkeletonList(h, { label: t(h, "gallery.loadingLabel", { label: props.label }), shape: "block" })
 		}
 		if (records.length === 0 && props.create === undefined) {
-			return h.div.attrs(sx(styles.scroller)).children(
+			return h.div.attrs(sx(styles.emptyRoot)).children(
 				// the caller's own empty state, when it passes `slots.empty`, replaces this one
 				h.div.attrs(sx(slot.box)).children(h.slots.empty),
 				h.div.attrs(sx(slot.fallback)).children(
