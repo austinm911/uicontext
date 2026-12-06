@@ -10,7 +10,7 @@ const styles = stylex.create({
 })
 
 // 40 projects to scroll through
-const projects: ReadonlyArray<MenuEntry> = Array.from({ length: 40 }, (_, i) => ({ _tag: "Item", value: `move:${i}`, label: `Project ${i + 1}` }))
+const projects: ReadonlyArray<Exclude<MenuEntry, { readonly _tag: "Submenu" }>> = Array.from({ length: 40 }, (_, i) => ({ _tag: "Item", value: `move:${i}`, label: `Project ${i + 1}` }))
 
 // a label that wraps, one long German word, emoji, Chinese and Arabic, a long shortcut, a radio
 // group of hard names, a one-letter item and a submenu of 40

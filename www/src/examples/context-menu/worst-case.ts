@@ -35,7 +35,7 @@ const files = [
 ]
 
 // 30 folders to scroll through
-const folders: ReadonlyArray<MenuEntry> = Array.from({ length: 30 }, (_, i) => ({ _tag: "Item", value: `move:${i}`, label: `Folder ${i + 1}` }))
+const folders: ReadonlyArray<Exclude<MenuEntry, { readonly _tag: "Submenu" }>> = Array.from({ length: 30 }, (_, i) => ({ _tag: "Item", value: `move:${i}`, label: `Folder ${i + 1}` }))
 
 const entries: ReadonlyArray<MenuEntry> = [
 	{ _tag: "Item", value: "open", label: "Open with the default app for this kind of file", shortcut: "enter" },

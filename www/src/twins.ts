@@ -243,7 +243,7 @@ const componentTwin = async (item: CatalogItem) => {
 			"## Keyboard and accessibility",
 			keyboardSection(item.slug),
 			(pieceOf(item.slug)?.accessibility ?? []).map((note) => `- ${words(note)}`).join("\n"),
-		].filter((part) => part !== null && part !== "").flat(),
+		].filter((part): part is string => part !== null && part !== ""),
 		"## Installation",
 		install(item.slug),
 		files.length === 0 ? null : [`It writes these files:`, files.map((file) => `- ${code(file)}`).join("\n")],

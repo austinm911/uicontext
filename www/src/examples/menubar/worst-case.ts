@@ -11,9 +11,9 @@ import { germanLabel, longFile } from "../_shared/worst-case.ts"
 const styles = stylex.create({ stack: { display: "grid", gap: space.lg, inlineSize: "min(100%, 28rem)" } })
 
 // 60 recent files to scroll through, the first with a long name
-const recent: ReadonlyArray<MenuEntry> = [
+const recent: ReadonlyArray<Exclude<MenuEntry, { readonly _tag: "Submenu" }>> = [
 	{ _tag: "Item", value: "recent:0", label: longFile },
-	...Array.from({ length: 59 }, (_, i): MenuEntry => ({ _tag: "Item", value: `recent:${i + 1}`, label: `Untitled ${i + 2}` })),
+	...Array.from({ length: 59 }, (_, i): Exclude<MenuEntry, { readonly _tag: "Submenu" }> => ({ _tag: "Item", value: `recent:${i + 1}`, label: `Untitled ${i + 2}` })),
 ]
 
 const file: ReadonlyArray<MenuEntry> = [

@@ -56,7 +56,7 @@ export const ComputerWorstCase = <M>(h: Html.H<M>) =>
 				label: `${bot.name}'s browser`,
 				tabs,
 				current: "unbroken",
-				children: h.p.attrs(sx(styles.page)).children(unbroken),
+				children: [h.p.attrs(sx(styles.page)).children(unbroken)],
 			}),
 		),
 	)
