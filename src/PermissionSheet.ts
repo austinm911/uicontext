@@ -5,6 +5,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { AppMark, type WorkConnector } from "./WorkRail.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Permission Sheet: what an agent may do in each of your apps, and the moment it asks.
 //
@@ -85,16 +86,16 @@ export const PermissionList = <M>(h: Html.H<M>, options: {
 	readonly style?: Style
 }) =>
 	h.div.attrs(sx(styles.wrap, options.style)).children(
-		h.ul.attrs({ "aria-label": options.label ?? "App permissions", ...sx(styles.list) }).children(options.apps.map((app) => h.li.key(app.id).attrs(sx(styles.row)).children(
+		h.ul.attrs({ "aria-label": options.label ?? t(h, "permissionSheet.appPermissions"), ...sx(styles.list) }).children(options.apps.map((app) => h.li.key(app.id).attrs(sx(styles.row)).children(
 			AppMark(h, app.mark, styles.mark),
 			h.span.attrs(sx(styles.text)).children(
 				h.span.attrs({ id: `permission-${app.id}`, ...sx(styles.name) }).children(app.name),
 				app.description !== undefined && h.span.attrs(sx(styles.description)).children(app.description),
 			),
 			app.disconnected === true
-				? h.span.attrs(sx(styles.off)).children("Not connected")
+				? h.span.attrs(sx(styles.off)).children(t(h, "permissionSheet.notConnected"))
 				: h.div.attrs(sx(styles.control)).children(SegmentedControl(h, {
-					key: app.id, label: `${app.name}: what the agent may do`, value: app.access, size: "sm", fullWidth: true,
+					key: app.id, label: t(h, "permissionSheet.nameWhatTheAgent", { name: app.name }), value: app.access, size: "sm", fullWidth: true,
 					options: choices, onChange: (value) => options.onChange(app.id, value === "always" || value === "never" ? value : "ask"),
 				})),
 		))),
@@ -134,25 +135,25 @@ export const PermissionRequest = <M>(h: Html.H<M>, options: PermissionRequestOpt
 		return h.div.attrs({ role: "status", ...sx(styles.request, styles.settled, options.style) }).children(
 			h.p.attrs(sx(styles.answer)).children(
 				h.span.attrs(sx(allowed ? styles.allowed : styles.denied)).children(Svg(h, allowed ? "m5 12 5 5L20 7" : "M6 6l12 12M18 6 6 18", 14)),
-				allowed ? "Allowed for this session: " : "Denied: ",
+				allowed ? t(h, "permissionSheet.allowedForThisSession") : t(h, "permissionSheet.denied"),
 				h.span.attrs(sx(styles.answerApps)).children(names(options.apps)),
 			),
 		)
 	}
-	return h.section.attrs({ "aria-label": `${options.agent} wants to use ${names(options.apps)}`, ...sx(styles.request, options.style) }).children(
-		h.p.attrs(sx(styles.head)).children(h.span.attrs(sx(styles.headIcon)).children(Svg(h, "M4 4l6.5 16 2.3-6.7L19.5 11 4 4Z", 18)), `${options.agent} wants to use:`),
-		h.ul.attrs({ "aria-label": "Apps", ...sx(styles.apps) }).children(options.apps.map((app) => h.li.key(app.id).attrs(sx(styles.app)).children(
+	return h.section.attrs({ "aria-label": t(h, "permissionSheet.agentWantsToUse", { agent: options.agent, names: names(options.apps) }), ...sx(styles.request, options.style) }).children(
+		h.p.attrs(sx(styles.head)).children(h.span.attrs(sx(styles.headIcon)).children(Svg(h, "M4 4l6.5 16 2.3-6.7L19.5 11 4 4Z", 18)), t(h, "permissionSheet.agentWantsToUse2", { agent: options.agent })),
+		h.ul.attrs({ "aria-label": t(h, "permissionSheet.apps"), ...sx(styles.apps) }).children(options.apps.map((app) => h.li.key(app.id).attrs(sx(styles.app)).children(
 			h.span.attrs(sx(styles.appLine)).children(
 				AppMark(h, app.mark),
 				h.span.attrs(sx(styles.appName)).children(app.name),
-				h.span.attrs(sx(styles.scope, app.scope === "view" && styles.view)).children(app.scope === "full" ? "Full control" : "View only"),
+				h.span.attrs(sx(styles.scope, app.scope === "view" && styles.view)).children(app.scope === "full" ? t(h, "permissionSheet.fullControl") : t(h, "permissionSheet.viewOnly")),
 			),
 			app.warning !== undefined && h.span.attrs(sx(styles.warning)).children(Svg(h, "M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z", 14), app.warning),
 		))),
 		options.note !== undefined && h.p.attrs(sx(styles.note)).children(options.note),
 		h.div.attrs(sx(styles.actions)).children(
-			h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", emphasis: "outline" })) }).disabled(options.answering === true).on("click", options.onDeny).children("Deny"),
-			h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", tone: "primary" })) }).disabled(options.answering === true).on("click", options.onAllow).children("Allow for this session"),
+			h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", emphasis: "outline" })) }).disabled(options.answering === true).on("click", options.onDeny).children(t(h, "permissionSheet.deny")),
+			h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", tone: "primary" })) }).disabled(options.answering === true).on("click", options.onAllow).children(t(h, "permissionSheet.allowForThisSession")),
 		),
 	)
 }

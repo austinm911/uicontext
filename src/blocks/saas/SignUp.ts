@@ -12,6 +12,7 @@ import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, LegalLinks, OrDivi
 import { AuthProvider, emailProblem, errorOf, FocusById, isPending, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
 import { MIN_PASSWORD, PasswordInput, StrengthMeter } from "./Password.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Make an account: name, work email and a new password with a strength meter, and the terms to
 // agree to. The meter advises; the rule is MIN_PASSWORD characters. The app makes the account
@@ -88,6 +89,7 @@ export const SignUp = Html.component({
 	model: SignUpModel,
 	message: SignUpMessage,
 	events: SignUpEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, password: "", shown: false, tried: false }),
 }).make({
 	init: () => ({ name: "", email: "", password: "", shown: false, terms: false, tried: false, edited: false }),

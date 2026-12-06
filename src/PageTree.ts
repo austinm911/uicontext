@@ -12,6 +12,7 @@ import { pageRow } from "./pageTree.stylex.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // PageTree: the pages of a workspace as a tree in the sidebar, in sections: Favorites (pages the
 // person starred, with their subpages), Workspace (pages everyone shares) and Private (the person's
@@ -667,7 +668,7 @@ export const PageTree = Html.component({
 	model: PageTreeModel,
 	message: PageTreeMessage,
 	events: PageTreeEvents,
-	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, drop: null, dragging: null, renaming: null }),
 }).make({
 	init: () => ({ expanded: [], shut: [], closed: [], focus: null, renaming: null, drop: null, typed: "", following: null, dragging: null }),
@@ -973,7 +974,7 @@ export const PageTree = Html.component({
 							renaming
 								? h.input
 										.ref(RenameInput)
-										.attrs({ type: "text", "aria-label": "Page title", ...sx(styles.rename) })
+										.attrs({ type: "text", "aria-label": t(h, "pageTree.pageTitle"), ...sx(styles.rename) })
 										.value(model.renaming?.draft ?? "")
 										.on("input", ({ value }) => PageTreeMessage.UpdatedRename({ value }))
 										.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? PageTreeMessage.PressedRenameKey({ press: key }) : undefined), {
@@ -991,7 +992,7 @@ export const PageTree = Html.component({
 										Menu(h, {
 											key: row.key,
 											// the row opens it with Shift+F10, so the tree stays one Tab stop
-											props: { label: `Actions for ${label}`, entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
+											props: { label: t(h, "pageTree.actionsForLabel", { label }), entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
 											onEmit: only({
 												RequestedPick: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
 											}),
@@ -999,7 +1000,7 @@ export const PageTree = Html.component({
 									),
 									may(props, "create") &&
 										h.button
-											.attrs({ type: "button", tabindex: "-1", "aria-label": `Add a page inside ${label}`, title: "Add a page inside", ...sx(styles.add) })
+											.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "pageTree.addAPageInside", { label }), title: t(h, "pageTree.addAPageInside2"), ...sx(styles.add) })
 											.on("click", PageTreeMessage.ClickedAddInside({ key: row.key }), { preventDefault: true })
 											.children(Plus(h)),
 								),
@@ -1010,7 +1011,7 @@ export const PageTree = Html.component({
 							children.length === 0 &&
 								h.li
 									.attrs({ role: "none", ...sx(styles.empty, indent(row.level + 1)) })
-									.children(page.hasChildren === true ? "Loading…" : "No pages inside"),
+									.children(page.hasChildren === true ? t(h, "pageTree.loading") : t(h, "pageTree.noPagesInside")),
 						),
 				)
 		}
@@ -1052,13 +1053,13 @@ export const PageTree = Html.component({
 							section !== "favorites" &&
 								may(props, "create") &&
 								h.button
-									.attrs({ type: "button", "aria-label": `New page in ${sectionTitle(props, section)}`, title: "New page", ...sx(styles.add, styles.sectionAdd) })
+									.attrs({ type: "button", "aria-label": t(h, "pageTree.newPageInSectiontitle", { sectionTitle: sectionTitle(props, section) }), title: t(h, "pageTree.newPage"), ...sx(styles.add, styles.sectionAdd) })
 									.on("click", PageTreeMessage.ClickedSectionAdd({ section }))
 									.children(Plus(h)),
 						),
 						!closed &&
 							(rows.length === 0
-								? h.p.attrs(sx(styles.empty)).children(section === "private" ? "Pages only you can see" : "No pages yet")
+								? h.p.attrs(sx(styles.empty)).children(section === "private" ? t(h, "pageTree.pagesOnlyYouCan") : t(h, "pageTree.noPagesYet"))
 								: h.ul
 										.attrs({ id: treeId, role: "tree", "aria-labelledby": titleId, ...sx(styles.list) })
 										.children(...tops.map((row) => rowView(row, byParent, tabStop)))),

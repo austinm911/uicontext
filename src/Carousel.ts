@@ -7,6 +7,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, elevation, motion, space, stroke } from "./tokens.stylex.ts"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Carousel: a row of slides you swipe, scroll or step through: product shots, onboarding cards,
 // templates to start from. It's a native scroll-snap row, so a finger, a trackpad and a scroll wheel
@@ -112,7 +113,7 @@ export const CarouselParts = Html.component({
 	}),
 	model: Schema.Struct({ index: Schema.Number, atStart: Schema.Boolean, atEnd: Schema.Boolean, target: Schema.Number, nonce: Schema.Number, moving: Schema.Boolean }),
 	message: CarouselMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	restore: false,
 }).make({
 	init: () => ({ index: 0, atStart: true, atEnd: false, target: 0, nonce: 0, moving: false }),
@@ -134,21 +135,21 @@ export const CarouselParts = Html.component({
 		index: model.index,
 		atStart: model.atStart,
 		atEnd: model.atEnd,
-		root: p.part((b) => b.attrs({ role: "region", "aria-roledescription": "carousel", "aria-label": p.props.label })),
+		root: p.part((b) => b.attrs({ role: "region", "aria-roledescription": t(p, "carousel.carousel"), "aria-label": p.props.label })),
 		track: p.part("div", (b) =>
 			b
-				.attrs({ tabindex: "0", "aria-label": `${p.props.label}, use the arrow keys to move between slides` })
+				.attrs({ tabindex: "0", "aria-label": t(p, "carousel.labelUseTheArrow", { label: p.props.label }) })
 				.on("keydown", ({ key, alt, ctrl, meta }) =>
 					!alt && !ctrl && !meta && (key === "ArrowLeft" || key === "ArrowRight" || key === "Home" || key === "End") ? CarouselMessage.PressedKey({ key }) : undefined, { preventDefault: true })
 				.onMount(TrackCarousel({ target: model.target, nonce: model.nonce }))),
 		slide: p.part((b, index: number) =>
-			b.attrs({ role: "group", "aria-roledescription": "slide", "aria-label": `${index + 1} of ${p.props.count}`, "data-current": index === model.index ? "" : undefined })),
+			b.attrs({ role: "group", "aria-roledescription": t(p, "carousel.slide"), "aria-label": t(p, "carousel.nOfCount", { n: index + 1, count: p.props.count }), "data-current": index === model.index ? "" : undefined })),
 		previous: p.part("button", (b) =>
-			b.attrs({ type: "button", "aria-label": "Previous slide" }).disabled(model.atStart).on("click", CarouselMessage.ClickedPrevious())),
+			b.attrs({ type: "button", "aria-label": t(p, "carousel.previousSlide") }).disabled(model.atStart).on("click", CarouselMessage.ClickedPrevious())),
 		next: p.part("button", (b) =>
-			b.attrs({ type: "button", "aria-label": "Next slide" }).disabled(model.atEnd).on("click", CarouselMessage.ClickedNext())),
+			b.attrs({ type: "button", "aria-label": t(p, "carousel.nextSlide") }).disabled(model.atEnd).on("click", CarouselMessage.ClickedNext())),
 		dot: p.part("button", (b, index: number) =>
-			b.attrs({ type: "button", "aria-label": `Slide ${index + 1}`, "aria-current": index === model.index ? "true" : undefined }).on("click", CarouselMessage.ClickedDot({ index }))),
+			b.attrs({ type: "button", "aria-label": t(p, "carousel.slideN", { n: index + 1 }), "aria-current": index === model.index ? "true" : undefined }).on("click", CarouselMessage.ClickedDot({ index }))),
 	}),
 })
 
@@ -287,7 +288,7 @@ export const Carousel = <M, A>(h: Html.H<M>, options: CarouselOptions<M, A>) => 
 						)
 					: null,
 				// says where you are after a move, once, without reading every slide
-				h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(count > 1 ? `Slide ${carousel.index + 1} of ${count}` : ""),
+				h.div.attrs({ "aria-live": "polite", ...sx(styles.live) }).children(count > 1 ? t(h, "carousel.slideNOfCount", { n: carousel.index + 1, count }) : ""),
 			),
 	})
 }

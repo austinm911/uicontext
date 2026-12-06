@@ -12,6 +12,7 @@ import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { PullRequestCheck } from "./PullRequest.ts"
 import { formatElapsed, Spinner } from "./ToolCallGroup.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // CI Checks: a branch's CI checks. A row of counts (in progress, passed, failed, skipped), then each
 // check with its status in words, how long it took and why it failed, with Re-run on a failed one.
@@ -193,6 +194,7 @@ export const Checks = Html.component({
 	model: Schema.Struct({}),
 	message: ChecksMessage,
 	events: ChecksEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({}),
 	subscriptions: ($) => [ChecksAgent($)],
@@ -205,7 +207,7 @@ export const Checks = Html.component({
 	},
 	view: (h) => {
 		const props = h.props
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const { counts } = checksSummary(props.checks)
 		const pending = pendingRequest(props)
 		const refusal = props.outcome?._tag === "Refused" ? props.outcome.reason : null
@@ -215,19 +217,19 @@ export const Checks = Html.component({
 			["Failed", counts.failed, "failed"],
 			["Skipped", counts.skipped, "skipped"],
 		] as const
-		return h.section.attrs({ "aria-label": props.label ?? "CI checks", ...sx(styles.root) }).children(
+		return h.section.attrs({ "aria-label": props.label ?? t(h, "checks.ciChecks"), ...sx(styles.root) }).children(
 			h.dl.attrs(sx(styles.counts)).children(tiles.map(([label, n, status]) =>
 				h.div.key(label).attrs(sx(styles.count)).children(
 					h.dt.attrs(sx(styles.countLabel)).children(CheckMark(h, status === "pending" && n === 0 ? "skipped" : status), label),
 					h.dd.attrs(sx(styles.countValue)).children(formatNumber(n, locale)),
 				))),
-			props.checks.length > 0 && h.ul.attrs({ "aria-label": "Checks", ...sx(styles.list) }).children(props.checks.map((check) =>
+			props.checks.length > 0 && h.ul.attrs({ "aria-label": t(h, "checks.checks"), ...sx(styles.list) }).children(props.checks.map((check) =>
 				h.li.key(check.name).attrs(sx(styles.row)).children(
 					h.span.attrs(sx(styles.icon)).children(CheckMark(h, check.status)),
 					h.div.attrs(sx(styles.text)).children(
 						h.span.attrs(sx(styles.name)).children(
 							check.href === undefined ? check.name : h.a.attrs({ href: check.href, ...sx(styles.nameLink) }).children(check.name),
-							check.required && h.span.attrs(sx(styles.required)).children("Required"),
+							check.required && h.span.attrs(sx(styles.required)).children(t(h, "checks.required")),
 						),
 						h.span.attrs(sx(styles.description, check.status === "failed" && styles.descriptionFailed)).children(
 							`${statusWords[check.status]}${check.description === undefined ? "" : ` · ${check.description}`}`,
@@ -235,25 +237,25 @@ export const Checks = Html.component({
 					),
 					check.duration !== undefined && check.status !== "pending" && h.span.attrs(sx(styles.meta)).children(formatElapsed(check.duration)),
 					check.status === "failed" && props.can.includes("rerun") && h.button
-						.attrs({ type: "button", "aria-label": `Re-run ${check.name}`, ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
+						.attrs({ type: "button", "aria-label": t(h, "checks.reRunName", { name: check.name }), ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 						.disabled(pending !== null)
 						.on("click", ChecksMessage.ClickedRerun({ check: check.name }))
-						.children(pending === `rerun:${check.name}` ? "Starting…" : "Re-run"),
+						.children(pending === `rerun:${check.name}` ? t(h, "checks.starting") : t(h, "checks.reRun")),
 				))),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 			(props.autoFix !== undefined || props.autoMerge !== undefined) && h.div.attrs(sx(styles.toggles)).children(
 				props.autoFix !== undefined && h.div.attrs(sx(styles.toggle)).children(
 					h.div.attrs(sx(styles.toggleText)).children(
-						h.span.attrs(sx(styles.toggleName)).children("Auto-fix"),
-						h.span.attrs(sx(styles.toggleHint)).children("A failed check goes back to the agent to fix."),
+						h.span.attrs(sx(styles.toggleName)).children(t(h, "checks.autoFix")),
+						h.span.attrs(sx(styles.toggleHint)).children(t(h, "checks.aFailedCheckGoes")),
 					),
 					Switch(h, { key: "auto-fix", checked: props.autoFix, disabled: !props.can.includes("auto"), size: "sm", ariaLabel: "Auto-fix", onToggle: (on) => ChecksMessage.ToggledAutoFix({ on }) }),
 				),
 				props.autoMerge !== undefined && h.div.attrs(sx(styles.toggle)).children(
 					h.div.attrs(sx(styles.toggleText)).children(
-						h.span.attrs(sx(styles.toggleName)).children("Auto-merge"),
+						h.span.attrs(sx(styles.toggleName)).children(t(h, "checks.autoMerge")),
 						h.span.attrs(sx(styles.toggleHint)).children(
-							counts.failed > 0 ? `Waits on ${formatCount(counts.failed, "failed check")}.` : "Merges once every required check passes.",
+							counts.failed > 0 ? t(h, "checks.waitsOnFormatcount", { formatCount: formatCount(counts.failed, "failed check") }) : t(h, "checks.mergesOnceEveryRequired"),
 						),
 					),
 					Switch(h, { key: "auto-merge", checked: props.autoMerge, disabled: !props.can.includes("auto"), size: "sm", ariaLabel: "Auto-merge", onToggle: (on) => ChecksMessage.ToggledAutoMerge({ on }) }),

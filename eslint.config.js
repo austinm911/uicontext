@@ -392,6 +392,43 @@ const noReachIn = {
 	},
 }
 
+/**
+ * Pieces speak the reader's language: English in an aria-label, title, placeholder or alt, or in an
+ * element's text, comes from the locale (`t(h, "piece.key")`, with the text in src/locale/en.ts).
+ */
+const noLiteralLabel = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const keys = /^(aria-label|aria-roledescription|aria-description|aria-valuetext|title|alt|placeholder)$/u
+		const english = (text) => /[A-Za-z]{2}/u.test(text)
+		const literal = (node) =>
+			node?.type === "Literal" && typeof node.value === "string" ? english(node.value)
+			: node?.type === "TemplateLiteral" ? node.quasis.some((q) => english(q.value.cooked ?? q.value.raw)) || node.expressions.some(literal)
+			: node?.type === "ConditionalExpression" ? literal(node.consequent) || literal(node.alternate)
+			: node?.type === "LogicalExpression" ? literal(node.left) || literal(node.right)
+			: false
+		const report = (node, name) => context.report({ node, message: `Take the ${name} from the locale: t(h, "piece.key"), with its English in src/locale/en.ts.` })
+		return {
+			Property(node) {
+				const name = node.key.type === "Literal" ? node.key.value : node.key.type === "Identifier" ? node.key.name : null
+				const call = node.parent?.parent
+				if (typeof name === "string" && keys.test(name) && call?.type === "CallExpression" && call.callee.type === "MemberExpression" && call.callee.property.name === "attrs" && literal(node.value)) report(node.value, name)
+			},
+			CallExpression(node) {
+				if (node.callee.type === "MemberExpression" && node.callee.property.name === "children") {
+					let element = node.callee.object
+					while (element.type === "CallExpression" && element.callee.type === "MemberExpression") element = element.callee.object
+					const tag = element.type === "MemberExpression" && !element.computed ? element.property.name : ""
+					if (!["code", "pre", "kbd", "samp", "style", "script"].includes(tag)) for (const argument of node.arguments) if (literal(argument)) report(argument, "text")
+					return
+				}
+				const [key, value] = node.arguments
+				if (node.callee.type === "MemberExpression" && node.callee.property.name === "attr" && key?.type === "Literal" && keys.test(String(key.value)) && literal(value)) report(value, key.value)
+			},
+		}
+	},
+}
+
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
 	{
@@ -445,6 +482,12 @@ export default [
 		// terminal and native renderers style through their own `.style()`
 		files: ["src/tui/**/*.ts", "src/native/**/*.ts"],
 		rules: { "styles/no-style-call": "off" },
+	},
+	{
+		files: ["src/**/*.ts"],
+		ignores: ["src/templates/**", "src/blocks/**", "src/tui/**", "src/native/**"],
+		plugins: { locale: { rules: { "no-literal-label": noLiteralLabel } } },
+		rules: { "locale/no-literal-label": "error" },
 	},
 	{
 		// apps built from pieces: templates, blocks and examples

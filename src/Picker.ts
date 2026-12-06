@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 export const PickerOption = Schema.Struct({ value: Schema.String, label: Schema.String, glyph: Glyph })
 export type PickerOption = typeof PickerOption.Type
@@ -169,6 +170,7 @@ export const Picker = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean, query: Schema.String, highlighted: Schema.NullOr(Schema.String) }),
 	message: PickerMessage,
 	events: PickerEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false, query: "", highlighted: null }),
 	subscriptions: ($) => ($.props.agent === false ? [] : [PickerAgent($)]),
@@ -209,7 +211,7 @@ export const Picker = Html.component({
 						.attrs({
 							"aria-label": `${name}: ${current.label}`,
 							"aria-disabled": disabled === true ? "true" : undefined,
-							title: readOnly === true ? `${name} (read-only)` : name,
+							title: readOnly === true ? t(h, "picker.nameReadOnly", { name }) : name,
 							...sx(styles.trigger, compact && styles.compact, model.open && styles.open, disabled && styles.disabled),
 						})
 						.children(
@@ -225,8 +227,8 @@ export const Picker = Html.component({
 								.attrs(sx(motionStyles.popup, styles.content))
 								.children(
 									menu.input(h.input).attrs({
-										placeholder: readOnly === true ? `Find a ${name.toLowerCase()}…` : `Change ${name.toLowerCase()}…`,
-										"aria-label": `Filter ${name.toLowerCase()}`,
+										placeholder: readOnly === true ? t(h, "picker.findAName", { name: name.toLowerCase() }) : t(h, "picker.changeName", { name: name.toLowerCase() }),
+										"aria-label": t(h, "picker.filterName", { name: name.toLowerCase() }),
 										...sx(styles.input),
 									}),
 									menu
@@ -243,7 +245,7 @@ export const Picker = Html.component({
 														o.value === selected && h.span.attrs({ "aria-hidden": "true", ...sx(styles.check) }).children("✓"),
 													),
 											),
-											menu.empty(h.div)?.attrs(sx(styles.empty)).children(`No ${name.toLowerCase()} matches “${model.query.trim()}”`),
+											menu.empty(h.div)?.attrs(sx(styles.empty)).children(t(h, "picker.noNameMatchesQuery", { name: name.toLowerCase(), query: model.query.trim() })),
 										),
 								),
 						),

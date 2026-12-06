@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatBytes } from "./domain/Upload.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Files: what an agent made or fetched, as files. `FileCard` is one file in a conversation: its
 // kind, its name, "12 pages · 1.2 MB", and a download. `FileList` is a task's files panel: every
@@ -136,11 +137,11 @@ const DownloadIcon = <M>(h: Html.H<M>) =>
 /** One file as a card in a conversation, with a download. */
 export const FileCard = <M>(h: Html.H<M>, options: { readonly file: FileItem; readonly locale?: string; readonly style?: Style }) => {
 	const { file } = options
-	const meta = metaOf(file, options.locale)
+	const meta = metaOf(file, localeOf(h, options.locale))
 	return h.div.attrs(sx(styles.card, options.style)).children(
 		KindTile(h, file.name),
 		h.span.attrs(sx(styles.text)).children(FileName(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta)),
-		file.href !== undefined && h.a.attrs({ href: file.href, download: file.name, "aria-label": `Download ${file.name}`, title: "Download", ...sx(styles.download) })
+		file.href !== undefined && h.a.attrs({ href: file.href, download: file.name, "aria-label": t(h, "fileList.downloadName", { name: file.name }), title: t(h, "fileList.download"), ...sx(styles.download) })
 			.children(DownloadIcon(h)),
 	)
 }
@@ -154,9 +155,9 @@ export const FileList = <M>(h: Html.H<M>, options: {
 	readonly locale?: string
 }) =>
 	options.files.length === 0
-		? h.p.attrs(sx(styles.empty)).children(options.empty ?? "No files yet.")
+		? h.p.attrs(sx(styles.empty)).children(options.empty ?? t(h, "fileList.noFilesYet"))
 		: h.ul.attrs({ "aria-label": options.label, ...sx(styles.list) }).children(options.files.map((file) => {
-			const meta = [file.source, metaOf(file, options.locale)].filter((part) => part !== undefined && part !== "").join(" · ")
+			const meta = [file.source, metaOf(file, localeOf(h, options.locale))].filter((part) => part !== undefined && part !== "").join(" · ")
 			const body = [KindTile(h, file.name), h.span.attrs(sx(styles.text)).children(FileName(h, file.name), meta !== "" && h.span.attrs(sx(styles.meta)).children(meta))]
 			return h.li.key(file.id).children(
 				file.href === undefined

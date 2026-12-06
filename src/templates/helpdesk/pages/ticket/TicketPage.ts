@@ -46,6 +46,7 @@ import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { ownKeys, pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/tickets/:id`: one ticket. The conversation runs down the middle, newest at the bottom, with the
 // drafted reply after the customer's last message; the reply box sits under it, as a public reply or
@@ -320,7 +321,7 @@ export const TicketPageNoDeps = Html.component({
 		articles: { query: ListArticles, args: () => ({}) },
 	},
 	restore: (model) => ({ ...model, send: null, sending: null, merge: null, viewers: [], sheet: false, edits: [], advance: null, solving: false }),
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: () => ({
 		mode: "reply", seed: null, version: 0, afterSend: null, macroTags: [], send: null, sending: null, edits: [], refusals: {}, seq: 0,

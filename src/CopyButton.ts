@@ -5,6 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { color, font, icon, space } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 const Message = UiSchema.TaggedEnum({
 	ClickedCopy: {},
@@ -64,6 +65,7 @@ export const CopyButton = Html.component({
 		feedback: Schema.Literals(["idle", "copied", "failed"]),
 	}),
 	message: Message,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: () => ({ attempt: 0, feedback: "idle" }),
@@ -92,12 +94,12 @@ export const CopyButton = Html.component({
 							h.svg
 								.attrs({ viewBox: "0 0 12 12", ...sx(styles.check) })
 								.children(h.path.attrs({ d: "M2.5 6.25l2.25 2.25 4.75-5", ...sx(styles.stroke) })),
-							"Copied",
+							t(h, "copyButton.copied"),
 						),
 					),
 				),
 			h.span.attrs({ role: "status", ...sx(feedback === "failed" ? styles.failed : styles.sr) }).children(
-				copied ? "Copied" : feedback === "failed" ? "Couldn't copy. Select the text and copy it." : "",
+				copied ? t(h, "copyButton.copied") : (feedback === "failed" ? t(h, "copyButton.couldnTCopySelect") : ""),
 			),
 		)
 	},

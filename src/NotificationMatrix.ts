@@ -7,6 +7,7 @@ import { Checkbox } from "./Checkbox.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // NotificationMatrix: what to be told about, and where: a settings page's notifications, a team's
 // alert routing, a project's watch settings. A row per event in groups, a column per channel (email,
@@ -146,7 +147,7 @@ export const NotificationMatrix = Html.component({
 	}),
 	message: NotificationMatrixMessage,
 	events: NotificationMatrixEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => {
 		const first = props.groups[0]?.events[0]?.id ?? ""
@@ -213,7 +214,7 @@ export const NotificationMatrix = Html.component({
 				h.table.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.table) }).children(
 					h.thead.children(
 						h.tr.children(
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.corner) }).children("Tell me about"),
+							h.th.attrs({ scope: "col", ...sx(styles.th, styles.corner) }).children(t(h, "notificationMatrix.tellMeAbout")),
 							props.channels.map((ch) => {
 								const state = channelState(props.groups, model.value, ch.id)
 								const off = ch.unavailable !== undefined
@@ -263,7 +264,7 @@ export const NotificationMatrix = Html.component({
 													.on("change", NotificationMatrixMessage.ToggledCell({ event: e.id, channel: ch.id }))
 													.on("focus", NotificationMatrixMessage.FocusedCell({ event: e.id, channel: ch.id }))
 													.on("keydown", ({ key: k }) => (k.startsWith("Arrow") || k === "Home" || k === "End" ? NotificationMatrixMessage.PressedKey({ key: k, event: e.id, channel: ch.id }) : undefined), { preventDefault: true }),
-												h.span.attrs(sx(styles.srOnly)).children(`${e.label} by ${ch.name}`),
+												h.span.attrs(sx(styles.srOnly)).children(t(h, "notificationMatrix.labelByName", { label: e.label, name: ch.name })),
 											),
 										)
 									}),
@@ -272,14 +273,14 @@ export const NotificationMatrix = Html.component({
 					hasCadence
 						? h.tfoot.children(
 							h.tr.children(
-								h.th.attrs({ scope: "row", ...sx(styles.footLabel) }).children("How often"),
+								h.th.attrs({ scope: "row", ...sx(styles.footLabel) }).children(t(h, "notificationMatrix.howOften")),
 								props.channels.map((ch) => {
 									const options = ch.cadences ?? []
 									return h.td.key(ch.id).attrs(sx(styles.foot)).children(
 										options.length < 2 || ch.unavailable !== undefined
 											? null
 											: Select(h, { size: "sm", style: styles.cadence })
-												.attrs({ "aria-label": `How often by ${ch.name}` })
+												.attrs({ "aria-label": t(h, "notificationMatrix.howOftenByName", { name: ch.name }) })
 												.value(model.cadence[ch.id] ?? options[0]!)
 												.on("change", ({ value }) => NotificationMatrixMessage.ChoseCadence({ channel: ch.id, cadence: value }))
 												.children(options.map((o) => h.option.key(o).attrs({ value: o }).children(o))),
@@ -290,7 +291,7 @@ export const NotificationMatrix = Html.component({
 						: null,
 				),
 			),
-			locks ? h.p.attrs({ id: `${base}-locked`, ...sx(styles.note) }).children("Some boxes are always on: hover them to see why.") : null,
+			locks ? h.p.attrs({ id: `${base}-locked`, ...sx(styles.note) }).children(t(h, "notificationMatrix.someBoxesAreAlways")) : null,
 		)
 	},
 })

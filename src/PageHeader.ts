@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, font, space } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 const styles = stylex.create({
 	header: { display: "grid", gap: space.lg },
@@ -74,7 +75,7 @@ export const PageHeader = <
 		.attrs({ id: options.titleId, ...sx(styles.title, compact && styles.compactTitle, options.titleStyle) })
 	const focusedTitle = options.focus ? title.attr("tabindex", "-1").onMount(FocusTitle()) : title
 	return h.header.attrs(sx(styles.header, compact && styles.compactHeader)).children(
-		options.breadcrumb === undefined ? null : h.nav.attr("aria-label", "Breadcrumb").children(options.breadcrumb),
+		options.breadcrumb === undefined ? null : h.nav.attr("aria-label", t(h, "pageHeader.breadcrumb")).children(options.breadcrumb),
 		h.div.attrs(sx(styles.row, compact && styles.compactRow)).children(
 			h.div.attrs(sx(styles.body)).children(
 				h.div.attrs(sx(styles.titleRow)).children(focusedTitle.children(options.title), options.accessory),

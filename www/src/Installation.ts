@@ -5,6 +5,7 @@ import { agents } from "./agentsGuide.ts"
 import { type Guide, type GuideBlock, guideLinks, installation, intro, updating } from "./guides.ts"
 import { Icon } from "./icons.ts"
 import { InstallBlock } from "./Install.ts"
+import { LocaleDemo } from "./LocaleDemo.ts"
 
 // The Introduction, Installation and Updating guides: exact commands, the files they make, and the
 // code to write, one short step at a time. The words live in guides.ts, which the Markdown twins share.
@@ -24,6 +25,7 @@ const Block = <M>(h: Html.H<M>, block: GuideBlock): View.Content<M> => {
 		return h.ol.attr("class", "doc-steps").children(block.steps.map((step) =>
 			h.li.key(step.title).children(h.h3.children(step.title), ...step.blocks.map((inner) => Block(h, inner)))))
 	}
+	if ("demo" in block) return h.div.attr("class", "preview").children(LocaleDemo(h, { key: "locale-demo" }))
 	if ("terms" in block) {
 		return h.dl.attr("class", "layer-list").children(block.terms.map(([term, description]) =>
 			h.div.key(term).children(h.dt.children(term), h.dd.children(spans(h, description)))))

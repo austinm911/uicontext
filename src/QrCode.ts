@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // QrCode: text as a QR code a phone camera reads: a link to open on a phone, an authenticator's
 // setup key, a ticket at the door, a device to pair. Drawn as one SVG path, so it's sharp at any size,
@@ -354,7 +355,7 @@ const dims = stylex.create({ size: (px: number) => ({ inlineSize: px }) })
 /** Text as a QR code, sharp at any size, with the text under it when asked. */
 export const QrCode = <M>(h: Html.H<M>, options: QrCodeOptions): View.Content<M> => {
 	const matrix = qrMatrix(options.value, options.level ?? "M")
-	if (matrix === null) return h.p.attrs({ role: "alert", ...sx(styles.tooLong) }).children("This is too long for a QR code. Shorten the link or text.")
+	if (matrix === null) return h.p.attrs({ role: "alert", ...sx(styles.tooLong) }).children(t(h, "qrCode.thisIsTooLong"))
 	const margin = options.margin ?? 4
 	const side = matrix.size + margin * 2
 	const name = options.label === undefined ? `QR code: ${options.value}` : `${options.label}, as a QR code: ${options.value}`

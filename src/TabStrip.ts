@@ -9,6 +9,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Tab Strip: document tabs over the app's main area, as an editor or a browser has them: one per
 // open thing, opened, closed and reordered by the person. Not the tabs inside a page (`Tabs`), which
@@ -321,7 +322,7 @@ export const TabStrip = Html.component({
 	model: TabStripModel,
 	message: TabStripMessage,
 	events: TabStripEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: () => ({ drag: null }),
 	subscriptions: ($) => [TabStripAgent($)],
@@ -410,7 +411,7 @@ export const TabStrip = Html.component({
 										: undefined,
 								{ preventDefault: true },
 							)
-							.children(h.span.attrs(sx(styles.label)).children(tab.label), tab.dirty && h.span.attrs(sx(styles.sr)).children(" (edited)"))
+							.children(h.span.attrs(sx(styles.label)).children(tab.label), tab.dirty && h.span.attrs(sx(styles.sr)).children(t(h, "tabStrip.edited")))
 						return h.div
 							.key(tab.id)
 							.attrs({
@@ -435,8 +436,8 @@ export const TabStrip = Html.component({
 											// a tab list holds only tabs: the tab announces Delete to close, so the
 											// pointer's button stays out of the accessibility tree
 											"aria-hidden": "true",
-											"aria-label": `Close ${tab.label}`,
-											title: `Close ${tab.label}`,
+											"aria-label": t(h, "tabStrip.closeLabel", { label: tab.label }),
+											title: t(h, "tabStrip.closeLabel", { label: tab.label }),
 											...sx(styles.close, (shown || tab.dirty === true) && styles.closeShown),
 										})
 										.on("click", TabStripMessage.ClickedClose({ id: tab.id }))
@@ -458,13 +459,13 @@ export const TabStrip = Html.component({
 				tabs.length > 1 &&
 					Menu(h, {
 						props: {
-							label: "All tabs",
+							label: t(h, "tabStrip.allTabs"),
 							iconOnly: true,
 							icon: "⌄",
 							emphasis: "ghost",
 							size: "sm",
 							align: "end",
-							entries: tabs.map((tab) => ({ _tag: "Item" as const, value: tab.id, label: tab.id === current ? `${tab.label} (open)` : tab.label })),
+							entries: tabs.map((tab) => ({ _tag: "Item" as const, value: tab.id, label: tab.id === current ? t(h, "tabStrip.labelOpen", { label: tab.label }) : tab.label })),
 						},
 						onEmit: only({ RequestedPick: ({ value }) => TabStripMessage.PickedAllTabsItem({ id: value }) }),
 					}),

@@ -27,6 +27,7 @@ import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute, eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/users` and `/users/:id`: everyone in the segment, searched and sorted, a page at a time; a
 // person opens in a drawer over the list, with what they did lately, and the list stays where it
@@ -115,6 +116,7 @@ export const UsersPageNoDeps = Html.component({
 	props: UsersPageProps,
 	model: UsersPageModel,
 	message: UsersPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		users: { query: ListUsers, debounce: "200 millis", args: ({ model, props }) => ({ query: model.query, page: model.page, pageSize: model.pageSize, segment: props.segment, sort: model.sort }) },
 		user: { query: GetUser, args: ({ props }) => (props.user === null ? undefined : { id: props.user }) },

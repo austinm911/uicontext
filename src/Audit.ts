@@ -16,6 +16,7 @@ import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge, VisuallyHidden } from "./StatusBadge.ts"
 import { formatCount } from "./domain/Format.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Audit Log: a filterable record of agent and admin actions: when, who (and for whom), what, where,
 // and how it ended (succeeded, failed, refused or held, with the reason).
@@ -484,6 +485,7 @@ export const AuditLog = Html.component({
 	model: Schema.Null,
 	message: AuditLogMessage,
 	events: AuditLogEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [AuditLogAgent($)],
@@ -521,7 +523,7 @@ export const AuditLog = Html.component({
 			actor.kind === "person" || actor.kind === "agent"
 				? Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind === "agent" }, 20)
 				: h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children(kindMark[actor.kind])
-		const day = (iso: string) => auditDay(iso, props.timeZone, props.locale)
+		const day = (iso: string) => auditDay(iso, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))
 		const total = props.total ?? props.entries.length
 		const shownText =
 			props.total !== undefined && props.total > props.entries.length
@@ -543,8 +545,8 @@ export const AuditLog = Html.component({
 						.attrs(cell(styles.tdMeta))
 						.children(
 							h.time
-								.attrs({ datetime: e.at, title: auditTime(e.at, props.timeZone, props.locale), ...sx(styles.when) })
-								.children(auditClock(e.at, props.timeZone, props.locale)),
+								.attrs({ datetime: e.at, title: auditTime(e.at, timeZoneOf(h, props.timeZone), localeOf(h, props.locale)), ...sx(styles.when) })
+								.children(auditClock(e.at, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))),
 							e.place !== undefined && h.span.attrs(sx(styles.placeInline)).children(` · ${e.place}`),
 						),
 					h.td.attrs(cell(styles.tdWho)).children(
@@ -593,7 +595,7 @@ export const AuditLog = Html.component({
 							.children(
 								e.rowAction !== undefined &&
 									Button(h, { size: "sm", emphasis: "ghost" })
-										.attrs({ "aria-label": `${e.rowAction}: ${e.actor.name}, ${auditTime(e.at, props.timeZone, props.locale)}` })
+										.attrs({ "aria-label": `${e.rowAction}: ${e.actor.name}, ${auditTime(e.at, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))}` })
 										.on("click", AuditLogMessage.ClickedRowAction({ id: e.id }))
 										.children(e.rowAction),
 							),
@@ -602,19 +604,19 @@ export const AuditLog = Html.component({
 		})
 		return h.section.attrs({ "aria-labelledby": `${base}-caption`, ...sx(styles.root) }).children(
 			(props.search !== undefined || (props.filters ?? []).length > 0) &&
-				h.div.attrs({ role: "search", "aria-label": `Filter ${props.label}`, ...sx(styles.toolbar) }).children(
+				h.div.attrs({ role: "search", "aria-label": t(h, "audit.filterLabel", { label: props.label }), ...sx(styles.toolbar) }).children(
 					props.search !== undefined &&
 						h.label
 							.key("search")
 							.attrs(sx(field.label, styles.searchLabel))
 							.children(
-								"Search",
+								t(h, "audit.search"),
 								h.input
 									.attrs({
 										type: "search",
 										name: `${base}-search`,
 										autocomplete: "off",
-										placeholder: props.search.placeholder ?? "Search the log",
+										placeholder: props.search.placeholder ?? t(h, "audit.searchTheLog"),
 										"aria-controls": `${base}-table`,
 										...sx(field.input, styles.searchInput),
 									})
@@ -631,7 +633,7 @@ export const AuditLog = Html.component({
 									.attrs({ name: f.id, "aria-controls": `${base}-table`, ...sx(field.input, styles.select) })
 									.on("change", ({ value }) => AuditLogMessage.ChoseFilter({ filter: f.id, value }))
 									.children(
-										h.option.attrs({ value: "" }).selected((selected[f.id] ?? "") === "").children("All"),
+										h.option.attrs({ value: "" }).selected((selected[f.id] ?? "") === "").children(t(h, "audit.all")),
 										...f.options.map((o) =>
 											h.option.key(o.value).attrs({ value: o.value }).selected(selected[f.id] === o.value).children(o.label),
 										),
@@ -641,27 +643,27 @@ export const AuditLog = Html.component({
 					filtering &&
 						Button(h, { size: "sm", emphasis: "ghost", style: styles.clear })
 							.on("click", AuditLogMessage.ClearedFilters())
-							.children("Clear filters"),
+							.children(t(h, "audit.clearFilters")),
 				),
 			(props.entries.length > 0 || formats.length > 0) &&
 				h.div.attrs(sx(styles.tools)).children(
 					h.p.attrs({ role: "status", ...sx(styles.count, styles.grow) }).children(props.entries.length === 0 ? "" : shownText),
 					...formats.map((format) =>
 						Button(h, { size: "sm" })
-							.attrs({ "aria-label": `Export ${format.toUpperCase()}: ${filtering ? "the matching entries" : "the whole log"}` })
+							.attrs({ "aria-label": t(h, "audit.exportFormatValue", { format: format.toUpperCase(), value: (filtering ? t(h, "audit.theMatchingEntries") : t(h, "audit.theWholeLog")) }) })
 							.disabled(props.exporting === true)
 							.on("click", AuditLogMessage.ClickedExport({ format }))
-							.children(props.exporting === true ? "Exporting…" : `Export ${format.toUpperCase()}`),
+							.children(props.exporting === true ? t(h, "audit.exporting") : t(h, "audit.exportFormat", { format: format.toUpperCase() })),
 					),
 				),
 			props.entries.length === 0
 				? h.div.attrs(sx(styles.scroller)).children(
 						EmptyState(h, {
-							title: filtering ? "Nothing matches" : (props.emptyTitle ?? "Nothing recorded yet"),
+							title: filtering ? t(h, "audit.nothingMatches") : (props.emptyTitle ?? t(h, "audit.nothingRecordedYet")),
 							...(filtering
 								? {
-										hint: "Try other words or fewer filters.",
-										actions: [Button(h, { size: "sm" }).on("click", AuditLogMessage.ClearedFilters()).children("Clear filters")],
+										hint: t(h, "audit.tryOtherWordsOr"),
+										actions: [Button(h, { size: "sm" }).on("click", AuditLogMessage.ClearedFilters()).children(t(h, "audit.clearFilters"))],
 									}
 								: props.emptyHint === undefined
 									? {}
@@ -675,18 +677,18 @@ export const AuditLog = Html.component({
 								h.caption.attrs({ id: `${base}-caption` }).children(VisuallyHidden(h, props.label)),
 								h.thead.children(
 									h.tr.attrs(sx(styles.headRow)).children(
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("When"),
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Who"),
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("What"),
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Where"),
-										h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Outcome"),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.when")),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.who")),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.what")),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.where")),
+										h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "audit.outcome")),
 										hasRowActions && h.th.attrs({ scope: "col", ...sx(styles.th) }).children(VisuallyHidden(h, "Actions")),
 									),
 								),
 								h.tbody.children(...rows),
 							),
 						),
-			LoadMore(h, { hasMore: props.hasMore, loadingMore: props.loadingMore, onMore: AuditLogMessage.ClickedMore(), label: "Load older entries", controls: `${base}-table` }),
+			LoadMore(h, { hasMore: props.hasMore, loadingMore: props.loadingMore, onMore: AuditLogMessage.ClickedMore(), label: t(h, "audit.loadOlderEntries"), controls: `${base}-table` }),
 		)
 	},
 })

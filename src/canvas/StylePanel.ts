@@ -5,6 +5,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, space, density } from "../tokens.stylex.ts"
 import { type CanvasChange, indexScene, isConnector, patch, type Shape, type ShapePatch } from "./Scene.ts"
 import type { DrawStyle } from "./Viewport.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // StylePanel: the whiteboard's quick style controls. Color, fill, dash, size, connector route and
 // sticky note color, in one compact floating panel. A pick changes the selected shapes and the
@@ -144,12 +145,12 @@ export const StylePanel = <M>(h: Html.H<M>, options: {
 				...sx(styles.swatch, current.toUpperCase() === c.color.toUpperCase() && styles.swatchOn),
 			}).on("click", options.onPick(pick(c.color))).children(h.span.attrs({ "aria-hidden": "true", ...sx(shape === "dot" ? styles.dot : styles.note, dyn.fill(c.color)) }))),
 		)
-	return h.div.attrs({ role: "group", "aria-label": "Style", ...sx(styles.panel, options.style) }).children(
+	return h.div.attrs({ role: "group", "aria-label": t(h, "stylePanel.style"), ...sx(styles.panel, options.style) }).children(
 		swatchRow("Color", boardColors, v.stroke, (c) => ({ _tag: "color", color: c }), "dot"),
-		SegmentedControl(h, { key: "fill", label: "Fill", size: "sm", fullWidth: true, value: fillModeOf(v), options: [{ value: "none", label: "None" }, { value: "tint", label: "Tint" }, { value: "solid", label: "Solid" }], onChange: (mode) => options.onPick({ _tag: "fill", mode: mode as FillMode }) }),
-		SegmentedControl(h, { key: "dash", label: "Line", size: "sm", fullWidth: true, value: v.dash, options: [{ value: "solid", label: "Solid" }, { value: "dashed", label: "Dashed" }, { value: "dotted", label: "Dotted" }], onChange: (dash) => options.onPick({ _tag: "dash", dash: dash as DrawStyle["dash"] }) }),
-		SegmentedControl(h, { key: "size", label: "Size", size: "sm", fullWidth: true, value: sizeOf(v), options: [{ value: "s", label: "S" }, { value: "m", label: "M" }, { value: "l", label: "L" }, { value: "xl", label: "XL" }], onChange: (size) => options.onPick({ _tag: "size", size: size as BoardSize }) }),
-		options.show?.route === true && SegmentedControl(h, { key: "route", label: "Connector", size: "sm", fullWidth: true, value: v.route, options: [{ value: "straight", label: "Straight" }, { value: "elbow", label: "Elbow" }, { value: "curved", label: "Curved" }], onChange: (route) => options.onPick({ _tag: "route", route: route as DrawStyle["route"] }) }),
-		options.show?.sticky && [h.p.attrs(sx(styles.label)).children("Note"), swatchRow("Note color", stickyColors, v.sticky, (c) => ({ _tag: "sticky", color: c }), "note")],
+		SegmentedControl(h, { key: "fill", label: t(h, "stylePanel.fill"), size: "sm", fullWidth: true, value: fillModeOf(v), options: [{ value: "none", label: t(h, "stylePanel.none") }, { value: "tint", label: t(h, "stylePanel.tint") }, { value: "solid", label: t(h, "stylePanel.solid") }], onChange: (mode) => options.onPick({ _tag: "fill", mode: mode as FillMode }) }),
+		SegmentedControl(h, { key: "dash", label: t(h, "stylePanel.line"), size: "sm", fullWidth: true, value: v.dash, options: [{ value: "solid", label: t(h, "stylePanel.solid") }, { value: "dashed", label: t(h, "stylePanel.dashed") }, { value: "dotted", label: t(h, "stylePanel.dotted") }], onChange: (dash) => options.onPick({ _tag: "dash", dash: dash as DrawStyle["dash"] }) }),
+		SegmentedControl(h, { key: "size", label: t(h, "stylePanel.size"), size: "sm", fullWidth: true, value: sizeOf(v), options: [{ value: "s", label: "S" }, { value: "m", label: "M" }, { value: "l", label: "L" }, { value: "xl", label: t(h, "stylePanel.xl") }], onChange: (size) => options.onPick({ _tag: "size", size: size as BoardSize }) }),
+		options.show?.route === true && SegmentedControl(h, { key: "route", label: t(h, "stylePanel.connector"), size: "sm", fullWidth: true, value: v.route, options: [{ value: "straight", label: t(h, "stylePanel.straight") }, { value: "elbow", label: t(h, "stylePanel.elbow") }, { value: "curved", label: t(h, "stylePanel.curved") }], onChange: (route) => options.onPick({ _tag: "route", route: route as DrawStyle["route"] }) }),
+		options.show?.sticky && [h.p.attrs(sx(styles.label)).children(t(h, "stylePanel.note")), swatchRow("Note color", stickyColors, v.sticky, (c) => ({ _tag: "sticky", color: c }), "note")],
 	)
 }

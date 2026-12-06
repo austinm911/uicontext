@@ -5,6 +5,7 @@ import { AppShell, type ShellShortcut, SidebarButton } from "./AppShell.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // AppFrame: the frame every app shares. The app shell (rail, a resizable sidebar that turns into a drawer
 // on narrow frames, tabs, the page, a side panel and a status bar; every region but the page is
@@ -262,7 +263,7 @@ export const AppFrame = <
 	)
 	return AppShell(h, {
 		props: {
-			label: `${app.name} navigation`, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
+			label: t(h, "appFrame.nameNavigation", { name: app.name }), agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
 			...(options.mainLabel === undefined ? {} : { mainLabel: options.mainLabel }),
 			...(options.storageKey === undefined ? {} : { storageKey: options.storageKey }),
 			...(options.shortcuts === undefined ? {} : { shortcuts: options.shortcuts }),
@@ -318,7 +319,7 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 		readonly sidebarId?: string | undefined
 	},
 ) => {
-	const trail = h.nav.attrs({ "aria-label": "Breadcrumb", ...sx(frame.trail) }).children(
+	const trail = h.nav.attrs({ "aria-label": t(h, "appFrame.breadcrumb"), ...sx(frame.trail) }).children(
 			options.trail.map((crumb, index) => {
 				const last = index === options.trail.length - 1
 				// on narrow frames the early crumbs hide, and so does a section name that links nowhere, so
@@ -339,7 +340,7 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 	return h.header.attrs(sx(frame.bar)).children(
 		options.sidebarId === undefined
 			? trail
-			: h.div.attrs(sx(frame.lead)).children(SidebarButton(h, { sidebarId: options.sidebarId, label: "Show navigation" }), trail),
+			: h.div.attrs(sx(frame.lead)).children(SidebarButton(h, { sidebarId: options.sidebarId, label: t(h, "appFrame.showNavigation") }), trail),
 		options.actions !== undefined && h.div.attrs(sx(frame.actions)).children(options.actions),
 	)
 }

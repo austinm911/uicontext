@@ -12,6 +12,7 @@ import { touchArea } from "./touch.stylex.ts"
 import { Actor } from "./domain/Actor.ts"
 import { formatTime, relativeTime } from "./domain/Time.ts"
 import { mirrorInRtl } from "./Direction.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // The timeline shows an object's history oldest first by default, under a heading per day, and
 // groups nearby entries by actor; a long run of one actor's changes folds after three. A long
@@ -357,6 +358,7 @@ export const Activity = Html.component({
 	model: ActivityModel,
 	message: ActivityMessage,
 	events: ActivityEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ more: 0, open: [] }),
 	subscriptions: ($) => [ActivityAgent($)],
@@ -398,7 +400,7 @@ export const Activity = Html.component({
 		const earlier = hidden > 0 && h.button.key("earlier")
 			.attrs({ type: "button", ...sx(styles.earlier) })
 			.on("click", ActivityMessage.ClickedShowEarlier())
-			.children(hidden > size ? `Show ${size} earlier · ${hidden.toLocaleString(props.locale)} more` : `Show ${hidden} earlier`)
+			.children(hidden > size ? t(h, "activity.showSizeEarlierTolocalestring", { size, toLocaleString: hidden.toLocaleString(localeOf(h, props.locale)) }) : t(h, "activity.showHiddenEarlier", { hidden }))
 		// why Restore is off, said once in view and named by each Restore button: a title never showed on
 		// touch, and a disabled button takes no focus
 		const restoreNoteId = h.id("restore-why")
@@ -412,26 +414,26 @@ export const Activity = Html.component({
 				.children(
 					h.p.attrs(sx(styles.line)).children(
 						first && name(entry.actor),
-						first && entry.onBehalfOf !== undefined && h.span.children("for"),
+						first && entry.onBehalfOf !== undefined && h.span.children(t(h, "activity.for")),
 						first && entry.onBehalfOf !== undefined && name(entry.onBehalfOf),
-						first && entry.via !== undefined && h.span.children(`via ${entry.via}`),
+						first && entry.via !== undefined && h.span.children(t(h, "activity.viaVia", { via: entry.via })),
 						h.span.children(entry.action),
 						entry.from !== undefined && entry.from !== null && valueView(entry.from),
 						entry.from !== undefined &&
 							entry.from !== null &&
 							entry.to !== undefined &&
-							h.span.attrs({ role: "img", "aria-label": "to", ...sx(styles.arrow, mirrorInRtl) }).children("→"),
+							h.span.attrs({ role: "img", "aria-label": t(h, "activity.to"), ...sx(styles.arrow, mirrorInRtl) }).children("→"),
 						entry.to !== undefined && entry.to !== null && valueView(entry.to),
 						dot(),
 						h.time
 							.attrs({
 								datetime: entry.at,
-								title: timeText(entry.at, undefined, props.locale, props.timeZone),
+								title: timeText(entry.at, undefined, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)),
 								...sx(styles.time),
 							})
-							.children(timeText(entry.at, props.now, props.locale, props.timeZone)),
+							.children(timeText(entry.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))),
 						entry.href !== undefined && dot(),
-						entry.href !== undefined && h.a.attrs({ href: entry.href, ...sx(styles.link) }).children("Open"),
+						entry.href !== undefined && h.a.attrs({ href: entry.href, ...sx(styles.link) }).children(t(h, "activity.open")),
 						entry.restore !== undefined &&
 							h.button
 								.attrs({
@@ -465,7 +467,7 @@ export const Activity = Html.component({
 							h.button
 								.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.more) })
 								.on("click", ActivityMessage.ClickedShowGroup({ group: first.id, reveal: group[FOLDED_SHOWN]!.id }))
-								.children(`Show ${formatCount(group.length - FOLDED_SHOWN, "more change")} by ${actor.name}`),
+								.children(t(h, "activity.showFormatcountByName", { formatCount: formatCount(group.length - FOLDED_SHOWN, "more change"), name: actor.name })),
 					),
 				)
 		}
@@ -479,18 +481,18 @@ export const Activity = Html.component({
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 			restoreOff && h.p.key("restore-why").attrs({ id: restoreNoteId, ...sx(styles.restoreNote) }).children(props.restoreDisabled ?? ""),
 			!newestFirst && earlier,
-			props.entries.length === 0 && h.p.attrs(sx(styles.empty)).children("Nothing has happened here yet."),
+			props.entries.length === 0 && h.p.attrs(sx(styles.empty)).children(t(h, "activity.nothingHasHappenedHere")),
 			// a revision list reads as one list; a timeline reads by day
 			...(compact
 				? [listView(visible, "all")]
-				: byDay(visible, props.timeZone).map(({ day, entries }) =>
+				: byDay(visible, timeZoneOf(h, props.timeZone)).map(({ day, entries }) =>
 						h.section
 							.key(day)
-							.attrs({ "aria-label": dayLabel(entries[0]!.at, props.now, props.locale, props.timeZone), ...sx(styles.day) })
+							.attrs({ "aria-label": dayLabel(entries[0]!.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone)), ...sx(styles.day) })
 							.children(
 								h.h3
 									.attrs(sx(styles.dayLabel))
-									.children(dayLabel(entries[0]!.at, props.now, props.locale, props.timeZone)),
+									.children(dayLabel(entries[0]!.at, props.now, localeOf(h, props.locale), timeZoneOf(h, props.timeZone))),
 								listView(entries, "list"),
 							),
 					)),

@@ -8,6 +8,7 @@ import { eventAnchor, millis, type Occurrence } from "./Events.ts"
 import { allDayRange, dayStart } from "./Layout.ts"
 import { eventTints } from "./TimeGrid.ts"
 import { anchorName } from "../Anchor.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "../Locale.ts"
 
 // Agenda: what's coming, as a list grouped by day. Each day says when it is ("Today", "Tomorrow",
 // then the date) and lists its events in order: all-day ones first, then each with its times, place
@@ -107,30 +108,30 @@ export const agendaDays = (occurrences: ReadonlyArray<Occurrence>, from: IsoDate
 
 /** A list of the days ahead with their events. */
 export const Agenda = <M, E extends View.Children<M> = []>(h: Html.H<M>, options: AgendaOptions<M, E>) => {
-	const zone = options.timeZone
+	const zone = timeZoneOf(h, options.timeZone)
 	const nowMs = millis(options.now)
 	const today = wallTime(nowMs, zone).date
 	const groups = agendaDays(options.occurrences, options.from, options.days, zone)
 	const hours = { hour: "numeric", minute: "2-digit", timeZone: zone, ...(options.hour12 === undefined ? {} : { hour12: options.hour12 }) } as const
-	const time = new Intl.DateTimeFormat(options.locale, hours)
-	const dateLabel = new Intl.DateTimeFormat(options.locale, { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })
-	const relative = new Intl.RelativeTimeFormat(options.locale, { numeric: "auto" })
+	const time = new Intl.DateTimeFormat(localeOf(h, options.locale), hours)
+	const dateLabel = new Intl.DateTimeFormat(localeOf(h, options.locale), { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })
+	const relative = new Intl.RelativeTimeFormat(localeOf(h, options.locale), { numeric: "auto" })
 	const say = (day: IsoDate) => {
 		const diff = epochDay(day) - epochDay(today)
 		if (diff === 0 || diff === 1 || diff === -1) {
 			const word = relative.format(diff, "day")
-			return word.charAt(0).toLocaleUpperCase(options.locale) + word.slice(1)
+			return word.charAt(0).toLocaleUpperCase(localeOf(h, options.locale)) + word.slice(1)
 		}
 		return null
 	}
 	if (groups.length === 0) {
 		return h.div.attrs({ role: "status", ...sx(styles.empty) }).children(
-			h.p.attrs(sx(styles.emptyTitle)).children("Nothing scheduled"),
-			h.p.attrs(sx(styles.emptyHint)).children(options.days === 1 ? "This day is free." : `The next ${options.days} days are free.`),
+			h.p.attrs(sx(styles.emptyTitle)).children(t(h, "agenda.nothingScheduled")),
+			h.p.attrs(sx(styles.emptyHint)).children(options.days === 1 ? t(h, "agenda.thisDayIsFree") : t(h, "agenda.theNextDaysDays", { days: options.days })),
 			options.empty,
 		)
 	}
-	return h.ol.attrs({ "aria-label": options.label ?? "Agenda", ...sx(styles.list) }).children(
+	return h.ol.attrs({ "aria-label": options.label ?? t(h, "agenda.agenda"), ...sx(styles.list) }).children(
 		groups.map(({ day, entries }) => {
 			const word = say(day)
 			const dateText = dateLabel.format(epochDay(day) * 86_400_000)
@@ -155,7 +156,7 @@ export const Agenda = <M, E extends View.Children<M> = []>(h: Html.H<M>, options
 							h.span.attrs(sx(styles.time)).children(h.span.children(start), end !== null && h.span.attrs(sx(styles.timeEnd)).children(end)),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.bar, eventTints[o.color ?? "blue"]) }),
 							h.span.attrs(sx(styles.main)).children(
-								h.span.attrs(sx(styles.title, o.response === "declined" && styles.declined)).children(o.title === "" ? "Untitled event" : o.title),
+								h.span.attrs(sx(styles.title, o.response === "declined" && styles.declined)).children(o.title === "" ? t(h, "agenda.untitledEvent") : o.title),
 								meta.length > 0 && h.span.attrs(sx(styles.meta)).children(meta.join(" · ")),
 							),
 						),

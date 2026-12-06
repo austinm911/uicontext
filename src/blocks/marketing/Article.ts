@@ -9,6 +9,7 @@ import { Icon } from "../saas/Icons.ts"
 import { longDate, readingTime } from "./Content.ts"
 import { rhythm, type } from "./marketing.stylex.ts"
 import { Action, sectionStyles } from "./Section.ts"
+import { localeOf, localeSource } from "../../Locale.ts"
 
 // A blog post: the headline, who wrote it and when, then the text at a reading width (about 65
 // characters a line) with a list of its sections beside it on a wide screen and above it on a
@@ -213,6 +214,7 @@ export const BlogPost = Html.component({
 	props: BlogPostProps,
 	model: Schema.Struct({ active: Schema.NullOr(Schema.String) }),
 	message: BlogPostMessage,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: () => ({ active: null }),
@@ -248,7 +250,7 @@ export const BlogPost = Html.component({
 						h.p.attrs(sx(styles.bylineText, sectionStyles.list)).children(
 							h.span.attrs(sx(styles.bylineName)).children(props.author.name),
 							props.author.role !== undefined && h.span.attrs(sx(styles.bylineMeta)).children(props.author.role),
-							h.span.attrs(sx(styles.bylineMeta)).children(h.time.attrs({ datetime: props.date }).children(longDate(props.date, props.locale)), " · ", readingTime(props.minutes)),
+							h.span.attrs(sx(styles.bylineMeta)).children(h.time.attrs({ datetime: props.date }).children(longDate(props.date, localeOf(h, props.locale))), " · ", readingTime(props.minutes)),
 						),
 					),
 				),

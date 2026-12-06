@@ -9,6 +9,7 @@ import { FormField, Input, Select, Textarea } from "./FormControls.ts"
 import { Switch } from "./Switch.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, font, space, stroke } from "./tokens.stylex.ts"
+import { given, localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Scheduled Tasks: work an agent does on its own, on a schedule, written as plain sentences.
 //
@@ -183,8 +184,8 @@ export interface ScheduledTaskCardOptions<M> {
 /** One scheduled task as a card: label, title, instruction, last and next run, pause, Run now, Delete. */
 export const ScheduledTaskCard = <M>(h: Html.H<M>, options: ScheduledTaskCardOptions<M>) => {
 	const { task, now } = options
-	const format = { locale: options.locale ?? "en-US", ...(options.timeZone === undefined ? {} : { timeZone: options.timeZone }) }
-	const next = task.paused ? undefined : nextRun(task.schedule, now, options.timeZone ?? "UTC")
+	const format = { locale: localeOf(h, options.locale) ?? "en-US", ...given("timeZone", timeZoneOf(h, options.timeZone)) }
+	const next = task.paused ? undefined : nextRun(task.schedule, now, timeZoneOf(h, options.timeZone) ?? "UTC")
 	const last = task.lastRun === undefined ? "Hasn't run yet" : `Ran ${relativeTime(task.lastRun, now, format)}`
 	const upcoming = task.paused ? "Paused" : next === undefined ? "Won't run again" : `Next ${relativeTime(next, now, format)}`
 	return h.article.attrs({ "aria-label": task.title, ...sx(styles.card, task.paused && styles.paused, options.style) }).children(
@@ -201,8 +202,8 @@ export const ScheduledTaskCard = <M>(h: Html.H<M>, options: ScheduledTaskCardOpt
 			),
 			h.span.attrs(sx(styles.actions)).children(
 				options.onRunNow !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
-					.disabled(options.running === true).on("click", options.onRunNow).children(options.running === true ? "Starting…" : "Run now"),
-				options.onDelete !== undefined && h.button.attrs({ type: "button", "aria-label": `Delete ${task.title}`, title: "Delete", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.danger })) })
+					.disabled(options.running === true).on("click", options.onRunNow).children(options.running === true ? t(h, "scheduledTasks.starting") : t(h, "scheduledTasks.runNow")),
+				options.onDelete !== undefined && h.button.attrs({ type: "button", "aria-label": t(h, "scheduledTasks.deleteTitle", { title: task.title }), title: t(h, "scheduledTasks.delete"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.danger })) })
 					.on("click", options.onDelete).children(Svg(h, "M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 13h9.2l.9-13M10 11v5m4-5v5", 15)),
 			),
 		),
@@ -300,6 +301,7 @@ export const ScheduleForm = Html.component({
 	model: ScheduleFormModel,
 	message: ScheduleFormMessage,
 	events: ScheduleFormEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => {
 		const initial = $.props.initial
@@ -338,32 +340,32 @@ export const ScheduleForm = Html.component({
 		const shown = model.tried ? problems(model) : { title: undefined, instruction: undefined, date: undefined, time: undefined }
 		const saving = h.props.saving === true
 		const error = (field: string | undefined) => (field === undefined ? {} : { error: field })
-		return h.form.attrs({ "aria-label": "Scheduled task", novalidate: "", ...sx(styles.form) }).on("submit", () => ScheduleFormMessage.SubmittedForm()).children(
-			FormField(h, { id: "schedule-title", label: "Name", required: true, ...error(shown.title) }, (attrs) =>
-				Input(h, { invalid: shown.title !== undefined }).attrs({ ...attrs, autocomplete: "off", placeholder: "Weekly pipeline review" })
+		return h.form.attrs({ "aria-label": t(h, "scheduledTasks.scheduledTask"), novalidate: "", ...sx(styles.form) }).on("submit", () => ScheduleFormMessage.SubmittedForm()).children(
+			FormField(h, { id: "schedule-title", label: t(h, "scheduledTasks.name"), required: true, ...error(shown.title) }, (attrs) =>
+				Input(h, { invalid: shown.title !== undefined }).attrs({ ...attrs, autocomplete: "off", placeholder: t(h, "scheduledTasks.weeklyPipelineReview") })
 					.value(model.title).on("input", ({ value }) => ScheduleFormMessage.UpdatedTitle({ value }))),
-			FormField(h, { id: "schedule-instruction", label: "What to do each time", required: true, ...error(shown.instruction) }, (attrs) =>
-				Textarea(h, { invalid: shown.instruction !== undefined }).attrs({ ...attrs, rows: "4", placeholder: "Every Friday, refresh the KPI sheet and tell me what changed." })
+			FormField(h, { id: "schedule-instruction", label: t(h, "scheduledTasks.whatToDoEach"), required: true, ...error(shown.instruction) }, (attrs) =>
+				Textarea(h, { invalid: shown.instruction !== undefined }).attrs({ ...attrs, rows: "4", placeholder: t(h, "scheduledTasks.everyFridayRefreshThe") })
 					.value(model.instruction).on("input", ({ value }) => ScheduleFormMessage.UpdatedInstruction({ value }))),
 			h.div.attrs(sx(styles.row)).children(
-				FormField(h, { id: "schedule-repeat", label: "Repeats" }, (attrs) =>
+				FormField(h, { id: "schedule-repeat", label: t(h, "scheduledTasks.repeats") }, (attrs) =>
 					Select(h).attrs(attrs).value(model.repeat).on("change", ({ value }) => ScheduleFormMessage.PickedRepeat({ value })).children(
 						(["once", "daily", "weekdays", "weekly", "monthly"] as const).map((r) => h.option.key(r).attrs({ value: r }).children(
 							{ once: "Once", daily: "Every day", weekdays: "Every weekday", weekly: "Every week", monthly: "Every month" }[r],
 						)),
 					)),
-				model.repeat === "weekly" && FormField(h, { id: "schedule-weekday", label: "On" }, (attrs) =>
+				model.repeat === "weekly" && FormField(h, { id: "schedule-weekday", label: t(h, "scheduledTasks.on") }, (attrs) =>
 					Select(h).attrs(attrs).value(String(model.day)).on("change", ({ value }) => ScheduleFormMessage.PickedDay({ value })).children(
 						weekdays.map((d, i) => h.option.key(d).attrs({ value: String(i) }).children(d)),
 					)),
-				model.repeat === "monthly" && FormField(h, { id: "schedule-date-of-month", label: "On the" }, (attrs) =>
+				model.repeat === "monthly" && FormField(h, { id: "schedule-date-of-month", label: t(h, "scheduledTasks.onThe") }, (attrs) =>
 					Select(h).attrs(attrs).value(String(model.day)).on("change", ({ value }) => ScheduleFormMessage.PickedDay({ value })).children(
 						Array.from({ length: 28 }, (_, i) => h.option.key(`d${i + 1}`).attrs({ value: String(i + 1) }).children(ordinal(i + 1))),
 					)),
-				model.repeat === "once" && FormField(h, { id: "schedule-date", label: "Date", ...error(shown.date) }, (attrs) =>
+				model.repeat === "once" && FormField(h, { id: "schedule-date", label: t(h, "scheduledTasks.date"), ...error(shown.date) }, (attrs) =>
 					Input(h, { invalid: shown.date !== undefined }).attrs({ ...attrs, type: "date", ...(h.props.today === undefined ? {} : { min: h.props.today }) })
 						.value(model.date).on("input", ({ value }) => ScheduleFormMessage.UpdatedDate({ value }))),
-				FormField(h, { id: "schedule-time", label: "At", ...error(shown.time), ...(h.props.timeZone === undefined ? {} : { description: h.props.timeZone.replaceAll("_", " ") }) }, (attrs) =>
+				FormField(h, { id: "schedule-time", label: t(h, "scheduledTasks.at"), ...error(shown.time), ...given("description", timeZoneOf(h, h.props.timeZone)?.replaceAll("_", " ")) }, (attrs) =>
 					Input(h, { invalid: shown.time !== undefined }).attrs({ ...attrs, type: "time", step: "300" })
 						.value(model.time).on("input", ({ value }) => ScheduleFormMessage.UpdatedTime({ value }))),
 			),
@@ -373,8 +375,8 @@ export const ScheduleForm = Html.component({
 			),
 			h.props.error != null && h.p.attrs({ role: "alert", ...sx(styles.instruction, styles.danger) }).children(h.props.error),
 			h.div.attrs(sx(styles.formActions)).children(
-				h.button.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost" })) }).on("click", ScheduleFormMessage.ClickedCancel()).children("Cancel"),
-				h.button.attrs({ type: "submit", "aria-disabled": saving ? "true" : undefined, ...sx(...buttonStyle({ tone: "primary" })) }).children(saving ? "Scheduling…" : h.props.submitLabel ?? "Schedule"),
+				h.button.attrs({ type: "button", ...sx(...buttonStyle({ emphasis: "ghost" })) }).on("click", ScheduleFormMessage.ClickedCancel()).children(t(h, "scheduledTasks.cancel")),
+				h.button.attrs({ type: "submit", "aria-disabled": saving ? "true" : undefined, ...sx(...buttonStyle({ tone: "primary" })) }).children(saving ? t(h, "scheduledTasks.scheduling") : (h.props.submitLabel ?? t(h, "scheduledTasks.schedule"))),
 			),
 		)
 	},

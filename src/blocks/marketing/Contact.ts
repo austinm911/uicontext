@@ -10,6 +10,7 @@ import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "../saas/form.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { Section, SectionHeader } from "./Section.ts"
+import { localeSource } from "../../Locale.ts"
 
 // "Talk to us": a short form beside the other ways to reach the team and how soon they answer.
 // Fields check themselves once a send was tried, and focus goes to the first one to fix. The app
@@ -135,6 +136,7 @@ export const ContactForm = Html.component({
 	model: ContactFormModel,
 	message: ContactFormMessage,
 	events: ContactFormEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, tried: false }),
 }).make({
 	init: () => ({ name: "", email: "", company: "", topic: null, message: "", tried: false, attempt: 0 }),

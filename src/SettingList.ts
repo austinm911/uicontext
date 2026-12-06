@@ -8,6 +8,7 @@ import { UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
+import { localeSource } from "./Locale.ts"
 
 // SettingList: settings as rows, each its label, what it does, and its control on the right: a native
 // checkbox with role=switch for on/off (saying what stops when it is off), or a native select for a choice.
@@ -213,6 +214,7 @@ export const SettingList = Html.component({
 	model: Schema.Null,
 	message: SettingListMessage,
 	events: SettingListEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [SettingListAgent($)],

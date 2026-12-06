@@ -7,6 +7,7 @@ import { SegmentedControl } from "../SegmentedControl.ts"
 import { type Style, sx } from "../Sx.ts"
 import { color, corner, density, elevation, motion, space } from "../tokens.stylex.ts"
 import type { CanvasMode, CanvasTool } from "./Viewport.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Toolbar: the floating toolbar of a canvas, at its top or bottom. Tools sit in groups; a group with
 // more than one tool shows the one in use and a small arrow that opens the others, so shapes, pens
@@ -117,7 +118,7 @@ export interface ToolbarOptions<M, E extends View.Children<M>> {
 const modeNames: Record<CanvasMode, string> = { design: "Design", prototype: "Prototype", inspect: "Inspect" }
 
 export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, options: ToolbarOptions<M, E>) =>
-	h.div.attrs({ role: "toolbar", "aria-label": "Tools", ...sx(styles.bar, options.style) }).children(
+	h.div.attrs({ role: "toolbar", "aria-label": t(h, "toolbar.tools"), ...sx(styles.bar, options.style) }).children(
 		options.groups.map((group) => {
 			const active = group.tools.find((t) => t.tool === options.tool)
 			const shownTool = active ?? group.tools.find((t) => t.tool === options.shown?.[group.id]) ?? group.tools[0]!
@@ -135,7 +136,7 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 				group.tools.length > 1 && h.span.attrs(sx(styles.flyout)).children(Menu(h, {
 					key: `flyout-${group.id}`,
 					props: {
-						label: `More ${group.tools.map((t) => t.label.toLowerCase()).slice(0, 3).join(", ")} tools`,
+						label: t(h, "toolbar.moreJoinTools", { join: group.tools.map((t) => t.label.toLowerCase()).slice(0, 3).join(", ") }),
 						iconOnly: true,
 						icon: "⌄",
 						emphasis: "ghost",
@@ -149,7 +150,7 @@ export const Toolbar = <M, E extends View.Children<M> = never>(h: Html.H<M>, opt
 		options.mode !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
 		options.mode !== undefined && h.div.attrs(sx(styles.modes)).children(SegmentedControl(h, {
 			key: "mode",
-			label: "Mode",
+			label: t(h, "toolbar.mode"),
 			size: "sm",
 			value: options.mode.value,
 			options: options.mode.options.map((m) => ({ value: m, label: modeNames[m] })),

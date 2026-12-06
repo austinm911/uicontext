@@ -28,6 +28,7 @@ import { App, agentName, Task, type TaskDetail } from "../../domain/Work.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/tasks/:task`: one task. The conversation in the middle; beside it the rail (Progress, Outputs,
 // Context), the agent's browser, or a file open in the viewer. A file can expand to fill the page.
@@ -256,6 +257,7 @@ export const TaskPageNoDeps = Html.component({
 	props: TaskPageProps,
 	model: TaskPageModel,
 	message: TaskPageMessage,
+	reads: { locale: localeSource },
 	queries: { detail: { query: WatchTask, args: ({ props }) => ({ task: props.task.id }) } },
 	restore: (model) => ({ ...model, send: null, answers: {}, sheetOpen: false, scheduling: false, scheduleSaving: false, scheduleError: null, notice: null }),
 }).make({

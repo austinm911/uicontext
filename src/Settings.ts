@@ -6,6 +6,7 @@ import { Button } from "./Button.ts"
 import { type Style, sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Settings: a settings page's body, a scrolling column of titled sections, each a heading, a
 // sentence about it, an optional control beside the heading, and a card that holds the controls.
@@ -210,7 +211,7 @@ export const SettingsSaveBar = <M>(
 						? "You have unsaved changes"
 						: formatCount(options.changes, "unsaved change")
 	return h.div
-		.attrs({ role: "region", "aria-label": "Unsaved changes", ...sx(barStyles.bar) })
+		.attrs({ role: "region", "aria-label": t(h, "settings.unsavedChanges"), ...sx(barStyles.bar) })
 		.children(
 			h.p
 				.attrs({
@@ -226,12 +227,12 @@ export const SettingsSaveBar = <M>(
 					Button(h, { size: "sm", emphasis: "ghost" })
 						.disabled(options.state === "saving")
 						.on("click", options.onDiscard)
-						.children("Discard"),
+						.children(t(h, "settings.discard")),
 					Button(h, { size: "sm", tone: "primary" })
 						.attrs({ type: "submit" })
 						.disabled(options.state === "saving")
 						.on("click", options.onSave)
-						.children(options.state === "saving" ? "Saving…" : options.state === "failed" ? "Try again" : (options.saveLabel ?? "Save changes")),
+						.children(options.state === "saving" ? t(h, "settings.saving") : (options.state === "failed" ? t(h, "settings.tryAgain") : (options.saveLabel ?? t(h, "settings.saveChanges")))),
 				),
 		)
 }

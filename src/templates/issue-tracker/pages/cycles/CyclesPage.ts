@@ -21,6 +21,7 @@ import { ListViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/cycles`: the cycles on a line, the next one on top. Each shows how full it is against the
 // team's capacity and its scope; the current one opens out into its burn-up. A cycle's name opens
@@ -60,6 +61,7 @@ export const CyclesPageNoDeps = Html.component({
 	model: Schema.Struct({}),
 	message: CyclesPageMessage,
 	events: PageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },

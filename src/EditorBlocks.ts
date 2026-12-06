@@ -21,6 +21,7 @@ import {
 } from "./Blocks.ts"
 import { editor } from "./editor.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // How Editor's blocks look, shared by the static copy (server, tests, read-only) and the live
 // editor's Mount, so the page doesn't shift when the editor takes over. `BlocksView` is also the
@@ -668,9 +669,9 @@ export const BlocksView = <M>(
 				const headings = headingsOf(options.blocks)
 				return h.div.attrs(attrs).children(
 					h.nav
-						.attrs({ "aria-label": "Table of contents", ...sx(blockStyles.toc) })
+						.attrs({ "aria-label": t(h, "editorBlocks.tableOfContents"), ...sx(blockStyles.toc) })
 						.children(
-							headings.length === 0 && h.span.attrs(sx(blockStyles.tocEmpty)).children("Add headings to the page and they're listed here."),
+							headings.length === 0 && h.span.attrs(sx(blockStyles.tocEmpty)).children(t(h, "editorBlocks.addHeadingsToThe")),
 							...headings.map((heading) =>
 								h.a.attrs({ href: `#${headingAnchor(heading.id)}`, ...sx(blockStyles.tocLink, tocLevels[heading.level]) }).children(heading.text),
 							),
@@ -725,8 +726,8 @@ export const BlocksView = <M>(
 					h.div
 						.attrs(sx(blockStyles.databaseCard))
 						.children(
-							h.span.attrs(sx(blockStyles.embedKind)).children("Database"),
-							h.span.attrs(sx(blockStyles.databaseTitle)).children(e?.title ?? "Untitled database"),
+							h.span.attrs(sx(blockStyles.embedKind)).children(t(h, "editorBlocks.database")),
+							h.span.attrs(sx(blockStyles.databaseTitle)).children(e?.title ?? t(h, "editorBlocks.untitledDatabase")),
 						),
 				)
 			}
@@ -736,7 +737,7 @@ export const BlocksView = <M>(
 						.attrs(sx(...markerStyle(block), blockStyles.checkMarker))
 						.children(
 							h.input
-								.attrs({ type: "checkbox", "aria-label": "Done", ...sx(blockStyles.check) })
+								.attrs({ type: "checkbox", "aria-label": t(h, "editorBlocks.done"), ...sx(blockStyles.check) })
 								.checked(block.checked === true)
 								.disabled(true),
 						),

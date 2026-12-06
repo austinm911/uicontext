@@ -6,6 +6,7 @@ import { ConversationViewport } from "./ConversationViewport.ts"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // LogViewer: the lines a deploy, a job, an agent's run or a server writes, as they come: each with
 // its time, its level and where it came from. It follows the newest line until the reader scrolls
@@ -206,6 +207,7 @@ export const LogViewer = Html.component({
 	props: LogViewerProps,
 	model: Schema.Struct({ query: Schema.String, hidden: Schema.Array(LogLevel), wrap: Schema.Boolean }),
 	message: LogViewerMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ query: "", hidden: [], wrap: false }),
 	update: {
@@ -222,18 +224,18 @@ export const LogViewer = Html.component({
 		const drawn = passing.length > limit ? passing.slice(passing.length - limit) : passing
 		const filtered = passing.length !== props.lines.length
 		const status = filtered
-			? `${formatNumber(passing.length, props.locale)} of ${formatCount(props.lines.length, "line", undefined, props.locale)}`
-			: formatCount(props.lines.length, "line", undefined, props.locale)
+			? `${formatNumber(passing.length, localeOf(h, props.locale))} of ${formatCount(props.lines.length, "line", undefined, localeOf(h, props.locale))}`
+			: formatCount(props.lines.length, "line", undefined, localeOf(h, props.locale))
 		const content = h.div.children(
 			drawn.length < passing.length
-				? h.p.attrs(sx(styles.note)).children(`${formatCount(passing.length - drawn.length, "older line", undefined, props.locale)} not shown`)
+				? h.p.attrs(sx(styles.note)).children(t(h, "logViewer.formatcountNotShown", { formatCount: formatCount(passing.length - drawn.length, "older line", undefined, localeOf(h, props.locale)) }))
 				: null,
 			drawn.length === 0
-				? h.p.attrs(sx(styles.empty)).children(props.lines.length === 0 ? "Nothing logged yet." : "No lines match.")
+				? h.p.attrs(sx(styles.empty)).children(props.lines.length === 0 ? t(h, "logViewer.nothingLoggedYet") : t(h, "logViewer.noLinesMatch"))
 				: h.ol.attrs({ "aria-label": props.label, ...sx(styles.list, model.wrap && styles.listWrap, styles.ltr) }).children(
 					drawn.map((line) =>
 						h.li.key(line.id).attrs(sx(styles.line, line.level === "error" && styles.error, line.level === "warn" && styles.warn)).children(
-							h.time.attrs({ datetime: line.time, ...sx(styles.time) }).children(logTime(line.time, props.timeZone, props.locale)),
+							h.time.attrs({ datetime: line.time, ...sx(styles.time) }).children(logTime(line.time, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))),
 							h.span.attrs({ title: levelNames[line.level], ...sx(styles.tag, styles[`tag${line.level}`]) }).children(levelTags[line.level]),
 							h.span.attrs(sx(styles.source)).children(line.source ?? ""),
 							h.span.attrs(sx(styles.message, model.wrap && styles.wrap, line.level === "debug" && styles.debugText)).children(...marked(h, line.message, model.query)),
@@ -243,10 +245,10 @@ export const LogViewer = Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.bar)).children(
 				h.input
-					.attrs({ type: "search", value: model.query, placeholder: "Filter lines", "aria-label": `Filter ${props.label}`, autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
+					.attrs({ type: "search", value: model.query, placeholder: t(h, "logViewer.filterLines"), "aria-label": t(h, "logViewer.filterLabel", { label: props.label }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
 					.on("input", ({ value }) => LogViewerMessage.ChangedQuery({ query: value }))
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? LogViewerMessage.ChangedQuery({ query: "" }) : undefined)),
-				h.div.attrs({ role: "group", "aria-label": "Levels", ...sx(styles.levels) }).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "logViewer.levels"), ...sx(styles.levels) }).children(
 					levels.map((level) =>
 						h.button
 							.key(level)
@@ -254,15 +256,15 @@ export const LogViewer = Html.component({
 							.on("click", LogViewerMessage.ToggledLevel({ level }))
 							.children(
 								levelNames[level],
-								h.span.attrs(sx(styles.tally)).children(formatNumber(counts[level], props.locale)),
+								h.span.attrs(sx(styles.tally)).children(formatNumber(counts[level], localeOf(h, props.locale))),
 							)),
 				),
 				h.button
 					.attrs({ type: "button", "aria-pressed": model.wrap ? "true" : "false", ...sx(styles.toggle) })
 					.on("click", LogViewerMessage.ToggledWrap())
-					.children("Wrap"),
+					.children(t(h, "logViewer.wrap")),
 				h.span.attrs(sx(styles.status)).children(
-					props.live === true ? h.span.attrs(sx(styles.live)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.pulse) }), "Live") : null,
+					props.live === true ? h.span.attrs(sx(styles.live)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.pulse) }), t(h, "logViewer.live")) : null,
 					h.span.attrs({ role: "status", dir: "auto" }).children(status),
 				),
 			),

@@ -6,6 +6,7 @@ import { formatBytes } from "./domain/Upload.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import type { MessageAttachment } from "./Conversation.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Message cards: what sits under a message's text in a channel. Files as cards (an image as a
 // thumbnail), a pasted link's preview, and an app's card: a build that passed or failed, a standup
@@ -202,10 +203,10 @@ const isImage = (a: MessageAttachment) => a.type?.startsWith("image/") === true 
 
 /** Files sent with a message: an image as a picture, anything else as a card with its kind and size. */
 export const AttachmentCards = <M>(h: Html.H<M>, attachments: ReadonlyArray<MessageAttachment>) =>
-	attachments.length > 0 && h.ul.attrs({ "aria-label": "Files", ...sx(styles.list) }).children(
+	attachments.length > 0 && h.ul.attrs({ "aria-label": t(h, "messageCards.files"), ...sx(styles.list) }).children(
 		...attachments.map((a) => {
 			if (isImage(a)) {
-				return h.li.key(a.id).children(h.a.attrs({ href: a.href, target: "_blank", rel: "noreferrer", "aria-label": `${a.name}, image`, ...sx(styles.image) }).children(
+				return h.li.key(a.id).children(h.a.attrs({ href: a.href, target: "_blank", rel: "noreferrer", "aria-label": t(h, "messageCards.nameImage", { name: a.name }), ...sx(styles.image) }).children(
 					h.img.attrs({ src: a.href, alt: "", loading: "lazy", ...sx(styles.img) }),
 					h.span.attrs(sx(styles.caption)).children(a.name),
 				))

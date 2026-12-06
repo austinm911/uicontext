@@ -12,6 +12,7 @@ import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import type { Citation } from "../domain/Chat.ts"
 import { GetRecap } from "../queries/GetRecap.ts"
 import { ChatLive } from "../services/Chat.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The side panel where an agent summarizes: a channel ("Summarize"), a thread, or everything unread
 // ("Catch up"). Each point names who said it and cites the message, so the reader can check it, and
@@ -59,6 +60,7 @@ export const RecapPanelNoDeps = Html.component({
 	}),
 	model: Schema.Null,
 	message: Schema.Never,
+	reads: { locale: localeSource },
 	queries: { recap: { query: GetRecap, args: ({ props }) => ({ conversation: props.conversation, parent: props.parent, asked: props.asked }) } },
 }).make({
 	init: () => null,

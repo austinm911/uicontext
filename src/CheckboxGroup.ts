@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Checkbox } from "./Checkbox.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, density, font, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // CheckboxGroup: several choices under one question, any number of them on: which emails to get,
 // which regions a webhook fires for, which fields an export includes. A legend asks the question,
@@ -115,7 +116,7 @@ export const CheckboxGroup = <M>(h: Html.H<M>, options: CheckboxGroupOptions<M>)
 				h.span.attrs(sx(styles.text)).children(
 					h.span.attrs(sx(styles.label, isAll && styles.allLabel)).children(
 						label,
-						isAll ? h.span.attrs(sx(styles.count)).children(` · ${onCount} of ${options.options.length}`) : null,
+						isAll ? h.span.attrs(sx(styles.count)).children(t(h, "checkboxGroup.oncountOfLength", { onCount, length: options.options.length })) : null,
 					),
 					description === undefined ? null : h.span.attrs({ id: `${id}-${key}-hint`, ...sx(styles.hint) }).children(description),
 				),
@@ -139,6 +140,6 @@ export const CheckboxGroup = <M>(h: Html.H<M>, options: CheckboxGroupOptions<M>)
 				}),
 			),
 			error === undefined ? null : h.p.attrs({ id: `${id}-error`, role: "alert", ...sx(styles.error) }).children(error),
-			options.max === undefined ? null : h.p.attrs({ "aria-live": "polite", ...sx(styles.hint) }).children(atMax ? `That's ${options.max}, the most you can choose.` : `Up to ${options.max}.`),
+			options.max === undefined ? null : h.p.attrs({ "aria-live": "polite", ...sx(styles.hint) }).children(atMax ? t(h, "checkboxGroup.thatSMaxThe", { max: options.max }) : t(h, "checkboxGroup.upToMax", { max: options.max })),
 		)
 }

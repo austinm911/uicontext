@@ -23,6 +23,7 @@ import { ReloadWorkflows } from "../queries/Reload.ts"
 import { historyHref, homeHref, SIDEBAR, workflowHref, WorkflowRoute } from "../routes.ts"
 import { Workflows, WorkflowsLive } from "../services/Workflows.ts"
 import { formatNumber } from "../../../domain/Format.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/` and `/?folder=…`: every workflow, by folder, with its status and version, the apps it touches,
 // how its last run went and who owns it. Failed runs nobody has replayed are called out at the top.
@@ -197,6 +198,7 @@ export const WorkflowsPageNoDeps = Html.component({
 	props: WorkflowsPageProps,
 	model: WorkflowsPageModel,
 	message: WorkflowsPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		workflows: { query: ListWorkflows, args: () => ({}) },
 		folders: { query: ListFolders, args: () => ({}) },

@@ -14,6 +14,7 @@ import { ChatsTag } from "../domain/Chat.ts"
 import { ListChats } from "../queries/ListChats.ts"
 import { AiChatRoute, chatPattern, homeHref, projectPattern } from "../routes.ts"
 import { Chats, ChatsLive } from "../services/Chats.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The sidebar: New chat, the chats with their search and ⋯ menus, and the person with Settings.
 // Every change shows at once and settles from the list; a delete can be undone from its toast.
@@ -148,7 +149,7 @@ export const SidebarNoDeps = Html.component({
 	message: SidebarMessage,
 	events: SidebarEvents,
 	queries: { list: { query: ListChats, args: () => ({}) } },
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: () => ({ edits: [] }),
 }).make({
 	init: () => ({ edits: [] }),

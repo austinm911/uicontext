@@ -16,6 +16,7 @@ import { ListMyOrders } from "../../queries/ListMyOrders.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { accountOrderHref, collectionHref } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/account`: the shopper's orders, newest first, each with where it stands and what's in it. A
 // whole row opens the order, with its tracking.
@@ -47,6 +48,7 @@ export const AccountPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({}),
 	message: AccountPageMessage,
+	reads: { locale: localeSource },
 	queries: { orders: { query: ListMyOrders, args: () => ({}) } },
 }).make({
 	init: () => ({}),

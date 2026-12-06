@@ -10,6 +10,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Model Picker: which model answers. A button with the model's name opens a list you type to search,
 // grouped by family, where each model shows what it's good at (vision, reasoning, fast), how much it
@@ -234,6 +235,7 @@ export const ModelPicker = Html.component({
 	model: ModelPickerModel,
 	message: ModelPickerMessage,
 	events: ModelPickerEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, open: false, query: "", highlighted: null }),
 }).make({
 	init: () => ({ open: false, query: "", highlighted: null }),
@@ -260,7 +262,7 @@ export const ModelPicker = Html.component({
 		const up = h.props.side === "top"
 		const items = [
 			...models.map((m) => ({ value: m.id, label: searchText(m), checked: m.id === value, disabled: m.unavailable !== undefined })),
-			...(offerDefault ? [{ value: DEFAULT_ITEM, label: `Use ${current.name} for new chats` }] : []),
+			...(offerDefault ? [{ value: DEFAULT_ITEM, label: t(h, "modelPicker.useNameForNew", { name: current.name }) }] : []),
 		]
 		return Menu(h, {
 			props: {
@@ -284,14 +286,14 @@ export const ModelPicker = Html.component({
 					menu
 						.trigger({ element: h.button })
 						.attrs({
-							"aria-label": `${label}: ${current?.name ?? "none"}`,
+							"aria-label": `${label}: ${(current?.name ?? t(h, "modelPicker.none"))}`,
 							"aria-disabled": disabled === true ? "true" : undefined,
 							...sx(styles.trigger, disabled && styles.disabled),
 						})
-						.children(h.span.attrs(sx(styles.triggerName)).children(current?.name ?? "Pick a model"), Chevron(h, up)),
+						.children(h.span.attrs(sx(styles.triggerName)).children(current?.name ?? t(h, "modelPicker.pickAModel")), Chevron(h, up)),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(
-							menu.input(h.input).attrs({ placeholder: "Search models", "aria-label": "Search models", ...sx(styles.input) }),
+							menu.input(h.input).attrs({ placeholder: t(h, "modelPicker.searchModels"), "aria-label": t(h, "modelPicker.searchModels"), ...sx(styles.input) }),
 							menu.list(h.div).attrs(sx(styles.list)).children(
 								...groups.map(({ group, models: list }) =>
 									menu.group({ element: h.div, group }).key(`group:${group}`).attrs(sx(styles.group)).children(
@@ -311,7 +313,7 @@ export const ModelPicker = Html.component({
 															h.span.attrs(sx(styles.name)).children(m.name),
 															h.span.attrs({ "aria-hidden": "true", ...sx(styles.badges) }).children(
 																...m.capabilities.map((c) => h.span.key(c).attrs(sx(styles.badge)).children(capabilityLabel[c])),
-																isDefault && h.span.key("default").attrs(sx(styles.badge, styles.tag)).children("Default"),
+																isDefault && h.span.key("default").attrs(sx(styles.badge, styles.tag)).children(t(h, "modelPicker.default")),
 															),
 														),
 														(m.unavailable ?? m.description) !== undefined &&
@@ -336,8 +338,8 @@ export const ModelPicker = Html.component({
 								),
 								offerDefault && model.query.trim() === "" && h.div.key("sep").attrs({ role: "separator", ...sx(styles.separator) }),
 								offerDefault && menu.item({ element: h.div, value: DEFAULT_ITEM }).attrs(sx(styles.action, model.highlighted === DEFAULT_ITEM && styles.highlighted))
-									.children(`Use ${current.name} for new chats`),
-								menu.empty(h.div)?.attrs(sx(styles.empty)).children(`No model matches “${model.query.trim()}”`),
+									.children(t(h, "modelPicker.useNameForNew", { name: current.name })),
+								menu.empty(h.div)?.attrs(sx(styles.empty)).children(t(h, "modelPicker.noModelMatchesQuery", { query: model.query.trim() })),
 							),
 						),
 					),

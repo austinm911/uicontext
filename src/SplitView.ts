@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { iconStroke } from "./IconStroke.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // SplitView: a list beside the detail of the row that's open: mail and its message, tickets and the
 // ticket, runs and the run. Each side scrolls on its own. Below 640px of its own width, it shows one
@@ -96,7 +97,7 @@ export const SplitView = <M>(h: Html.H<M>, options: SplitViewOptions<M>): View.C
 					h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.chevron) }).children(
 						h.path.attrs({ d: "M10 3.5L5.5 8l4.5 4.5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w150) }),
 					),
-					`Back to ${options.backLabel}`,
+					t(h, "splitView.backToBacklabel", { backLabel: options.backLabel }),
 				),
 				options.detail,
 			),

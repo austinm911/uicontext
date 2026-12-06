@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion } from "./tokens.stylex.ts"
+import { localeOf } from "./Locale.ts"
 
 // CountBadge: how many are waiting: "3" beside Inbox in a sidebar, "99+" on a bell, or a plain dot
 // when the number doesn't matter. It reads as words ("3 unread messages"), so a screen reader hears
@@ -90,7 +91,7 @@ const draw = <M>(h: Html.H<M>, options: CountBadgeOptions, over: boolean): View.
 	!shown(options)
 		? null
 		: h.span.attrs(sx(styles.badge, styles[options.tone ?? "accent"], options.dot && styles.dot, over && styles.over, over && options.dot && styles.overDot, options.style)).children(
-			options.dot === true ? null : h.span.attrs({ "aria-hidden": "true" }).children(countText(options.count ?? 0, options.max, options.locale)),
+			options.dot === true ? null : h.span.attrs({ "aria-hidden": "true" }).children(countText(options.count ?? 0, options.max, localeOf(h, options.locale))),
 			h.span.attrs(sx(styles.srOnly)).children(countWords(options)),
 		)
 

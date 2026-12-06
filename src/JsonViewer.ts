@@ -7,6 +7,7 @@ import { iconStroke } from "./IconStroke.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { type TreeNode, treeKey, visibleRows } from "./TreeView.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // JsonViewer: a JSON value as a tree you open and close: a tool call's input and result, an API
 // response, a webhook's payload, a record's raw fields. Each row is a key and its value, colored by
@@ -260,6 +261,7 @@ export const JsonViewer = Html.component({
 	props: JsonViewerProps,
 	model: Schema.Struct({ open: Schema.NullOr(Schema.Array(Schema.String)), focus: Schema.NullOr(Schema.String), typed: Schema.String, query: Schema.String }),
 	message: JsonViewerMessage,
+	reads: { locale: localeSource },
 }).make({
 	// open is null until someone opens or closes a row: until then `depth` decides
 	init: () => ({ open: null, focus: null, typed: "", query: "" }),
@@ -308,12 +310,12 @@ export const JsonViewer = Html.component({
 			? null
 			: h.div.attrs(sx(styles.bar)).children(
 				h.input
-					.attrs({ type: "search", value: model.query, placeholder: "Filter keys and values", "aria-label": `Filter ${props.label}`, autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
+					.attrs({ type: "search", value: model.query, placeholder: t(h, "jsonViewer.filterKeysAndValues"), "aria-label": t(h, "jsonViewer.filterLabel", { label: props.label }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
 					.on("input", ({ value }) => JsonViewerMessage.ChangedQuery({ query: value }))
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? JsonViewerMessage.ChangedQuery({ query: "" }) : undefined)),
-				h.span.attrs({ role: "status", ...sx(styles.count) }).children(model.query.trim() === "" ? "" : found.matches.size === 0 ? "No matches" : formatCount(found.matches.size, "match", "matches")),
-				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedExpandAll()).children("Expand all"),
-				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedCollapseAll()).children("Collapse all"),
+				h.span.attrs({ role: "status", ...sx(styles.count) }).children(model.query.trim() === "" ? "" : (found.matches.size === 0 ? t(h, "jsonViewer.noMatches") : formatCount(found.matches.size, "match", "matches"))),
+				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedExpandAll()).children(t(h, "jsonViewer.expandAll")),
+				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedCollapseAll()).children(t(h, "jsonViewer.collapseAll")),
 			)
 		const frame = sx(styles.frame, values.maxHeight(`${props.maxHeight ?? 360}px`))
 		// a lone string, number, boolean or null draws as one line
@@ -323,7 +325,7 @@ export const JsonViewer = Html.component({
 			)
 		}
 		if (rows.length === 0) {
-			return h.div.attrs(sx(styles.root)).children(h.div.attrs(frame).children(h.p.attrs(sx(styles.empty, styles.ltr)).children(root.kind === "array" ? "[] (empty)" : "{} (empty)")))
+			return h.div.attrs(sx(styles.root)).children(h.div.attrs(frame).children(h.p.attrs(sx(styles.empty, styles.ltr)).children(root.kind === "array" ? t(h, "jsonViewer.empty") : t(h, "jsonViewer.empty2"))))
 		}
 		return h.div.attrs(sx(styles.root)).children(
 			bar,

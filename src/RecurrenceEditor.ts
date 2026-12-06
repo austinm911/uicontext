@@ -7,6 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // RecurrenceEditor: when something repeats: a meeting, a report an agent writes every Monday, a
 // backup each night, an invoice on the first of the month. Hourly, daily, weekly or monthly, every
@@ -429,6 +430,7 @@ export const RecurrenceEditor = Html.component({
 	model: Schema.Struct({ rule: Recurrence, cronDraft: Schema.String, cronProblem: Schema.NullOr(Schema.String) }),
 	message: RecurrenceEditorMessage,
 	events: RecurrenceEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ rule: props.value, cronDraft: toCron(props.value) ?? "", cronProblem: null }),
 	update: {
@@ -520,12 +522,12 @@ export const RecurrenceEditor = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "repeat"
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const r = model.rule
 		const runs = nextRuns(r, props.from, props.preview ?? 5)
 		const cron = toCron(r)
 		const units = { hourly: ["hour", "hours"], daily: ["day", "days"], weekly: ["week", "weeks"], monthly: ["month", "months"] }[r.frequency]
-		const zone = props.timeZone === undefined ? null : h.span.attrs(sx(styles.zone)).children(props.timeZone)
+		const zone = timeZoneOf(h, props.timeZone) === undefined ? null : h.span.attrs(sx(styles.zone)).children(timeZoneOf(h, props.timeZone))
 		const label = (text: string, forId?: string, gap = false) =>
 			forId === undefined
 				? h.span.attrs({ id: `${base}-${text.toLowerCase().replace(/\W+/g, "-")}`, ...sx(styles.rowLabel, gap && styles.rowLabelGap) }).children(text)
@@ -549,12 +551,12 @@ export const RecurrenceEditor = Html.component({
 						.value(r.frequency)
 						.on("change", ({ value }) => RecurrenceEditorMessage.ChoseFrequency({ frequency: value }))
 						.children(
-							h.option.attrs({ value: "hourly" }).children("Hourly"),
-							h.option.attrs({ value: "daily" }).children("Daily"),
-							h.option.attrs({ value: "weekly" }).children("Weekly"),
-							h.option.attrs({ value: "monthly" }).children("Monthly"),
+							h.option.attrs({ value: "hourly" }).children(t(h, "recurrenceEditor.hourly")),
+							h.option.attrs({ value: "daily" }).children(t(h, "recurrenceEditor.daily")),
+							h.option.attrs({ value: "weekly" }).children(t(h, "recurrenceEditor.weekly")),
+							h.option.attrs({ value: "monthly" }).children(t(h, "recurrenceEditor.monthly")),
 						),
-					h.span.attrs({ id: `${base}-every` }).children("every"),
+					h.span.attrs({ id: `${base}-every` }).children(t(h, "recurrenceEditor.every")),
 					Input(h, { style: styles.number })
 						.attrs({ type: "number", min: "1", max: "99", inputmode: "numeric", "aria-labelledby": `${base}-every ${base}-unit` })
 						.value(String(r.interval))
@@ -579,33 +581,33 @@ export const RecurrenceEditor = Html.component({
 						label("On", undefined, true),
 						h.div.attrs({ role: "radiogroup", "aria-labelledby": `${base}-on`, ...sx(styles.stack) }).children(
 							h.div.attrs(sx(styles.radio)).children(
-								h.label.attrs(sx(styles.radioLabel)).children(radio("month", "day", r.monthBy === "day", () => RecurrenceEditorMessage.ChoseMonthBy({ by: "day" }), `${base}-by-day`), "Day"),
+								h.label.attrs(sx(styles.radioLabel)).children(radio("month", "day", r.monthBy === "day", () => RecurrenceEditorMessage.ChoseMonthBy({ by: "day" }), `${base}-by-day`), t(h, "recurrenceEditor.day")),
 								Select(h, { size: "sm", style: styles.select })
-									.attrs({ "aria-label": "Day of the month" })
+									.attrs({ "aria-label": t(h, "recurrenceEditor.dayOfTheMonth") })
 									.disabled(r.monthBy !== "day")
 									.value(String(r.monthDay))
 									.on("change", ({ value }) => RecurrenceEditorMessage.ChoseMonthDay({ text: value }))
 									.children(
 										Array.from({ length: 31 }, (_, i) => h.option.key(String(i + 1)).attrs({ value: String(i + 1) }).children(ordinal(i + 1))),
-										h.option.attrs({ value: "-1" }).children("last"),
+										h.option.attrs({ value: "-1" }).children(t(h, "recurrenceEditor.last")),
 									),
 							),
 							h.div.attrs(sx(styles.radio)).children(
-								h.label.attrs(sx(styles.radioLabel)).children(radio("month", "weekday", r.monthBy === "weekday", () => RecurrenceEditorMessage.ChoseMonthBy({ by: "weekday" }), `${base}-by-weekday`), "The"),
+								h.label.attrs(sx(styles.radioLabel)).children(radio("month", "weekday", r.monthBy === "weekday", () => RecurrenceEditorMessage.ChoseMonthBy({ by: "weekday" }), `${base}-by-weekday`), t(h, "recurrenceEditor.the")),
 								Select(h, { size: "sm", style: styles.select })
-									.attrs({ "aria-label": "Which week" })
+									.attrs({ "aria-label": t(h, "recurrenceEditor.whichWeek") })
 									.disabled(r.monthBy !== "weekday")
 									.value(String(r.nth))
 									.on("change", ({ value }) => RecurrenceEditorMessage.ChoseNth({ text: value }))
 									.children(["1", "2", "3", "4", "-1"].map((n) => h.option.key(n).attrs({ value: n }).children(nthNames[n]!))),
 								Select(h, { size: "sm", style: styles.select })
-									.attrs({ "aria-label": "Weekday" })
+									.attrs({ "aria-label": t(h, "recurrenceEditor.weekday") })
 									.disabled(r.monthBy !== "weekday")
 									.value(String(r.nthWeekday))
 									.on("change", ({ value }) => RecurrenceEditorMessage.ChoseNthWeekday({ text: value }))
 									.children(order(props.weekStart ?? 1).map((d) => h.option.key(String(d)).attrs({ value: String(d) }).children(weekdayName(d, locale, "long")))),
 							),
-							r.monthBy === "day" && r.monthDay > 28 ? h.p.attrs(sx(styles.note)).children(`Months without a ${ordinal(r.monthDay)} are skipped; pick "last" for the end of every month.`) : null,
+							r.monthBy === "day" && r.monthDay > 28 ? h.p.attrs(sx(styles.note)).children(t(h, "recurrenceEditor.monthsWithoutAOrdinal", { ordinal: ordinal(r.monthDay) })) : null,
 						),
 					]
 					: null,
@@ -617,7 +619,7 @@ export const RecurrenceEditor = Html.component({
 								.attrs({ id: `${base}-minute`, type: "number", min: "0", max: "59", inputmode: "numeric" })
 								.value(String(minutesOf(r.times)[0] === undefined ? 0 : minutesOf(r.times)[0]! % 60))
 								.on("input", ({ value }) => RecurrenceEditorMessage.ChangedMinute({ text: value })),
-							h.span.children("past the hour"),
+							h.span.children(t(h, "recurrenceEditor.pastTheHour")),
 							zone,
 						),
 					]
@@ -625,18 +627,18 @@ export const RecurrenceEditor = Html.component({
 						label("At", undefined, true),
 						h.div.attrs(sx(styles.inline)).children(
 							h.ul.attrs({ "aria-labelledby": `${base}-at`, ...sx(styles.times) }).children(
-								r.times.map((t, i) =>
+								r.times.map((time, i) =>
 									h.li.key(`t${i}`).attrs(sx(styles.timeItem)).children(
 										Input(h, { style: styles.time })
-											.attrs({ type: "time", "aria-label": r.times.length === 1 ? "Time" : `Time ${i + 1}` })
-											.value(t)
+											.attrs({ type: "time", "aria-label": r.times.length === 1 ? t(h, "recurrenceEditor.time") : t(h, "recurrenceEditor.timeN", { n: i + 1 }) })
+											.value(time)
 											.on("change", ({ value }) => RecurrenceEditorMessage.ChangedTime({ index: i, value })),
 										r.times.length > 1
-											? h.button.attrs({ type: "button", "aria-label": `Remove time ${i + 1}`, title: "Remove", ...sx(styles.icon) }).on("click", RecurrenceEditorMessage.ClickedRemoveTime({ index: i })).children(removeIcon)
+											? h.button.attrs({ type: "button", "aria-label": t(h, "recurrenceEditor.removeTimeN", { n: i + 1 }), title: t(h, "recurrenceEditor.remove"), ...sx(styles.icon) }).on("click", RecurrenceEditorMessage.ClickedRemoveTime({ index: i })).children(removeIcon)
 											: null,
 									)),
 							),
-							r.times.length < 6 ? h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", RecurrenceEditorMessage.ClickedAddTime()).children("Add time") : null,
+							r.times.length < 6 ? h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", RecurrenceEditorMessage.ClickedAddTime()).children(t(h, "recurrenceEditor.addTime")) : null,
 							zone,
 						),
 					],
@@ -647,24 +649,24 @@ export const RecurrenceEditor = Html.component({
 				label("Ends", undefined, true),
 				h.div.attrs({ role: "radiogroup", "aria-labelledby": `${base}-ends`, ...sx(styles.stack) }).children(
 					h.div.attrs(sx(styles.radio)).children(
-						h.label.attrs(sx(styles.radioLabel)).children(radio("ends", "never", r.ends === "never", () => RecurrenceEditorMessage.ChoseEnds({ ends: "never" }), `${base}-never`), "Never"),
+						h.label.attrs(sx(styles.radioLabel)).children(radio("ends", "never", r.ends === "never", () => RecurrenceEditorMessage.ChoseEnds({ ends: "never" }), `${base}-never`), t(h, "recurrenceEditor.never")),
 					),
 					h.div.attrs(sx(styles.radio)).children(
-						h.label.attrs(sx(styles.radioLabel)).children(radio("ends", "on", r.ends === "on", () => RecurrenceEditorMessage.ChoseEnds({ ends: "on" }), `${base}-on-date`), "On"),
+						h.label.attrs(sx(styles.radioLabel)).children(radio("ends", "on", r.ends === "on", () => RecurrenceEditorMessage.ChoseEnds({ ends: "on" }), `${base}-on-date`), t(h, "recurrenceEditor.on")),
 						Input(h, { size: "sm", style: styles.date })
-							.attrs({ type: "date", "aria-label": "Last day", min: r.starts })
+							.attrs({ type: "date", "aria-label": t(h, "recurrenceEditor.lastDay"), min: r.starts })
 							.disabled(r.ends !== "on")
 							.value(r.until)
 							.on("change", ({ value }) => RecurrenceEditorMessage.ChangedUntil({ value })),
 					),
 					h.div.attrs(sx(styles.radio)).children(
-						h.label.attrs(sx(styles.radioLabel)).children(radio("ends", "after", r.ends === "after", () => RecurrenceEditorMessage.ChoseEnds({ ends: "after" }), `${base}-after`), "After"),
+						h.label.attrs(sx(styles.radioLabel)).children(radio("ends", "after", r.ends === "after", () => RecurrenceEditorMessage.ChoseEnds({ ends: "after" }), `${base}-after`), t(h, "recurrenceEditor.after")),
 						Input(h, { size: "sm", style: styles.number })
-							.attrs({ type: "number", min: "1", max: "999", inputmode: "numeric", "aria-label": "Number of runs" })
+							.attrs({ type: "number", min: "1", max: "999", inputmode: "numeric", "aria-label": t(h, "recurrenceEditor.numberOfRuns") })
 							.disabled(r.ends !== "after")
 							.value(String(r.count))
 							.on("input", ({ value }) => RecurrenceEditorMessage.ChangedCount({ text: value })),
-						h.span.children(r.count === 1 ? "run" : "runs"),
+						h.span.children(r.count === 1 ? t(h, "recurrenceEditor.run") : t(h, "recurrenceEditor.runs")),
 					),
 				),
 				props.cron === false
@@ -685,15 +687,15 @@ export const RecurrenceEditor = Html.component({
 								.value(model.cronDraft)
 								.on("input", ({ value }) => RecurrenceEditorMessage.ChangedCron({ text: value })),
 							h.p.attrs({ id: `${base}-cron-note`, ...sx(model.cronProblem === null ? styles.note : styles.problem) }).children(
-								model.cronProblem ?? (cron === null ? "Cron can't say this schedule; paste a cron line to replace it." : "Paste a cron line to fill the form."),
+								model.cronProblem ?? (cron === null ? t(h, "recurrenceEditor.cronCanTSay") : t(h, "recurrenceEditor.pasteACronLine")),
 							),
 						),
 					],
 			),
-			h.h4.attrs({ id: `${base}-runs`, ...sx(styles.runsHead) }).children(props.timeZone === undefined ? "Next runs" : `Next runs, ${props.timeZone}`),
+			h.h4.attrs({ id: `${base}-runs`, ...sx(styles.runsHead) }).children(timeZoneOf(h, props.timeZone) === undefined ? t(h, "recurrenceEditor.nextRuns") : t(h, "recurrenceEditor.nextRunsTimezoneof", { timeZoneOf: timeZoneOf(h, props.timeZone) })),
 			h.ol.attrs({ "aria-labelledby": `${base}-runs`, ...sx(styles.runs) }).children(
 				runs.length === 0
-					? h.li.attrs(sx(styles.none)).children("No more runs.")
+					? h.li.attrs(sx(styles.none)).children(t(h, "recurrenceEditor.noMoreRuns"))
 					: runs.map((run) => h.li.key(run).children(h.time.attrs({ datetime: run }).children(runText(run, locale)))),
 			),
 		)

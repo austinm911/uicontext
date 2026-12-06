@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { given, localeOf, localeSource, t } from "./Locale.ts"
 
 // NumberInput: a number field with − and + buttons, a range, and the reader's own number format:
 // "€1.234,50", "12 kg", "45%". The kit's `NumberField` formats and parses for the locale, refuses
@@ -150,7 +151,7 @@ export const NumberInput = <M>(h: Html.H<M>, options: NumberInputOptions<M>) => 
 			step,
 			largeStep: options.largeStep ?? step * 10,
 			...(options.format === undefined ? {} : { format: options.format }),
-			...(options.locale === undefined ? {} : { locale: options.locale }),
+			...given("locale", localeOf(h, options.locale)),
 			disabled: options.disabled === true,
 			readOnly: options.readOnly === true,
 			required: options.required === true,
@@ -168,7 +169,7 @@ export const NumberInput = <M>(h: Html.H<M>, options: NumberInputOptions<M>) => 
 			return numberField.root(h.div).attrs(sx(styles.root, options.style)).children(
 				options.scrub === false ? label : numberField.scrubArea({ element: label }),
 				numberField.group(h.div).attrs({ "data-invalid": options.error === undefined ? undefined : "", ...sx(styles.group) }).children(
-					buttons ? numberField.decrement({ element: h.button.attrs({ type: "button", "aria-label": `Decrease ${options.label}`, ...sx(styles.button) }).children(Icon(h, "M3 7h8")) }) : null,
+					buttons ? numberField.decrement({ element: h.button.attrs({ type: "button", "aria-label": t(h, "numberInput.decreaseLabel", { label: options.label }), ...sx(styles.button) }).children(Icon(h, "M3 7h8")) }) : null,
 					numberField.input(h.input.attrs({
 						id,
 						placeholder: options.placeholder,
@@ -177,7 +178,7 @@ export const NumberInput = <M>(h: Html.H<M>, options: NumberInputOptions<M>) => 
 						...sx(styles.input, !buttons && options.suffix === undefined && styles.start),
 					})),
 					options.suffix === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.suffix) }).children(options.suffix),
-					buttons ? numberField.increment({ element: h.button.attrs({ type: "button", "aria-label": `Increase ${options.label}`, ...sx(styles.button) }).children(Icon(h, "M3 7h8M7 3v8")) }) : null,
+					buttons ? numberField.increment({ element: h.button.attrs({ type: "button", "aria-label": t(h, "numberInput.increaseLabel", { label: options.label }), ...sx(styles.button) }).children(Icon(h, "M3 7h8M7 3v8")) }) : null,
 				),
 				message === undefined
 					? null

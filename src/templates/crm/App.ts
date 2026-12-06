@@ -30,6 +30,7 @@ import { ListTasks } from "./queries/ListTasks.ts"
 import { ListViews } from "./queries/ListViews.ts"
 import { CrmRoute, dealsViewRoute, SIDEBAR } from "./routes.ts"
 import { Crm, CrmFixture, CrmLive } from "./services/Crm.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The CRM's root: it holds the route and the clock, draws the app frame (the pipeline, the record
 // lists and the deals' saved views in the sidebar, with counts) and picks the page. It owns the
@@ -119,6 +120,7 @@ export const CrmNoDeps = Html.component({
 	}),
 	model: CrmModel,
 	message: CrmMessage,
+	reads: { locale: localeSource },
 	queries: {
 		deals: { query: ListDeals, args: () => ({}) },
 		companies: { query: ListCompanies, args: () => ({}) },

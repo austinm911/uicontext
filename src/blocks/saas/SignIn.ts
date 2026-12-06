@@ -12,6 +12,7 @@ import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, LegalLinks, OrDivi
 import { AuthProvider, emailProblem, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
 import { PasswordInput } from "./Password.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Sign in: a passkey or single sign-on first when the app offers them, then email and password, or
 // a one-time link by email. The app does the signing in: the screen asks (`RequestedSignIn`,
@@ -104,6 +105,7 @@ export const SignIn = Html.component({
 	model: SignInModel,
 	message: SignInMessage,
 	events: SignInEvents,
+	reads: { locale: localeSource },
 	// a password never reaches history
 	restore: (model) => ({ ...model, password: "", shown: false, tried: false }),
 }).make({

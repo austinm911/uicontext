@@ -4,6 +4,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { formatCount } from "./domain/Format.ts"
 import { Spoken } from "./Spoken.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Run Summary: an agent's run folded into one line. While it works the line reads "Working · 42s"
 // with what it's on ("Using the browser…") and its receipts show; once it's done it folds to
@@ -121,7 +122,7 @@ export const Receipt = <M>(h: Html.H<M>, receipt: RunReceipt) =>
 					: receipt.detail !== undefined && h.span.attrs(sx(styles.detail)).children(` · ${receipt.detail}`),
 			),
 		),
-		(receipt.actions ?? []).length > 0 && h.span.attrs({ role: "list", "aria-label": "Actions", ...sx(styles.chips) }).children((receipt.actions ?? []).map((action, i) =>
+		(receipt.actions ?? []).length > 0 && h.span.attrs({ role: "list", "aria-label": t(h, "runSummary.actions"), ...sx(styles.chips) }).children((receipt.actions ?? []).map((action, i) =>
 			h.span.key(`a${i}`).attrs({ role: "listitem", ...sx(styles.chip) }).children(
 				Glyph(h, chipPaths.find(([test]) => test.test(action))?.[1] ?? paths.computer, 12),
 				action,
@@ -159,7 +160,7 @@ export const RunSummary = <M>(h: Html.H<M>, options: RunSummaryOptions<M>) => {
 	return (options.onOpenChange === undefined ? details : details.on("toggle", ({ open: now }) => (now === open ? undefined : options.onOpenChange?.(now)))).children(
 		summary,
 		options.receipts.length === 0
-			? h.p.attrs(sx(styles.empty, styles.list)).children(options.running ? "Getting started…" : "No steps.")
-			: h.ol.attrs({ "aria-label": "Steps", ...sx(styles.list) }).children(options.receipts.map((r) => Receipt(h, r))),
+			? h.p.attrs(sx(styles.empty, styles.list)).children(options.running ? t(h, "runSummary.gettingStarted") : t(h, "runSummary.noSteps"))
+			: h.ol.attrs({ "aria-label": t(h, "runSummary.steps"), ...sx(styles.list) }).children(options.receipts.map((r) => Receipt(h, r))),
 	)
 }

@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // InlineEdit: text you change where it sits, without a form: a project's name in its header, a
 // task's title, a dashboard's name, a column's heading. It reads as plain text until pressed; then
@@ -100,6 +101,7 @@ export const InlineEdit = Html.component({
 	model: Schema.Struct({ editing: Schema.Boolean, draft: Schema.String }),
 	message: Message,
 	events: InlineEditEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ editing: false, draft: "" }),
 	update: {
@@ -151,7 +153,7 @@ export const InlineEdit = Html.component({
 		return h.span.attrs(sx(styles.wrap)).children(
 			h.button
 				.ref(Text)
-				.attrs({ type: "button", "aria-label": `${shown}, edit ${props.label.toLowerCase()}${empty ? ", empty" : ""}`, disabled: props.disabled === true ? "" : undefined, ...sx(styles.text, size) })
+				.attrs({ type: "button", "aria-label": t(h, "inlineEdit.shownEditLabelValue", { shown, label: props.label.toLowerCase(), value: (empty ? t(h, "inlineEdit.empty") : "") }), disabled: props.disabled === true ? "" : undefined, ...sx(styles.text, size) })
 				.on("click", Message.ClickedText())
 				.children(h.span.attrs({ dir: "auto", ...sx(styles.words, empty && styles.empty) }).children(shown)),
 		)

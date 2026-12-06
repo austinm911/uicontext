@@ -13,6 +13,7 @@ import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { InlineDiff } from "./Diff.ts"
 import { Prose } from "./Prose.ts"
 import { Stream } from "./Stream.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Inline AI: generate, rewrite or summarize in place, with keep, try again and discard. The run is
 // the app's: this component asks (`RequestedGenerate` with the prompt), shows what streams back, and
@@ -421,6 +422,7 @@ export const InlineAi = Html.component({
 	model: InlineAiModel,
 	message: InlineAiMessage,
 	events: InlineAiEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, usageTip: false }),
 }).make({
 	init: () => ({ draft: "", showDiff: true, keeping: null, usageTip: false }),
@@ -488,7 +490,7 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 	const keep = keepOptions(p)
 	let group = ""
 	return h.section
-		.attrs({ "aria-label": "AI writing", "aria-busy": busy ? "true" : "false", ...sx(styles.card) })
+		.attrs({ "aria-label": t(h, "inlineAi.aiWriting"), "aria-busy": busy ? "true" : "false", ...sx(styles.card) })
 		.on(
 			"keydown",
 			({ key, ctrl, meta, composing }) =>
@@ -512,15 +514,15 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 								onStop: InlineAiMessage.ClickedStop(),
 							})
 						: diffable && model.showDiff
-							? InlineDiff(h, { before: p.original ?? "", after: p.result, label: "Proposed changes" })
+							? InlineDiff(h, { before: p.original ?? "", after: p.result, label: t(h, "inlineAi.proposedChanges") })
 							: Prose(h, p.result),
 				),
 			(p.status === "failed" || p.status === "refused") &&
 				h.p
 					.attrs({ role: "alert", ...sx(styles.notice, p.status === "refused" && styles.refused) })
-					.children(p.notice ?? (p.status === "failed" ? "Couldn't write that. Try again." : "AI isn't available here.")),
+					.children(p.notice ?? (p.status === "failed" ? t(h, "inlineAi.couldnTWriteThat") : t(h, "inlineAi.aiIsnTAvailable"))),
 			(p.status === "kept" || p.status === "discarded") &&
-				h.p.attrs({ role: "status", ...sx(styles.outcome) }).children(p.status === "kept" ? "Kept." : "Discarded."),
+				h.p.attrs({ role: "status", ...sx(styles.outcome) }).children(p.status === "kept" ? t(h, "inlineAi.kept") : t(h, "inlineAi.discarded")),
 			canAsk &&
 				h.form
 					.attrs(sx(styles.prompt))
@@ -533,19 +535,19 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 								name: "prompt",
 								autocomplete: "off",
 								autofocus: "",
-								"aria-label": p.status === "proposed" ? "Tell AI what to change" : "Ask AI",
-								placeholder: p.placeholder ?? (p.status === "proposed" ? "Tell AI what to change…" : "Ask AI to edit or write…"),
+								"aria-label": p.status === "proposed" ? t(h, "inlineAi.tellAiWhatTo") : t(h, "inlineAi.askAi"),
+								placeholder: p.placeholder ?? (p.status === "proposed" ? t(h, "inlineAi.tellAiWhatTo2") : t(h, "inlineAi.askAiToEdit")),
 								...sx(styles.input),
 							})
 							.value(model.draft)
 							.on("input", ({ value }) => InlineAiMessage.UpdatedDraft({ value })),
 						h.button
-							.attrs({ type: "submit", "aria-label": "Send", title: "Send", ...sx(styles.send) })
+							.attrs({ type: "submit", "aria-label": t(h, "inlineAi.send"), title: t(h, "inlineAi.send"), ...sx(styles.send) })
 							.disabled(model.draft.trim() === "")
 							.children(h.span.attrs({ "aria-hidden": "true" }).children("↑")),
 					),
 			showPresets &&
-				h.div.attrs({ role: "group", "aria-label": "Quick actions", ...sx(styles.presets) }).children(
+				h.div.attrs({ role: "group", "aria-label": t(h, "inlineAi.quickActions"), ...sx(styles.presets) }).children(
 					...presets.flatMap((preset) => {
 						const heading = preset.group !== undefined && preset.group !== group ? preset.group : null
 						group = preset.group ?? group
@@ -568,7 +570,7 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 								.attrs({
 									type: "button",
 									"aria-keyshortcuts": i === 0 ? "Control+Enter Meta+Enter" : undefined,
-									title: i === 0 ? `${option.label} (Ctrl+Enter)` : undefined,
+									title: i === 0 ? t(h, "inlineAi.labelCtrlEnter", { label: option.label }) : undefined,
 									...sx(
 										...buttonStyle({ size: "sm", tone: i === 0 ? "accent" : "neutral", emphasis: i === 0 ? "solid" : "ghost" }),
 										styles.touch,
@@ -580,20 +582,20 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 						),
 					p.status === "proposed" &&
 						h.button
-							.attrs({ type: "button", "aria-keyshortcuts": "Escape", title: "Discard (Esc)", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
+							.attrs({ type: "button", "aria-keyshortcuts": "Escape", title: t(h, "inlineAi.discardEsc"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
 							.on("click", InlineAiMessage.ClickedDiscard())
-							.children("Discard"),
+							.children(t(h, "inlineAi.discard")),
 					retryable(p) &&
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.touch) })
 							.on("click", InlineAiMessage.ClickedRetry())
-							.children("Try again"),
+							.children(t(h, "inlineAi.tryAgain")),
 					h.span.attrs(sx(styles.spacer)),
 					diffable &&
 						h.button
 							.attrs({ type: "button", "aria-pressed": model.showDiff ? "true" : "false", ...sx(styles.toggle) })
 							.on("click", InlineAiMessage.ToggledDiff())
-							.children(model.showDiff ? "Hide changes" : "Show changes"),
+							.children(model.showDiff ? t(h, "inlineAi.hideChanges") : t(h, "inlineAi.showChanges")),
 					p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
 					p.generatedAt !== undefined && h.span.attrs(sx(styles.meta)).children(generatedText(p)),
 					p.usage !== undefined && h.span.attrs(sx(styles.meta)).children(p.usage),
@@ -634,30 +636,30 @@ const cellView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 			case "waiting":
 			case "streaming":
 				return [
-					p.result === "" ? h.span.attrs({ role: "status", "aria-label": "Generating", ...sx(styles.shimmer) }) : text(p.result),
+					p.result === "" ? h.span.attrs({ role: "status", "aria-label": t(h, "inlineAi.generating"), ...sx(styles.shimmer) }) : text(p.result),
 					can &&
 						h.button
-							.attrs({ type: "button", "aria-label": `Stop generating ${label}`, title: "Stop", ...sx(styles.icon) })
+							.attrs({ type: "button", "aria-label": t(h, "inlineAi.stopGeneratingLabel", { label }), title: t(h, "inlineAi.stop"), ...sx(styles.icon) })
 							.on("click", InlineAiMessage.ClickedStop())
 							.children(h.span.attrs({ "aria-hidden": "true" }).children("■")),
 				]
 			case "failed":
-				return [h.span.attrs({ role: "alert", ...sx(styles.failedText) }).children(p.notice ?? "Failed"), regenerate("Try again")]
+				return [h.span.attrs({ role: "alert", ...sx(styles.failedText) }).children(p.notice ?? t(h, "inlineAi.failed")), regenerate("Try again")]
 			case "refused":
-				return [h.span.attrs({ title: p.notice, ...sx(styles.refusedText) }).children(p.notice ?? "Not available")]
+				return [h.span.attrs({ title: p.notice, ...sx(styles.refusedText) }).children(p.notice ?? t(h, "inlineAi.notAvailable"))]
 			case "stale":
 				return [
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
 					text(p.result, "Its inputs changed since it was generated"),
-					h.span.attrs({ ...sx(styles.meta, styles.staleText) }).children("Inputs changed"),
+					h.span.attrs({ ...sx(styles.meta, styles.staleText) }).children(t(h, "inlineAi.inputsChanged")),
 					regenerate("Regenerate"),
 				]
 			case "edited":
 				// visible, like "Inputs changed": a reason that lived only in a title never reached touch or focus
-				return [text(p.result), h.span.attrs(sx(styles.meta)).children("Edited, runs skip it")]
+				return [text(p.result), h.span.attrs(sx(styles.meta)).children(t(h, "inlineAi.editedRunsSkipIt"))]
 			default:
 				return [
-					h.span.attrs({ "aria-label": "Generated by AI", title: "Generated by AI", ...sx(styles.cellMark) }).children("✦"),
+					h.span.attrs({ "aria-label": t(h, "inlineAi.generatedByAi"), title: t(h, "inlineAi.generatedByAi"), ...sx(styles.cellMark) }).children("✦"),
 					text(p.result, [generatedText(p), p.prompt === undefined ? undefined : `Prompt: ${p.prompt}`].filter(Boolean).join(" · ") || undefined),
 					regenerate("Regenerate"),
 				]

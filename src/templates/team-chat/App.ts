@@ -34,6 +34,7 @@ import { iconStroke } from "../../IconStroke.ts"
 import { formatNumber } from "../../domain/Format.ts"
 import { anchorName } from "../../Anchor.ts"
 import { only } from "../../Emit.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The team chat's root, in the app frame: the rail (Home, DMs, Activity and you), the sidebar
 // (search, Unreads, Saved and Scheduled, then channels, DMs, agents and apps, with the huddle you're
@@ -223,6 +224,7 @@ export const TeamChatNoDeps = Html.component({
 	props: TeamChatProps,
 	model: TeamChatModel,
 	message: TeamChatMessage,
+	reads: { locale: localeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 	restore: (model) => ({ ...model, statusOpen: false }),
 }).make({

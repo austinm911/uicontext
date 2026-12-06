@@ -12,6 +12,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { formatCount } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Agent Permissions: what an agent may do without asking.
 //
@@ -390,6 +391,7 @@ export const ToolRules = Html.component({
 	model: ToolRulesModel,
 	message: ToolRulesMessage,
 	events: ToolRulesEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ query: "", requested: {} }),
 	subscriptions: ($) => [ToolRulesAgent($)],
@@ -420,20 +422,20 @@ export const ToolRules = Html.component({
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 			props.description !== undefined && h.p.attrs(sx(styles.description)).children(props.description),
 			!canEdit(props) &&
-				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? "You can't change these rules."),
+				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? t(h, "rules.youCanTChange")),
 			filterable &&
 				h.input
 					.attrs({
 						type: "search",
-						"aria-label": `Filter ${props.label}`,
-						placeholder: `Filter ${formatCount(props.rules.length, "tool")}`,
+						"aria-label": t(h, "rules.filterLabel", { label: props.label }),
+						placeholder: t(h, "rules.filterFormatcount", { formatCount: formatCount(props.rules.length, "tool") }),
 						autocomplete: "off",
 						...sx(field.input, styles.filter),
 					})
 					.value(model.query)
 					.on("input", ({ value }) => ToolRulesMessage.UpdatedFilter({ query: value })),
 			shown.length === 0 &&
-				h.p.attrs({ role: "status", ...sx(styles.note) }).children(`No tools match “${model.query.trim()}”.`),
+				h.p.attrs({ role: "status", ...sx(styles.note) }).children(t(h, "rules.noToolsMatchQuery", { query: model.query.trim() })),
 			shown.length > 0 &&
 			h.ul.attrs(sx(styles.table)).children(
 				...shown.map((saved) => {
@@ -503,9 +505,9 @@ export const ToolRules = Html.component({
 								rule.mode !== undefined &&
 								rule.inherited !== undefined &&
 								Button(h, { size: "sm", emphasis: "ghost", style: styles.reset })
-									.attrs({ "aria-label": `Reset ${rule.name} to ${rule.inherited.from}'s setting` })
+									.attrs({ "aria-label": t(h, "rules.resetNameToFrom", { name: rule.name, from: rule.inherited.from }) })
 									.on("click", ToolRulesMessage.ClickedReset({ id: rule.id }))
-									.children("Reset"),
+									.children(t(h, "rules.reset")),
 							// why a mode is off, in view below the row: a title on the segment never showed on touch or focus
 							modes.some((mode) => rule.unavailable?.[mode.value] !== undefined) &&
 								h.div.attrs(sx(styles.why)).children(
@@ -756,6 +758,7 @@ export const PlainRules = Html.component({
 	model: PlainRulesModel,
 	message: PlainRulesMessage,
 	events: PlainRulesEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ adding: null, draft: "", problem: null, sent: null }),
 	subscriptions: ($) => [PlainRulesAgent($)],
@@ -814,7 +817,7 @@ export const PlainRules = Html.component({
 			props.description !== undefined && h.p.attrs(sx(styles.description)).children(props.description),
 			props.precedence !== undefined && h.p.attrs({ role: "note", ...sx(styles.precedence) }).children(props.precedence),
 			!canEdit(props) &&
-				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? "You can't change these rules."),
+				h.p.attrs({ role: "note", ...sx(styles.note) }).children(props.readOnlyReason ?? t(h, "rules.youCanTChange")),
 			refusalIn(props.outcomes) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalIn(props.outcomes)),
 			h.div.attrs(sx(styles.lists)).children(
 				...props.lists.map((list) => {
@@ -834,14 +837,14 @@ export const PlainRules = Html.component({
 								list.limit !== undefined &&
 									h.span
 										.attrs({
-											"aria-label": `${list.rules.length} of ${list.limit} rules`,
+											"aria-label": t(h, "rules.lengthOfLimitRules", { length: list.rules.length, limit: list.limit }),
 											...sx(styles.count, isFull && styles.countFull),
 										})
 										.children(`${list.rules.length} / ${list.limit}`),
 							),
 						list.description !== undefined && h.p.attrs(sx(styles.description)).children(list.description),
 						list.rules.length === 0 && sending?._tag !== "adding"
-							? h.p.attrs(sx(styles.empty)).children("No rules yet.")
+							? h.p.attrs(sx(styles.empty)).children(t(h, "rules.noRulesYet"))
 							: h.ul.attrs(sx(styles.rules)).children(
 									...list.rules.map((rule) =>
 										h.li
@@ -869,11 +872,11 @@ export const PlainRules = Html.component({
 													),
 												canEdit(props) &&
 													(isPending(props.outcomes, rule.id)
-														? h.span.attrs(sx(styles.byline)).children("Removing…")
+														? h.span.attrs(sx(styles.byline)).children(t(h, "rules.removing"))
 														: Button(h, { size: "sm", emphasis: "ghost", style: styles.touch })
-																.attrs({ "aria-label": `Remove rule: ${rule.text.slice(0, 60)}` })
+																.attrs({ "aria-label": t(h, "rules.removeRuleText", { text: rule.text.slice(0, 60) }) })
 																.on("click", PlainRulesMessage.ClickedRemove({ list: list.id, id: rule.id }))
-																.children("Remove")),
+																.children(t(h, "rules.remove"))),
 											),
 									),
 									// the rule just asked for, in place at once, until the app's list has it
@@ -886,7 +889,7 @@ export const PlainRules = Html.component({
 													.attrs(sx(styles.ruleText))
 													.children(
 														h.p.attrs(sx(styles.sentence)).children(sending.text),
-														h.p.attrs(sx(styles.byline)).children("Adding…"),
+														h.p.attrs(sx(styles.byline)).children(t(h, "rules.adding")),
 													),
 											),
 								),
@@ -895,7 +898,7 @@ export const PlainRules = Html.component({
 									.attrs(sx(styles.form))
 									.on("submit", () => PlainRulesMessage.SubmittedRule({ list: list.id, text: model.draft }))
 									.children(
-										h.label.attrs({ for: `${listId}-draft`, ...sx(field.label) }).children(`New rule for ${list.label}`),
+										h.label.attrs({ for: `${listId}-draft`, ...sx(field.label) }).children(t(h, "rules.newRuleForLabel", { label: list.label })),
 										h.textarea
 											.ref(RuleDraft)
 											.attrs({
@@ -929,10 +932,10 @@ export const PlainRules = Html.component({
 										h.div
 											.attrs(sx(styles.formFoot))
 											.children(
-												Button(h, { size: "sm", tone: "primary", type: "submit", style: styles.touch }).children("Add rule"),
+												Button(h, { size: "sm", tone: "primary", type: "submit", style: styles.touch }).children(t(h, "rules.addRule")),
 												Button(h, { size: "sm", emphasis: "ghost", style: styles.touch })
 													.on("click", PlainRulesMessage.ClickedCancel())
-													.children("Cancel"),
+													.children(t(h, "rules.cancel")),
 												h.span
 													.attrs({ id: `${listId}-chars`, ...sx(styles.chars, over && styles.charsOver) })
 													.children(`${number(model.draft.trim().length)} / ${number(max)}`),
@@ -945,11 +948,11 @@ export const PlainRules = Html.component({
 										.disabled(isFull)
 										.attrs({ "aria-describedby": isFull ? `${listId}-full` : undefined })
 										.on("click", PlainRulesMessage.ClickedAdd({ list: list.id }))
-										.children(`Add to ${list.label}`),
+										.children(t(h, "rules.addToLabel", { label: list.label })),
 									isFull &&
 										h.span
 											.attrs({ id: `${listId}-full`, ...sx(styles.note) })
-											.children(` Full. Remove a rule to add another.`),
+											.children(t(h, "rules.fullRemoveARule")),
 								),
 					)
 				}),
@@ -958,7 +961,7 @@ export const PlainRules = Html.component({
 				h.section
 					.attrs({ "aria-labelledby": `${base}-recent`, ...sx(styles.recent) })
 					.children(
-						h.h4.attrs({ id: `${base}-recent`, ...sx(styles.recentTitle) }).children("Recently held or stopped"),
+						h.h4.attrs({ id: `${base}-recent`, ...sx(styles.recentTitle) }).children(t(h, "rules.recentlyHeldOrStopped")),
 						...recent.map((c) => {
 							const target = listOf(props, c.list)
 							return h.div
@@ -973,7 +976,7 @@ export const PlainRules = Html.component({
 										Button(h, { size: "sm", emphasis: "ghost", tone: "primary", style: styles.touch })
 											.disabled(full(target))
 											.on("click", PlainRulesMessage.ClickedCase({ id: c.id }))
-											.children(`Add to ${target.label}`),
+											.children(t(h, "rules.addToLabel", { label: target.label })),
 								)
 						}),
 					),

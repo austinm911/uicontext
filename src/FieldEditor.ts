@@ -29,6 +29,7 @@ import { formatDate, formatNumber, kindGlyph, kindLabel, Pill, ratingMax } from 
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Field Editor: a dialog to create a field or change one: its name, kind, description, and what the
 // kind needs: choices and their colors for a select, the format of a number (with a live preview),
@@ -712,7 +713,7 @@ export const FieldEditor = Html.component({
 	props: FieldEditorProps,
 	model: FieldEditorModel,
 	message: FieldEditorMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	events: FieldEditorEvents,
 	restore: (model) => ({ ...model, saving: null, toneOpen: null, nonce: makeRequestNonce(), seq: 0 }),
 }).make({
@@ -950,7 +951,7 @@ export const FieldEditor = Html.component({
 		const numberFormat = (title: string) =>
 			h.div.key("format").attrs(sx(styles.section)).children(
 				h.div.attrs(sx(styles.sectionHead)).children(h.p.attrs(sx(styles.sectionTitle)).children(title)),
-				FormField(h, { id: id("style"), label: "Show as", group: true }, (field) =>
+				FormField(h, { id: id("style"), label: t(h, "fieldEditor.showAs"), group: true }, (field) =>
 					SegmentedControl(h, {
 						key: "style",
 						field,
@@ -959,10 +960,10 @@ export const FieldEditor = Html.component({
 						value: draft.format.style,
 						disabled: busy,
 						options: [
-							{ value: "number", label: "Number" },
-							{ value: "integer", label: "Integer" },
-							{ value: "percent", label: "Percent" },
-							{ value: "currency", label: "Currency" },
+							{ value: "number", label: t(h, "fieldEditor.number") },
+							{ value: "integer", label: t(h, "fieldEditor.integer") },
+							{ value: "percent", label: t(h, "fieldEditor.percent") },
+							{ value: "currency", label: t(h, "fieldEditor.currency") },
 						],
 						onChange: (value) =>
 							FieldEditorMessage.PickedNumberStyle({
@@ -972,24 +973,24 @@ export const FieldEditor = Html.component({
 				),
 				h.div.attrs(sx(styles.grid2)).children(
 					draft.format.style === "currency" &&
-						FormField(h, { id: id("currency"), label: "Currency" }, (attrs) =>
+						FormField(h, { id: id("currency"), label: t(h, "fieldEditor.currency") }, (attrs) =>
 							selectOf(attrs, draft.format.currency ?? "USD", currencies.map((c) => ({ value: c, label: c })), (currency) =>
 								FieldEditorMessage.PickedCurrency({ currency }),
 							),
 						),
 					draft.format.style !== "integer" &&
-						FormField(h, { id: id("decimals"), label: "Decimals" }, (attrs) =>
+						FormField(h, { id: id("decimals"), label: t(h, "fieldEditor.decimals") }, (attrs) =>
 							selectOf(
 								attrs,
 								draft.format.decimals === undefined ? "auto" : String(draft.format.decimals),
-								[{ value: "auto", label: "Automatic" }, ...[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))],
+								[{ value: "auto", label: t(h, "fieldEditor.automatic") }, ...[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))],
 								(value) => FieldEditorMessage.PickedDecimals({ decimals: value === "auto" ? null : Number(value) }),
 							),
 						),
 				),
 				h.div.attrs({ "aria-live": "polite", ...sx(styles.preview) }).children(
-					h.span.attrs(sx(styles.previewLabel)).children("Preview"),
-					h.span.attrs(sx(styles.previewValue)).children(formatPreview(draft.format, props.locale)),
+					h.span.attrs(sx(styles.previewLabel)).children(t(h, "fieldEditor.preview")),
+					h.span.attrs(sx(styles.previewValue)).children(formatPreview(draft.format, localeOf(h, props.locale))),
 				),
 			)
 
@@ -999,11 +1000,11 @@ export const FieldEditor = Html.component({
 				case "multiSelect":
 					return h.div.key("choices").attrs(sx(styles.section)).children(
 						h.div.attrs(sx(styles.sectionHead)).children(
-							h.p.attrs({ id: id("choices-title"), ...sx(styles.sectionTitle) }).children("Choices"),
+							h.p.attrs({ id: id("choices-title"), ...sx(styles.sectionTitle) }).children(t(h, "fieldEditor.choices")),
 							h.button
 								.attrs({ type: "button", disabled: busy ? "" : undefined, ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 								.on("click", FieldEditorMessage.ClickedAddChoice())
-								.children("+ Add choice"),
+								.children(t(h, "fieldEditor.addChoice")),
 						),
 						h.ol.attrs({ "aria-labelledby": id("choices-title"), ...sx(styles.choices) }).children(
 							...draft.options.map((option, index) => {
@@ -1024,21 +1025,21 @@ export const FieldEditor = Html.component({
 									h.span
 										.attrs({
 											"aria-hidden": "true",
-											title: "Drag to reorder",
+											title: t(h, "fieldEditor.dragToReorder"),
 											...sx(styles.handle),
 										})
 										.draggable({ [CHOICE_DRAG]: String(index) }, { effectAllowed: "move" })
 										.children("⠿"),
 									PopoverTrigger(h, { target: swatchesId, style: styles.swatchButton })
-										.attrs({ "aria-label": `Color of ${name}: ${toneNames[tone]}` })
+										.attrs({ "aria-label": t(h, "fieldEditor.colorOfNameValue", { name, value: toneNames[tone] }) })
 										.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, toneColor[tone]) })),
 									Popover(h, {
 										id: swatchesId,
 										open: model.toneOpen === index,
 										onOpenChange: (open) => FieldEditorMessage.ToggledTonePicker({ index, open }),
-										label: `Color of ${name}`,
+										label: t(h, "fieldEditor.colorOfName", { name }),
 										children: [
-											h.div.attrs({ role: "radiogroup", "aria-label": `Color of ${name}`, ...sx(styles.swatches) }).children(
+											h.div.attrs({ role: "radiogroup", "aria-label": t(h, "fieldEditor.colorOfName", { name }), ...sx(styles.swatches) }).children(
 												...optionTones.map((t) =>
 													h.button
 														.key(t)
@@ -1069,8 +1070,8 @@ export const FieldEditor = Html.component({
 										.ref(ChoiceInput.at(String(index)))
 										.attrs({
 											type: "text",
-											placeholder: `Choice ${index + 1}`,
-											"aria-label": `Choice ${index + 1}`,
+											placeholder: t(h, "fieldEditor.choiceN", { n: index + 1 }),
+											"aria-label": t(h, "fieldEditor.choiceN", { n: index + 1 }),
 											"aria-keyshortcuts": "Enter Alt+ArrowUp Alt+ArrowDown",
 											enterkeyhint: "next",
 											readonly: busy ? "" : undefined,
@@ -1092,7 +1093,7 @@ export const FieldEditor = Html.component({
 									h.button
 										.attrs({
 											type: "button",
-											"aria-label": `Move ${name} up`,
+											"aria-label": t(h, "fieldEditor.moveNameUp", { name }),
 											"aria-disabled": index === 0 || busy ? "true" : undefined,
 											...sx(styles.iconButton),
 										})
@@ -1101,7 +1102,7 @@ export const FieldEditor = Html.component({
 									h.button
 										.attrs({
 											type: "button",
-											"aria-label": `Move ${name} down`,
+											"aria-label": t(h, "fieldEditor.moveNameDown", { name }),
 											"aria-disabled": index === draft.options.length - 1 || busy ? "true" : undefined,
 											...sx(styles.iconButton),
 										})
@@ -1110,7 +1111,7 @@ export const FieldEditor = Html.component({
 									h.button
 										.attrs({
 											type: "button",
-											"aria-label": `Remove ${name}`,
+											"aria-label": t(h, "fieldEditor.removeName", { name }),
 											"aria-disabled": busy ? "true" : undefined,
 											...sx(styles.iconButton),
 										})
@@ -1120,9 +1121,9 @@ export const FieldEditor = Html.component({
 							}),
 						),
 						problems.choices !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(problems.choices),
-						h.p.attrs(sx(styles.hint)).children("Enter adds the next choice. Drag ⠿ or press Alt+↑ ↓ to reorder."),
+						h.p.attrs(sx(styles.hint)).children(t(h, "fieldEditor.enterAddsTheNext")),
 						draft.options.some((o) => o.label.trim() !== "") &&
-							h.div.attrs({ "aria-label": "Preview", ...sx(styles.pills) }).children(
+							h.div.attrs({ "aria-label": t(h, "fieldEditor.preview"), ...sx(styles.pills) }).children(
 								...draft.options
 									.filter((o) => o.label.trim() !== "")
 									.map((o, i) => h.span.key(String(i)).children(Pill(h, { ...o, tone: o.tone ?? "gray" }))),
@@ -1132,7 +1133,7 @@ export const FieldEditor = Html.component({
 					return numberFormat("Number format")
 				case "rating":
 					return h.div.key("rating").attrs(sx(styles.section)).children(
-						FormField(h, { id: id("max"), label: "Most stars" }, (attrs) =>
+						FormField(h, { id: id("max"), label: t(h, "fieldEditor.mostStars") }, (attrs) =>
 							selectOf(
 								attrs,
 								String(ratingMax({ key: "", label: "", kind: "rating", max: draft.max })),
@@ -1141,8 +1142,8 @@ export const FieldEditor = Html.component({
 							),
 						),
 						h.div.attrs({ "aria-live": "polite", ...sx(styles.preview) }).children(
-							h.span.attrs(sx(styles.previewLabel)).children("Preview"),
-							h.span.attrs({ role: "img", "aria-label": `3 of ${draft.max} stars` }).children(
+							h.span.attrs(sx(styles.previewLabel)).children(t(h, "fieldEditor.preview")),
+							h.span.attrs({ role: "img", "aria-label": t(h, "fieldEditor.ofMaxStars", { max: draft.max }) }).children(
 								h.span.attrs(sx(styles.stars)).children("★".repeat(Math.min(3, draft.max))),
 								h.span.attrs(sx(styles.starsOff)).children("★".repeat(Math.max(0, draft.max - 3))),
 							),
@@ -1150,7 +1151,7 @@ export const FieldEditor = Html.component({
 					)
 				case "relation":
 					return h.div.key("relation").attrs(sx(styles.section)).children(
-						FormField(h, { id: id("target"), label: "Links to", ...errorOf(problems.target) }, (attrs) =>
+						FormField(h, { id: id("target"), label: t(h, "fieldEditor.linksTo"), ...errorOf(problems.target) }, (attrs) =>
 							selectOf(
 								attrs,
 								draft.target,
@@ -1159,7 +1160,7 @@ export const FieldEditor = Html.component({
 								"Pick a collection",
 							),
 						),
-						FormField(h, { id: id("multiple"), label: "Link more than one record", layout: "inline-end" }, (field) =>
+						FormField(h, { id: id("multiple"), label: t(h, "fieldEditor.linkMoreThanOne"), layout: "inline-end" }, (field) =>
 							Switch(h, {
 								checked: draft.multiple,
 								disabled: busy,
@@ -1174,9 +1175,9 @@ export const FieldEditor = Html.component({
 					const read = readable.find((f) => f.key === draft.rollupField)
 					return h.div.key("rollup").attrs(sx(styles.section)).children(
 						relations.length === 0
-							? h.p.attrs(sx(styles.hint)).children("A rollup reads through a relation. Add a relation field first.")
+							? h.p.attrs(sx(styles.hint)).children(t(h, "fieldEditor.aRollupReadsThrough"))
 							: h.div.attrs(sx(styles.grid2)).children(
-									FormField(h, { id: id("rollup-relation"), label: "Relation" }, (attrs) =>
+									FormField(h, { id: id("rollup-relation"), label: t(h, "fieldEditor.relation") }, (attrs) =>
 										selectOf(
 											attrs,
 											draft.rollupRelation,
@@ -1185,7 +1186,7 @@ export const FieldEditor = Html.component({
 											"Pick a relation",
 										),
 									),
-									FormField(h, { id: id("rollup-field"), label: "Field" }, (attrs) =>
+									FormField(h, { id: id("rollup-field"), label: t(h, "fieldEditor.field") }, (attrs) =>
 										selectOf(
 											attrs,
 											draft.rollupField,
@@ -1194,7 +1195,7 @@ export const FieldEditor = Html.component({
 											draft.rollupRelation === "" ? "Pick a relation first" : "Pick a field",
 										),
 									),
-									FormField(h, { id: id("aggregate"), label: "Calculate" }, (attrs) =>
+									FormField(h, { id: id("aggregate"), label: t(h, "fieldEditor.calculate") }, (attrs) =>
 										selectOf(
 											attrs,
 											draft.aggregate,
@@ -1209,34 +1210,34 @@ export const FieldEditor = Html.component({
 						problems.rollup !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(problems.rollup),
 						h.p
 							.attrs(sx(styles.hint))
-							.children(`Gives ${resultLabels[rollupResult(draft.aggregate, read)].toLowerCase()}.`),
+							.children(t(h, "fieldEditor.givesTolowercase", { toLowerCase: resultLabels[rollupResult(draft.aggregate, read)].toLowerCase() })),
 					)
 				}
 				case "formula":
 					return h.div.key("formula").attrs(sx(styles.section)).children(
 						FormField(
 							h,
-							{ id: id("formula"), label: "Formula", ...errorOf(problems.formula), description: "Refer to a field with prop(\"Name\")." },
+							{ id: id("formula"), label: t(h, "fieldEditor.formula"), ...errorOf(problems.formula), description: "Refer to a field with prop(\"Name\")." },
 							(attrs) =>
 								Textarea(h, { invalid: problems.formula !== undefined, style: styles.code })
-									.attrs({ ...attrs, spellcheck: "false", placeholder: 'prop("Value") * prop("Probability")', readonly: busy ? "" : undefined })
+									.attrs({ ...attrs, spellcheck: "false", placeholder: t(h, "fieldEditor.propValuePropProbability"), readonly: busy ? "" : undefined })
 									.value(draft.formula)
 									.on("input", ({ value }) => FieldEditorMessage.UpdatedFormula({ formula: value })),
 						),
 						others.length > 0 &&
-							h.div.attrs({ role: "group", "aria-label": "Insert a field", ...sx(styles.refs) }).children(
+							h.div.attrs({ role: "group", "aria-label": t(h, "fieldEditor.insertAField"), ...sx(styles.refs) }).children(
 								...others
 									.filter((f) => !isComputedKind(f.kind) || f.key !== props.field?.key)
 									.slice(0, 12)
 									.map((f) =>
 										h.button
 											.key(f.key)
-											.attrs({ type: "button", title: `Insert ${f.label}`, ...sx(styles.ref) })
+											.attrs({ type: "button", title: t(h, "fieldEditor.insertLabel", { label: f.label }), ...sx(styles.ref) })
 											.on("click", FieldEditorMessage.ClickedInsertField({ key: f.key }))
 											.children(f.label),
 									),
 							),
-						FormField(h, { id: id("result"), label: "Gives", group: true }, (field) =>
+						FormField(h, { id: id("result"), label: t(h, "fieldEditor.gives"), group: true }, (field) =>
 							SegmentedControl(h, {
 								key: "result",
 								field,
@@ -1251,8 +1252,8 @@ export const FieldEditor = Html.component({
 						),
 						draft.result === "date" &&
 							h.div.attrs(sx(styles.preview)).children(
-								h.span.attrs(sx(styles.previewLabel)).children("Preview"),
-								h.span.attrs(sx(styles.previewValue)).children(formatDate("2026-12-18", props.locale)),
+								h.span.attrs(sx(styles.previewLabel)).children(t(h, "fieldEditor.preview")),
+								h.span.attrs(sx(styles.previewValue)).children(formatDate("2026-12-18", localeOf(h, props.locale))),
 							),
 					)
 				default:
@@ -1271,20 +1272,20 @@ export const FieldEditor = Html.component({
 		const body = DialogBody(h, [
 					h.div.attrs(sx(styles.body)).children(
 						h.div.attrs(sx(styles.row)).children(
-							FormField(h, { id: id("name"), label: "Name", ...errorOf(problems.name) }, (attrs) =>
+							FormField(h, { id: id("name"), label: t(h, "fieldEditor.name"), ...errorOf(problems.name) }, (attrs) =>
 								Input(h, { invalid: problems.name !== undefined, style: styles.compact })
 									.attrs({
 										...attrs,
 										type: "text",
 										autocomplete: "off",
-										placeholder: "Field name",
+										placeholder: t(h, "fieldEditor.fieldName"),
 										autofocus: "",
 										readonly: busy ? "" : undefined,
 									})
 									.value(draft.name)
 									.on("input", ({ value }) => FieldEditorMessage.UpdatedName({ name: value })),
 							),
-							FormField(h, { id: id("kind"), label: "Type", group: true }, () =>
+							FormField(h, { id: id("kind"), label: t(h, "fieldEditor.type"), group: true }, () =>
 								Menu(h, {
 									key: "kind",
 									props: {
@@ -1302,12 +1303,12 @@ export const FieldEditor = Html.component({
 								}),
 							),
 						),
-						FormField(h, { id: id("description"), label: "Description" }, (attrs) =>
+						FormField(h, { id: id("description"), label: t(h, "fieldEditor.description") }, (attrs) =>
 							Input(h, { style: styles.compact })
 								.attrs({
 									...attrs,
 									type: "text",
-									placeholder: "What it's for (optional)",
+									placeholder: t(h, "fieldEditor.whatItSFor"),
 									readonly: busy ? "" : undefined,
 								})
 								.value(draft.description)
@@ -1317,7 +1318,7 @@ export const FieldEditor = Html.component({
 						resultFormat && numberFormat("Result format"),
 						notes.length > 0 &&
 							h.div.attrs({ role: "status", ...sx(styles.warning) }).children(
-								h.p.attrs(sx(styles.warningTitle)).children("When you save"),
+								h.p.attrs(sx(styles.warningTitle)).children(t(h, "fieldEditor.whenYouSave")),
 								...notes.map((note, i) => h.p.key(String(i)).attrs(sx(styles.warningText)).children(note)),
 							),
 						model.refused !== null && h.p.attrs({ role: "alert", ...sx(styles.alert) }).children(model.refused),
@@ -1328,11 +1329,11 @@ export const FieldEditor = Html.component({
 						? h.div.attrs(sx(styles.footer)).children(
 								h.p
 									.attrs({ role: "alert", ...sx(styles.confirm) })
-									.children(`Delete ${props.field?.label ?? "this field"}? Every record loses its value.`),
+									.children(t(h, "fieldEditor.deleteValueEveryRecord", { value: (props.field?.label ?? t(h, "fieldEditor.thisField")) })),
 								h.button
 									.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", emphasis: "ghost" })) })
 									.on("click", FieldEditorMessage.ClickedKeepField())
-									.children("Keep"),
+									.children(t(h, "fieldEditor.keep")),
 								h.button
 									.attrs({
 										type: "button",
@@ -1340,7 +1341,7 @@ export const FieldEditor = Html.component({
 										...sx(...buttonStyle({ size: "md", tone: "danger" })),
 									})
 									.on("click", FieldEditorMessage.ClickedConfirmDelete())
-									.children(busy ? "Deleting…" : "Delete field"),
+									.children(busy ? t(h, "fieldEditor.deleting") : t(h, "fieldEditor.deleteField")),
 							)
 						: h.div.attrs(sx(styles.footer)).children(
 								editing &&
@@ -1352,19 +1353,19 @@ export const FieldEditor = Html.component({
 											...sx(...buttonStyle({ size: "md", emphasis: "ghost", tone: "danger" })),
 										})
 										.on("click", FieldEditorMessage.ClickedDeleteField())
-										.children("Delete field"),
+										.children(t(h, "fieldEditor.deleteField")),
 								h.span.attrs(sx(styles.spacer)),
 								h.button
 									.attrs({ type: "button", ...sx(...buttonStyle({ size: "md", emphasis: "ghost" })) })
 									.on("click", FieldEditorMessage.ClickedCancel())
-									.children("Cancel"),
+									.children(t(h, "fieldEditor.cancel")),
 								h.button
 									.attrs({
 										type: "submit",
 										"aria-disabled": busy ? "true" : undefined,
 										...sx(...buttonStyle({ size: "md", tone: "primary" })),
 									})
-									.children(busy ? "Saving…" : editing ? "Save field" : "Create field"),
+									.children(busy ? t(h, "fieldEditor.saving") : (editing ? t(h, "fieldEditor.saveField") : t(h, "fieldEditor.createField"))),
 							),
 		]
 		if (props.inline === true) {

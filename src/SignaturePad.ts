@@ -5,6 +5,7 @@ import { Effect, Queue, Schema, Stream } from "effect"
 import { formatCount } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // SignaturePad: sign with a finger, a pen or the mouse, as a contract, a delivery or a consent form
 // asks. Or type your name instead, drawn in a hand: the keyboard and a screen reader have a way to
@@ -210,6 +211,7 @@ export const SignaturePad = Html.component({
 	model: Schema.Struct({ mode: Schema.Literals(["draw", "type"]), strokes: Schema.Array(Stroke), drawing: Schema.Boolean, text: Schema.String }),
 	message: Message,
 	events: SignaturePadEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ mode: "draw" as const, strokes: [], drawing: false, text: "" }),
 	update: {
@@ -246,10 +248,10 @@ export const SignaturePad = Html.component({
 		return h.fieldset.attrs({ "aria-describedby": hint === undefined ? undefined : `${id}-hint`, ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.legend.attrs(sx(styles.label)).children(props.label),
-				h.div.attrs({ role: "group", "aria-label": "How to sign", ...sx(styles.modes) }).children(modeButton("draw", "Draw"), modeButton("type", "Type")),
+				h.div.attrs({ role: "group", "aria-label": t(h, "signaturePad.howToSign"), ...sx(styles.modes) }).children(modeButton("draw", "Draw"), modeButton("type", "Type")),
 			),
 			model.mode === "type"
-				? h.input.attrs({ type: "text", "aria-label": "Type your full name", autocomplete: "name", placeholder: "Your full name", disabled: disabled ? "" : undefined, ...sx(styles.input) }).value(model.text).on("input", ({ value }) => Message.Typed({ text: value }))
+				? h.input.attrs({ type: "text", "aria-label": t(h, "signaturePad.typeYourFullName"), autocomplete: "name", placeholder: t(h, "signaturePad.yourFullName"), disabled: disabled ? "" : undefined, ...sx(styles.input) }).value(model.text).on("input", ({ value }) => Message.Typed({ text: value }))
 				: null,
 			h.div.attrs(sx(styles.pad, props.invalid === true && empty && styles.padInvalid, disabled && styles.padDisabled)).children(
 				h.svg
@@ -257,7 +259,7 @@ export const SignaturePad = Html.component({
 						viewBox: `0 0 ${W} ${H}`,
 						preserveAspectRatio: "none",
 						role: "img",
-						"aria-label": empty ? `${props.label}: not signed` : model.mode === "type" ? `${props.label}: typed, ${model.text.trim()}` : `${props.label}: drawn, ${formatCount(model.strokes.length, "stroke")}`,
+						"aria-label": empty ? t(h, "signaturePad.labelNotSigned", { label: props.label }) : (model.mode === "type" ? t(h, "signaturePad.labelTypedText", { label: props.label, text: model.text.trim() }) : t(h, "signaturePad.labelDrawnFormatcount", { label: props.label, formatCount: formatCount(model.strokes.length, "stroke") })),
 						...sx(styles.surface),
 					})
 					.onMount(TrackPen({}).pipe(Mount.map((event) => Message.Pen({ event }))))
@@ -268,16 +270,16 @@ export const SignaturePad = Html.component({
 						model.mode === "type"
 							? h.svgText.attrs({ x: String(W / 2), y: "136", "text-anchor": "middle", ...(model.text.length > 16 ? { textLength: "520", lengthAdjust: "spacingAndGlyphs" } : {}), ...sx(styles.typed) }).children(model.text)
 							: h.path.attrs({ d: signaturePath(model.strokes), "vector-effect": "non-scaling-stroke", ...sx(styles.ink) }),
-						empty && model.mode === "draw" ? h.svgText.attrs({ x: String(W / 2), y: "100", "text-anchor": "middle", ...sx(styles.sign) }).children("Sign here") : null,
+						empty && model.mode === "draw" ? h.svgText.attrs({ x: String(W / 2), y: "100", "text-anchor": "middle", ...sx(styles.sign) }).children(t(h, "signaturePad.signHere")) : null,
 					),
 			),
 			h.div.attrs(sx(styles.foot)).children(
 				h.p.attrs({ id: `${id}-hint`, role: props.invalid === true && empty ? "alert" : undefined, ...sx(styles.hint, props.invalid === true && empty && styles.error) }).children(hint ?? ""),
 				h.div.attrs(sx(styles.tools)).children(
 					model.mode === "draw"
-						? h.button.attrs({ type: "button", disabled: disabled || model.strokes.length === 0 ? "" : undefined, ...sx(styles.tool) }).on("click", Message.ClickedUndo()).children("Undo")
+						? h.button.attrs({ type: "button", disabled: disabled || model.strokes.length === 0 ? "" : undefined, ...sx(styles.tool) }).on("click", Message.ClickedUndo()).children(t(h, "signaturePad.undo"))
 						: null,
-					h.button.attrs({ type: "button", disabled: disabled || empty ? "" : undefined, ...sx(styles.tool) }).on("click", Message.ClickedClear()).children("Clear"),
+					h.button.attrs({ type: "button", disabled: disabled || empty ? "" : undefined, ...sx(styles.tool) }).on("click", Message.ClickedClear()).children(t(h, "signaturePad.clear")),
 				),
 			),
 		)

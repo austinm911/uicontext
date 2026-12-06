@@ -7,6 +7,7 @@ import { Glyph, GlyphView } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // TreeView: nested items you open and close: a repository's folders, a drive, a product catalog's
 // categories, an org's teams. Rows are given flat, each naming its parent, so the tree comes straight
@@ -233,7 +234,7 @@ export const TreeView = Html.component({
 	model: Schema.Struct({ focus: Schema.NullOr(Schema.String), typed: Schema.String }),
 	message: TreeViewMessage,
 	events: TreeViewEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: () => ({ focus: null, typed: "" }),
 	update: {
@@ -262,7 +263,7 @@ export const TreeView = Html.component({
 		const rows = visibleRows(props.nodes, props.expanded)
 		// the Tab stop: the row last focused, else the selected one, else the first
 		const stop = rows.find((r) => r.node.id === model.focus)?.node.id ?? rows.find((r) => r.node.id === props.selected)?.node.id ?? rows.find((r) => r.node.disabled !== true)?.node.id
-		if (rows.length === 0) return h.p.attrs(sx(styles.empty)).children("Nothing here yet.")
+		if (rows.length === 0) return h.p.attrs(sx(styles.empty)).children(t(h, "treeView.nothingHereYet"))
 		return h.ul.attrs({ role: "tree", "aria-label": props.label, ...sx(styles.tree) }).children(
 			rows.flatMap((row) => {
 				const { node } = row
@@ -307,7 +308,7 @@ export const TreeView = Html.component({
 						node.meta === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.meta) }).children(node.meta),
 					)
 				return row.loading
-					? [item, h.li.key(`${node.id}:loading`).attrs({ role: "none", "aria-live": "polite", ...sx(styles.loading, indent(row.level + 1)) }).children("Loading…")]
+					? [item, h.li.key(`${node.id}:loading`).attrs({ role: "none", "aria-live": "polite", ...sx(styles.loading, indent(row.level + 1)) }).children(t(h, "treeView.loading"))]
 					: [item]
 			}),
 		)

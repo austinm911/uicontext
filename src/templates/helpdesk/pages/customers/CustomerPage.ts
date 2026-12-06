@@ -15,6 +15,7 @@ import { GetCustomer } from "../../queries/GetCustomer.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/customers/:id`: one customer. Who they are and where (their local time, for when to expect an
 // answer), their organization and plan, how satisfied they've been, and every ticket they've opened.
@@ -26,6 +27,7 @@ export const CustomerPageNoDeps = Html.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
 	message: CustomerPageMessage,
+	reads: { locale: localeSource },
 	queries: { detail: { query: GetCustomer, args: ({ props }) => ({ id: props.id }) } },
 }).make({
 	init: () => ({}),

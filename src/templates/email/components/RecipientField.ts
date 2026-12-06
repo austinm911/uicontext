@@ -7,6 +7,7 @@ import { sx } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { Address, Contact, parseAddresses, validEmail } from "../domain/Mail.ts"
 import { MailIcon } from "./parts.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // To, Cc or Bcc: each address a chip, typed or picked from your contacts. Typing filters the
 // contacts by name or address; arrows move, Enter or Tab picks, and a comma, a semicolon or leaving
@@ -92,6 +93,7 @@ export const RecipientField = Html.component({
 	model: RecipientFieldModel,
 	message: RecipientFieldMessage,
 	events: RecipientFieldEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ text: "", active: 0, closed: false }),
 	update: {

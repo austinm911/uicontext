@@ -13,6 +13,7 @@ import { Bot } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/new/group`: a conversation with several bots. Pick who's in it and name it. The primary bot is in
 // by default, so a question nobody owns still gets an answer.
@@ -81,6 +82,7 @@ export const NewGroupPageNoDeps = Html.component({
 	props: Props,
 	model: Model,
 	message: NewGroupPageMessage,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, outcome: null }),
 }).make({
 	// members stay null until you pick: the primary bot is in by default

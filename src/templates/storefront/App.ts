@@ -42,6 +42,7 @@ import { ReloadStore } from "./queries/ReloadStore.ts"
 import { collectionHref, href, isAdmin, SIDEBAR, StoreRoute } from "./routes.ts"
 import { Store, type StoreFixture, StoreFixtureRef, StoreLive } from "./services/Store.ts"
 import { linkButton } from "./components/Bits.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The shop's root. `Storefront` holds the route and the clock and draws the toasts, so "Removed ·
 // Undo" survives a page change; `StoreShell`, inside it, owns the bag: the server's cart with the
@@ -131,6 +132,7 @@ export const StoreShell = Html.component({
 	props: StoreShellProps,
 	model: StoreShellModel,
 	message: StoreShellMessage,
+	reads: { locale: localeSource },
 	queries: {
 		cart: { query: GetCart, args: () => ({}) },
 		catalog: { query: ListCatalog, args: () => ({}) },
@@ -363,6 +365,7 @@ export const StorefrontNoDeps = Html.component({
 	}),
 	model: StorefrontModel,
 	message: StorefrontMessage,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, restoring: [] }),
 }).make({
 	init: ($) => ({ route: $.props.route ?? StoreRoute.Home(), now: clockStart, restoring: [] }),

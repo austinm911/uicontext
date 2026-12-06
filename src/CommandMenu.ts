@@ -30,6 +30,7 @@ export {
 	type ShownCommand,
 	shownCommands,
 } from "./CommandMenu.core.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // K-CMD: the command menu. Mod+K opens it in a native modal <dialog>; typing filters every command the
 // person may run on what they're looking at (`context`), grouped; arrows move, Enter runs, Escape goes
@@ -378,7 +379,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 		const dialog = Dialog(h, {
 			open: model.open,
 			onOpenChange: () => CommandMenuMessage.CancelledDialog(),
-			title: props.label ?? "Command menu",
+			title: props.label ?? t(h, "commandMenu.commandMenu"),
 			hideTitle: true,
 			style: styles.dialog,
 			// opened from the keyboard many times a day: it appears and goes at once
@@ -394,7 +395,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 												h.span.attrs({ title: props.context, ...sx(styles.chip) }).children(props.context),
 											pages.length > 0 &&
 												h.button
-													.attrs({ type: "button", "aria-label": "Back", ...sx(styles.back) })
+													.attrs({ type: "button", "aria-label": t(h, "commandMenu.back"), ...sx(styles.back) })
 													.on("click", CommandMenuMessage.ClickedBack())
 													.children(`← ${pages.join(" › ")}`),
 										)
@@ -436,7 +437,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 								.attrs({
 									id: listId,
 									role: "listbox",
-									"aria-label": props.label ?? "Commands",
+									"aria-label": props.label ?? t(h, "commandMenu.commands"),
 									"aria-busy": loading ? "true" : undefined,
 									...sx(styles.list),
 								})
@@ -482,7 +483,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 															command.hint !== undefined && h.span.attrs(sx(styles.hint)).children(command.hint),
 															command.shortcut !== undefined &&
 																h.span
-																	.attrs({ "aria-label": `Shortcut ${command.shortcut.join(" ")}`, ...sx(styles.kbds) })
+																	.attrs({ "aria-label": t(h, "commandMenu.shortcutShortcut", { shortcut: command.shortcut.join(" ") }), ...sx(styles.kbds) })
 																	.children(...command.shortcut.map((k) => h.kbd.attrs({ dir: "ltr", ...sx(styles.kbd) }).children(k))),
 															opens && h.span.attrs({ "aria-hidden": "true", ...sx(styles.more) }).children("›"),
 														)
@@ -493,29 +494,21 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 										h.div
 											.attrs(sx(styles.status))
 											.children(
-												loading
-													? "Searching…"
-													: model.query.trim() === ""
-														? "Nothing here yet."
-														: `Nothing matches “${model.query.trim()}”. Try fewer letters.`,
+												loading ? t(h, "commandMenu.searching") : (model.query.trim() === "" ? t(h, "commandMenu.nothingHereYet") : t(h, "commandMenu.nothingMatchesQueryTry", { query: model.query.trim() })),
 											),
-									shown.length > 0 && loading && h.div.attrs(sx(styles.status, styles.statusMore)).children("Searching for more…"),
+									shown.length > 0 && loading && h.div.attrs(sx(styles.status, styles.statusMore)).children(t(h, "commandMenu.searchingForMore")),
 								),
 							h.div
 								.attrs({ role: "status", ...sx(styles.sr) })
 								.children(
-									loading && shown.length === 0
-										? "Searching…"
-										: shown.length === 1
-											? "1 command"
-											: `${shown.length} commands`,
+									loading && shown.length === 0 ? t(h, "commandMenu.searching") : (shown.length === 1 ? t(h, "commandMenu.command") : t(h, "commandMenu.lengthCommands", { length: shown.length })),
 								),
 							h.div
 								.attrs({ "aria-hidden": "true", ...sx(styles.footer) })
 								.children(
-									h.span.children("↑↓ to move"),
-									h.span.children("↵ to run"),
-									h.span.children(pages.length > 0 ? "esc to go back" : "esc to close"),
+									h.span.children(t(h, "commandMenu.toMove")),
+									h.span.children(t(h, "commandMenu.toRun")),
+									h.span.children(pages.length > 0 ? t(h, "commandMenu.escToGoBack") : t(h, "commandMenu.escToClose")),
 								),
 						),
 					]

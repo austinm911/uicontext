@@ -11,6 +11,7 @@ import { color, corner, density, elevation, font, space, stroke } from "./tokens
 import type { Tone } from "./variants.ts"
 import { EmptyState } from "./States.ts"
 import { StatusBadge } from "./StatusBadge.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Connections: an outside app, account or server an agent can use, and where it stands.
 //
@@ -380,6 +381,7 @@ export const ConnectorCard = Html.component({
 	model: ConnectorCardModel,
 	message: ConnectorCardMessage,
 	events: ConnectorCardEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ confirming: false }),
 	subscriptions: ($) => [ConnectorCardAgent($)],
@@ -435,13 +437,13 @@ export const ConnectorCard = Html.component({
 				return Button(h, { size: "sm", tone: "primary" })
 					.attrs({ "aria-describedby": nameId })
 					.on("click", ConnectorCardMessage.ClickedConnect())
-					.children(props.connectLabel ?? "Connect")
+					.children(props.connectLabel ?? t(h, "connect.connect"))
 			}
 			if (needsReconnect(props.status) && mayConnect(props)) {
 				return Button(h, { size: "sm" })
 					.attrs({ "aria-describedby": nameId })
 					.on("click", ConnectorCardMessage.ClickedReconnect())
-					.children("Reconnect")
+					.children(t(h, "connect.reconnect"))
 			}
 			if (isConnected(props.status) && props.requiredReason !== undefined) {
 				return h.span.attrs(sx(styles.locked)).children(props.requiredReason)
@@ -451,7 +453,7 @@ export const ConnectorCard = Html.component({
 					.ref(DisconnectButton)
 					.attrs({ "aria-describedby": nameId })
 					.on("click", ConnectorCardMessage.ClickedDisconnect())
-					.children("Disconnect")
+					.children(t(h, "connect.disconnect"))
 			}
 			return false
 		})()
@@ -512,7 +514,7 @@ export const ConnectorCard = Html.component({
 				props.permissions !== undefined &&
 					props.permissions.length > 0 &&
 					h.ul
-						.attrs({ "aria-label": `What ${props.name} can do`, ...sx(styles.permissions, styles.indent) })
+						.attrs({ "aria-label": t(h, "connect.whatNameCanDo", { name: props.name }), ...sx(styles.permissions, styles.indent) })
 						.children(...props.permissions.map((p) => h.li.key(p).attrs(sx(styles.permission)).children(p))),
 				props.appliesTo !== undefined &&
 					h.fieldset
@@ -543,24 +545,24 @@ export const ConnectorCard = Html.component({
 					h.div.attrs(sx(styles.actions, styles.indent)).children(step, secondary),
 				confirming &&
 					h.div
-						.attrs({ role: "group", "aria-label": `Disconnect ${props.name}?`, ...sx(styles.confirm) })
+						.attrs({ role: "group", "aria-label": t(h, "connect.disconnectName", { name: props.name }), ...sx(styles.confirm) })
 						// Escape keeps it, as the Keep button does
 						.on("keydown", ({ key }) => (key === "Escape" ? ConnectorCardMessage.ClickedKeep() : undefined), { preventDefault: true })
 						.children(
 							h.p
 								.attrs(sx(styles.confirmText))
 								.children(
-									`Disconnect ${props.name}${props.account === undefined ? "" : ` (${props.account})`}? Agents stop using it right away.`,
+									t(h, "connect.disconnectNameValueAgents", { name: props.name, value: (props.account === undefined ? "" : ` (${props.account})`) }),
 								),
 							props.disconnectWarning !== undefined &&
 								h.p.attrs(sx(styles.confirmWarning)).children(props.disconnectWarning),
 							h.div
 								.attrs(sx(styles.actions))
 								.children(
-									Button(h, { size: "sm" }).ref(KeepButton).on("click", ConnectorCardMessage.ClickedKeep()).children("Keep it"),
+									Button(h, { size: "sm" }).ref(KeepButton).on("click", ConnectorCardMessage.ClickedKeep()).children(t(h, "connect.keepIt")),
 									Button(h, { size: "sm", tone: "danger" })
 										.on("click", ConnectorCardMessage.ConfirmedDisconnect())
-										.children("Disconnect"),
+										.children(t(h, "connect.disconnect")),
 								),
 						),
 			)
@@ -686,6 +688,7 @@ export const ConnectorCatalog = Html.component({
 	model: ConnectorCatalogModel,
 	message: ConnectorCatalogMessage,
 	events: ConnectorCatalogEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ query: "", category: ALL }),
 	subscriptions: ($) => [ConnectorCatalogAgent($)],
@@ -738,13 +741,13 @@ export const ConnectorCatalog = Html.component({
 					h.label
 						.attrs(sx(field.label, styles.search))
 						.children(
-							`Search ${props.label.toLocaleLowerCase()}`,
+							t(h, "connect.searchLabel", { label: props.label.toLocaleLowerCase() }),
 							h.input
 								.attrs({
 									type: "search",
 									name: `${base}-search`,
 									autocomplete: "off",
-									placeholder: props.searchPlaceholder ?? "Name or what it does",
+									placeholder: props.searchPlaceholder ?? t(h, "connect.nameOrWhatIt"),
 									"aria-controls": `${base}-results`,
 									...sx(field.input),
 								})
@@ -755,12 +758,12 @@ export const ConnectorCatalog = Html.component({
 						h.label
 							.attrs(sx(field.label))
 							.children(
-								"Category",
+								t(h, "connect.category"),
 								h.select
 									.attrs({ name: `${base}-category`, "aria-controls": `${base}-results`, ...sx(field.input, styles.select) })
 									.on("change", ({ value }) => ConnectorCatalogMessage.ChoseCategory({ category: value }))
 									.children(
-										h.option.attrs({ value: ALL }).selected(model.category === ALL).children("All"),
+										h.option.attrs({ value: ALL }).selected(model.category === ALL).children(t(h, "connect.all")),
 										...categories.map((c) =>
 											h.option.key(c).attrs({ value: c }).selected(model.category === c).children(c),
 										),
@@ -770,15 +773,15 @@ export const ConnectorCatalog = Html.component({
 			searchable &&
 				h.p
 					.attrs({ role: "status", ...sx(styles.count) })
-					.children(filtered ? `${shown.length} of ${props.connectors.length} shown` : ""),
+					.children(filtered ? t(h, "connect.lengthOfLengthShown", { length: shown.length, length2: props.connectors.length }) : ""),
 			shown.length === 0
 				? EmptyState(h, {
-						title: filtered ? "Nothing matches" : (props.emptyTitle ?? "Nothing to connect yet"),
+						title: filtered ? t(h, "connect.nothingMatches") : (props.emptyTitle ?? t(h, "connect.nothingToConnectYet")),
 						...(filtered
 							? {
-									hint: "Try another name, or clear the filters.",
+									hint: t(h, "connect.tryAnotherNameOr"),
 									actions: [
-										Button(h, { size: "sm" }).on("click", ConnectorCatalogMessage.ClearedFilters()).children("Clear filters"),
+										Button(h, { size: "sm" }).on("click", ConnectorCatalogMessage.ClearedFilters()).children(t(h, "connect.clearFilters")),
 									],
 								}
 							: props.emptyHint === undefined

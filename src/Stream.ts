@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Streaming Text: a message an agent is still writing. Before the first word it shows a quiet shimmering
 // "Thinking…", never an empty row. Then the text as it arrives, a Stop button while it runs, and a
@@ -219,6 +220,7 @@ export const CodeBlockView = Html.component({
 	model: Schema.Struct({ wrap: Schema.Boolean, unfolded: Schema.Boolean }),
 	message: CodeBlockMessage,
 	events: CodeBlockEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ wrap: false, unfolded: false }),
 	update: {
@@ -234,33 +236,33 @@ export const CodeBlockView = Html.component({
 		const folded = foldable && !model.unfolded
 		const shown = folded ? lines.slice(0, FOLDED_LINES).join("\n") : code
 		const name = language ?? "code"
-		return h.figure.attrs({ "aria-label": language === undefined ? "Code" : `${language} code`, ...sx(styles.code) }).children(
+		return h.figure.attrs({ "aria-label": language === undefined ? t(h, "stream.code") : t(h, "stream.languageCode", { language }), ...sx(styles.code) }).children(
 			h.figcaption.attrs(sx(styles.codeBar)).children(
 				h.span.attrs(sx(styles.codeName)).children(
 					name,
-					lines.length > 1 && h.span.attrs(sx(styles.codeLines)).children(` · ${lines.length.toLocaleString("en-US")} lines`),
+					lines.length > 1 && h.span.attrs(sx(styles.codeLines)).children(t(h, "stream.tolocalestringLines", { toLocaleString: lines.length.toLocaleString("en-US") })),
 				),
 				h.span.attrs(sx(styles.codeTools)).children(
 					h.button
-						.attrs({ type: "button", "aria-pressed": model.wrap ? "true" : "false", title: model.wrap ? "Scroll long lines" : "Wrap long lines", ...sx(styles.codeTool) })
+						.attrs({ type: "button", "aria-pressed": model.wrap ? "true" : "false", title: model.wrap ? t(h, "stream.scrollLongLines") : t(h, "stream.wrapLongLines"), ...sx(styles.codeTool) })
 						.on("click", CodeBlockMessage.ToggledWrap())
-						.children("Wrap"),
+						.children(t(h, "stream.wrap")),
 					runLabel !== undefined &&
 						h.button
 							.attrs({ type: "button", "aria-label": `${runLabel} ${name}`, ...sx(styles.codeTool) })
 							.disabled(h.props.streaming === true)
 							.on("click", CodeBlockMessage.ClickedRun())
 							.children(runLabel),
-					CopyButton(h, { props: { value: code, label: "Copy", accessibleName: language === undefined ? "Copy code" : `Copy ${language} code` } }),
+					CopyButton(h, { props: { value: code, label: t(h, "stream.copy"), accessibleName: language === undefined ? "Copy code" : `Copy ${language} code` } }),
 				),
 			),
-			h.pre.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": `${name} code`, ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })
+			h.pre.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": t(h, "stream.nameCode", { name }), ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })
 				.children(h.code.attrs({ "data-language": language }).children(shown)),
 			foldable &&
 				h.button
 					.attrs({ type: "button", "aria-expanded": folded ? "false" : "true", ...sx(styles.codeFold) })
 					.on("click", CodeBlockMessage.ToggledFold())
-					.children(folded ? `Show all ${lines.length.toLocaleString("en-US")} lines` : "Show less"),
+					.children(folded ? t(h, "stream.showAllTolocalestringLines", { toLocaleString: lines.length.toLocaleString("en-US") }) : t(h, "stream.showLess")),
 		)
 	},
 })
@@ -351,7 +353,7 @@ export const Reasoning = <M>(h: Html.H<M>, options: ReasoningOptions) => {
 		? h.div.attrs(sx(styles.reasoning)).children(h.span.attrs(sx(styles.summary)).children(label))
 		: h.details.attrs(sx(styles.reasoning, stylex.defaultMarker())).children(
 			h.summary.attrs({ "aria-busy": thinking ? "true" : undefined, ...sx(styles.summary) }).children(
-				thinking ? h.span.attrs(sx(styles.thinking, styles.thinkingSmall)).children("Thinking…") : label,
+				thinking ? h.span.attrs(sx(styles.thinking, styles.thinkingSmall)).children(t(h, "stream.thinking")) : label,
 				chevron,
 			),
 			h.p.attrs(sx(styles.thoughts)).children(text),
@@ -402,7 +404,7 @@ export const Stream = <M>(h: Html.H<M>, options: StreamOptions<M>) => {
 		h.div.attrs(sx(styles.footer)).children(
 			options.status === "streaming" &&
 				!empty &&
-				h.span.attrs({ "aria-hidden": "true" }).children("Writing", h.span.attrs(sx(styles.caret))),
+				h.span.attrs({ "aria-hidden": "true" }).children(t(h, "stream.writing"), h.span.attrs(sx(styles.caret))),
 			h.span.attrs({ role: "status", ...sx(options.status === "failed" && styles.failed) }).children(end ?? ""),
 			running &&
 				options.onStop !== undefined &&
@@ -410,7 +412,7 @@ export const Stream = <M>(h: Html.H<M>, options: StreamOptions<M>) => {
 					.key("stop")
 					.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 					.on("click", options.onStop)
-					.children("Stop"),
+					.children(t(h, "stream.stop")),
 			!running &&
 				options.status !== "succeeded" &&
 				options.onRetry !== undefined &&
@@ -418,7 +420,7 @@ export const Stream = <M>(h: Html.H<M>, options: StreamOptions<M>) => {
 					.key("retry")
 					.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "outline" })) })
 					.on("click", options.onRetry)
-					.children("Retry"),
+					.children(t(h, "stream.retry")),
 		),
 	)
 }

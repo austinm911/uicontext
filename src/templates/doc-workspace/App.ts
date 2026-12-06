@@ -25,6 +25,7 @@ import { GetWorkspace } from "./queries/GetWorkspace.ts"
 import { DocWorkspaceRoute, homeHref, inboxHref, SIDEBAR, todayHref, trashHref } from "./routes.ts"
 import { DocsFixture, DocsLive } from "./services/Docs.ts"
 import { formatCount } from "../../domain/Format.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The company brain's root: it holds the route and the clock, draws the app frame (Search, Ask AI,
 // Home and Inbox, then the teamspaces' page tree, then Today and the trash) and picks the page. It
@@ -114,6 +115,7 @@ export const DocWorkspaceNoDeps = Html.component({
 	props: DocWorkspaceProps,
 	model: DocWorkspaceModel,
 	message: DocWorkspaceMessage,
+	reads: { locale: localeSource },
 	queries: {
 		workspace: { query: GetWorkspace, args: () => ({}) },
 		inbox: { query: GetInbox, args: () => ({}) },

@@ -12,6 +12,7 @@ import { color, corner, density, font, motion, space, stroke } from "../../token
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert } from "./AuthFrame.ts"
 import { errorOf, FocusById, isEmail, isPending, refusal, requiredProblem } from "./form.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // A new workspace in three short steps: its name and address, what it's for, and who else should
 // be in it. The address follows the name until someone edits it. Inviting is optional: Skip moves
@@ -195,6 +196,7 @@ export const WorkspaceSetup = Html.component({
 	model: WorkspaceSetupModel,
 	message: WorkspaceSetupMessage,
 	events: WorkspaceSetupEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ step: "name", name: "", slug: "", slugEdited: false, useCase: null, draft: "", invites: [], role: null, tried: false }),
 	update: {

@@ -21,6 +21,7 @@ import { ReloadStore } from "../../../queries/ReloadStore.ts"
 import { productEditorHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { only } from "../../../../../Emit.ts"
+import { localeSource } from "../../../../../Locale.ts"
 
 // `/admin/products`: every product in the data grid. Sort and resize the columns, change a status in
 // place, or select several and set them active, draft or archived at once. A row opens the editor.
@@ -82,6 +83,7 @@ export const ProductsPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: ProductsModel,
 	message: ProductsPageMessage,
+	reads: { locale: localeSource },
 	queries: { products: { query: ListProducts, args: () => ({}) } },
 	restore: (model) => ({ ...model, outcomes: [] }),
 }).make({

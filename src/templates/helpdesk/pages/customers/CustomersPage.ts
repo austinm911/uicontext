@@ -20,6 +20,7 @@ import { ListTickets } from "../../queries/ListTickets.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { customerHref, orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/customers`: everyone who has written in, with their organization, how many of their tickets are
 // open and when they last wrote. Searched by name, email or organization.
@@ -31,6 +32,7 @@ export const CustomersPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ query: Schema.String }),
 	message: CustomersPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		customers: { query: ListCustomers, args: () => ({}) },
 		orgs: { query: ListOrgs, args: () => ({}) },

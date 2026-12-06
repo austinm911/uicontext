@@ -17,6 +17,7 @@ import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/scheduled`: the reader's messages waiting to send, soonest first. Each can be edited (its text
 // and time), sent now, or cancelled. A cancel can be undone while the note shows.
@@ -104,6 +105,7 @@ export const ScheduledPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String, conversations: Schema.Array(Conversation) }),
 	model: ScheduledPageModel,
 	message: ScheduledPageMessage,
+	reads: { locale: localeSource },
 	queries: { scheduled: { query: GetScheduled, args: () => ({}) } },
 	restore: (model) => ({ ...model, editing: null, error: null }),
 }).make({

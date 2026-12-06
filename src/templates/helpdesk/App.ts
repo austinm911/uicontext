@@ -28,6 +28,7 @@ import { ListTickets } from "./queries/ListTickets.ts"
 import { HelpdeskRoute, SIDEBAR, ticketRoute, viewRoute } from "./routes.ts"
 import { HelpdeskFixture, HelpdeskLive } from "./services/Helpdesk.ts"
 import { only } from "../../Emit.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The helpdesk's root: it holds the route and the clock, draws the app frame (the queue's views with
 // live counts, then customers, the knowledge base, reports and settings) and picks the page. It owns
@@ -115,6 +116,7 @@ export const HelpdeskNoDeps = Html.component({
 	}),
 	model: HelpdeskModel,
 	message: HelpdeskMessage,
+	reads: { locale: localeSource },
 	queries: {
 		tickets: { query: ListTickets, args: () => ({}) },
 		customers: { query: ListCustomers, args: () => ({}) },

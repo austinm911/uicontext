@@ -10,6 +10,7 @@ import { DiffStat, diffStatText } from "./DiffStat.ts"
 import { Spinner } from "./ToolCallGroup.ts"
 import { Spoken } from "./Spoken.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Workspace List: the sidebar of an app that runs many agents at once, each in its own workspace
 // (a branch or a worktree), grouped by repository. A row says what the workspace is, where its agent
@@ -309,6 +310,7 @@ export const WorkspaceList = Html.component({
 	model: Schema.Struct({}),
 	message: WorkspaceListMessage,
 	events: WorkspaceListEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({}),
 	subscriptions: ($) => [
@@ -373,18 +375,18 @@ export const WorkspaceList = Html.component({
 									),
 									row.age !== undefined && h.span.attrs(sx(styles.age)).children(row.age),
 								)),
-								props.archivable === true && h.button.attrs({ type: "button", "aria-label": `Archive ${row.title}`, title: "Archive", ...sx(styles.archive) })
+								props.archivable === true && h.button.attrs({ type: "button", "aria-label": t(h, "workspaceList.archiveTitle", { title: row.title }), title: t(h, "workspaceList.archive"), ...sx(styles.archive) })
 									.on("click", WorkspaceListMessage.ClickedArchive({ workspace: row.id }))
 									.children(Glyph(h, paths.archive)),
 							)
 						}),
 					),
-					!collapsed && group.workspaces.length === 0 && h.p.attrs(sx(styles.empty)).children("No workspaces yet."),
+					!collapsed && group.workspaces.length === 0 && h.p.attrs(sx(styles.empty)).children(t(h, "workspaceList.noWorkspacesYet")),
 					!collapsed && group.readOnly !== true && h.button.attrs({ type: "button", ...sx(styles.newRow) })
 						.on("click", WorkspaceListMessage.ClickedNew({ group: group.id }))
 						.children(
 							Glyph(h, paths.plus),
-							h.span.attrs(sx(styles.newLabel)).children("New workspace"),
+							h.span.attrs(sx(styles.newLabel)).children(t(h, "workspaceList.newWorkspace")),
 							index === firstOpen && props.newShortcut !== undefined && h.span.attrs({ "aria-hidden": "true", ...sx(styles.kbd) }).children(Kbd(h, props.newShortcut, { size: "sm" })),
 						),
 				)

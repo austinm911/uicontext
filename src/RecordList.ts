@@ -73,6 +73,7 @@ import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { Spoken } from "./Spoken.ts"
 import { only } from "./Emit.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // RecordList: grouped, sorted rows with inline property chips and multi-select, for triage. Rows are a
 // WAI-ARIA treegrid with one Tab stop and the record views' shared keymap:
@@ -1030,7 +1031,7 @@ export const RecordList = Html.component({
 	model: RecordListModel,
 	message: RecordListMessage,
 	events: RecordListEvents,
-	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
 	slots: ["empty"],
 	restore: (model) => ({
 		...model,
@@ -1071,7 +1072,7 @@ export const RecordList = Html.component({
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const layout = layoutOf(props, model.collapsed)
+		const layout = layoutOf(withLocale($, props), model.collapsed)
 		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		const shortcuts = usableShortcuts(props.shortcuts, props.fields)
 		const closed = { editing: null, targets: [], draft: "", query: "" }
@@ -1450,7 +1451,7 @@ export const RecordList = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const layout = layoutOf(props, model.collapsed)
+		const layout = layoutOf(withLocale(h, props), model.collapsed)
 		const selectable = props.selectable !== false
 		const editorTriggerId = h.id("editor")
 		const hintPrefix = h.id("hint")
@@ -1479,7 +1480,7 @@ export const RecordList = Html.component({
 		const bulk = model.targets.length
 		const menuItems: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> = [
 			...(menuOpen && !multi && editingProperty.kind !== "rating" && editingProperty.empty !== undefined && (!isEmpty(editingValue) || bulk > 1)
-				? [{ value: NONE, label: editingProperty.empty ?? `No ${editingProperty.label.toLowerCase()}` }]
+				? [{ value: NONE, label: editingProperty.empty ?? t(h, "recordList.noLabel", { label: editingProperty.label.toLowerCase() }) }]
 				: []),
 			...menuOptions.map((o) => ({
 				value: o.value,
@@ -1490,8 +1491,8 @@ export const RecordList = Html.component({
 
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected rows`, ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
+				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "recordList.labelSelectedRows", { label: props.label }), ...sx(styles.floatingBar) }).children(
+						h.span.attrs(sx(styles.barCount)).children(t(h, "recordList.sizeSelected", { size: selected.size })),
 						...(props.actions ?? []).map((a) =>
 							h.button
 								.key(a.id)
@@ -1513,7 +1514,7 @@ export const RecordList = Html.component({
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 							.on("click", RecordListMessage.ClickedClearSelection())
-							.children("Clear"),
+							.children(t(h, "recordList.clear")),
 						props.notice !== null &&
 							props.notice !== undefined &&
 							h.span.attrs({ role: "status", ...sx(styles.notice) }).children(props.notice),
@@ -1567,7 +1568,7 @@ export const RecordList = Html.component({
 				fields: visibleFields(props.fields, { order: viewOf(props.view, "list").order ?? [] }),
 				shown: (record, key) => shownValue(model, props, record, key),
 				...(peekIndex < 0 ? {} : { position: { index: peekIndex, count: layout.rows.length } }),
-				locale: props.locale,
+				locale: localeOf(h, props.locale),
 				onClose: RecordListMessage.ClosedPeek(),
 				onOpen: RecordListMessage.OpenedPeekRecord(),
 				onStep: (by) => RecordListMessage.SteppedPeek({ by }),
@@ -1600,8 +1601,8 @@ export const RecordList = Html.component({
 						const state = item.cells?.[key]
 						const display = h.span
 							.attrs(sx(styles.display))
-							.children(ValueView(h, { property, value, compact, locale: props.locale }), CellMarks(h, state))
-						const name = `${property.label}: ${formatValue(property, value, props.locale) || "empty"}`
+							.children(ValueView(h, { property, value, compact, locale: localeOf(h, props.locale) }), CellMarks(h, state))
+						const name = `${property.label}: ${formatValue(property, value, localeOf(h, props.locale)) || "empty"}`
 						const editor = editorOf(property)
 						// why it can't change, why a change was refused, or a note on its value
 						const note = locked ?? (shown._tag === "Refused" ? shown.message : (state?.note ?? undefined))
@@ -1681,8 +1682,8 @@ export const RecordList = Html.component({
 											styles.slot,
 											editing && editor === "input"
 												? null
-												: (numericWidth(column, property, props.records, props.locale) ??
-													contentWidth(column, property, props.records, props.locale) ??
+												: (numericWidth(column, property, props.records, localeOf(h, props.locale)) ??
+													contentWidth(column, property, props.records, localeOf(h, props.locale)) ??
 													chipWidth(property.kind, compact)),
 											column.wide && styles.wideOnly,
 											!compact && styles.lineTwo,
@@ -1722,7 +1723,7 @@ export const RecordList = Html.component({
 											.attrs({
 												type: "checkbox",
 												tabindex: "-1",
-												"aria-label": `Select ${item.title}`,
+												"aria-label": t(h, "recordList.selectTitle", { title: item.title }),
 												...sx(styles.check),
 											})
 											.checked(isSelected)
@@ -1745,7 +1746,7 @@ export const RecordList = Html.component({
 												.attrs(sx(styles.refusalText))
 												.children(`${propertyOf(props, r.key)?.label ?? r.key}: ${r.message}`),
 											h.button
-												.attrs({ type: "button", tabindex: "-1", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+												.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "recordList.dismiss"), ...sx(styles.dismiss) })
 												.on("click", RecordListMessage.ClickedDismissRefusal({ request: r.request }))
 												.children("×"),
 										),
@@ -1760,8 +1761,8 @@ export const RecordList = Html.component({
 									.attrs({
 										type: "button",
 										tabindex: "-1",
-										"aria-label": `Peek at ${name}`,
-										title: "Peek (Space)",
+										"aria-label": t(h, "recordList.peekAtName", { name }),
+										title: t(h, "recordList.peekSpace"),
 										...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.peekButton })),
 									})
 									.on("click", RecordListMessage.ClickedPeek({ item: item.id }))
@@ -1825,8 +1826,8 @@ export const RecordList = Html.component({
 												.attrs({
 													type: "button",
 													tabindex: "-1",
-													"aria-label": `${props.create} in ${entry.group.label}`,
-													title: `${props.create} in ${entry.group.label}`,
+													"aria-label": t(h, "recordList.createInLabel", { create: props.create, label: entry.group.label }),
+													title: t(h, "recordList.createInLabel", { create: props.create, label: entry.group.label }),
 													...sx(...buttonStyle({ size: "sm", emphasis: "ghost", iconOnly: true, style: styles.groupAdd })),
 												})
 												.on("click", RecordListMessage.ClickedCreate({ group: entry.group.value }))
@@ -1887,15 +1888,9 @@ export const RecordList = Html.component({
 													.children(
 														menu.input(h.input).attrs({
 															placeholder:
-																editingProperty === undefined
-																	? ""
-																	: bulk > 1
-																		? `${editingProperty.label} for ${formatCount(bulk, "record")}…`
-																		: `${editingProperty.label}…`,
+																editingProperty === undefined ? "" : (bulk > 1 ? t(h, "recordList.labelForFormatcount", { label: editingProperty.label, formatCount: formatCount(bulk, "record") }) : `${editingProperty.label}…`),
 															"aria-label":
-																editingProperty === undefined
-																	? "Filter"
-																	: `Filter ${editingProperty.label.toLowerCase()}`,
+																editingProperty === undefined ? t(h, "recordList.filter") : t(h, "recordList.filterLabel", { label: editingProperty.label.toLowerCase() }),
 															...sx(styles.menuInput),
 														}),
 														menu
@@ -1932,7 +1927,7 @@ export const RecordList = Html.component({
 																					mi.checked && h.span.attrs(sx(styles.menuCheck)).children("✓"),
 																				)
 																}),
-																menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),
+																menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "recordList.noMatches")),
 															),
 													),
 											),

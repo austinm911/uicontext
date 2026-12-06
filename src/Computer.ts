@@ -12,6 +12,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Computer: watch an agent's computer or browser as it works. The screen is native media: an <img>
 // (an MJPEG stream, or the latest frame the app has), a <video> (a recording), or an <iframe> (an
@@ -416,6 +417,7 @@ export const ComputerView = Html.component({
 	model: ComputerViewModel,
 	message: ComputerViewMessage,
 	events: ComputerViewEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ confirming: null, confirmingTake: false, shown: null }),
 	subscriptions: ($) => [ComputerViewAgent($)],
@@ -464,9 +466,9 @@ export const ComputerView = Html.component({
 			p.stateLabel !== undefined
 				? { tone: state.tone, label: p.stateLabel }
 				: p.control === "offered" && running(p)
-					? { tone: "warning", label: "Needs you" }
+					? { tone: "warning", label: t(h, "computer.needsYou") }
 					: p.control === "person" && running(p)
-						? { tone: "accent", label: "You have control" }
+						? { tone: "accent", label: t(h, "computer.youHaveControl2") }
 						: state
 		// the dialog keeps its words while it fades out
 		const takeShown = model.confirmingTake || (model.confirming === null && model.shown === "take")
@@ -507,21 +509,21 @@ export const ComputerView = Html.component({
 			const title = (fallback: string) => p.stateLabel ?? fallback
 			switch (p.state) {
 				case "unassigned":
-					return { title: title(state.label), text: p.reason ?? "A computer is set up the first time an agent needs one.", spin: false }
+					return { title: title(state.label), text: p.reason ?? t(h, "computer.aComputerIsSet"), spin: false }
 				case "booting":
 					return { title: title("Starting the computer…"), text: p.reason, spin: true }
 				case "asleep":
-					return { title: title(state.label), text: p.reason ?? "It wakes when the agent has work.", spin: false }
+					return { title: title(state.label), text: p.reason ?? t(h, "computer.itWakesWhenThe"), spin: false }
 				case "maintenance":
 					return { title: title(state.label), text: p.reason, spin: true }
 				case "reconnecting":
-					return { title: title("Reconnecting…"), text: p.reason ?? "The view dropped. The agent keeps working.", spin: true }
+					return { title: title("Reconnecting…"), text: p.reason ?? t(h, "computer.theViewDroppedThe"), spin: true }
 				case "offline":
-					return { title: title("Lost connection"), text: p.reason ?? "This view can't reach the computer.", spin: false }
+					return { title: title("Lost connection"), text: p.reason ?? t(h, "computer.thisViewCanT"), spin: false }
 				case "ended":
 					return { title: title("Session ended"), text: p.reason, spin: false }
 				default:
-					return source === null ? { title: "Nothing on screen yet", text: p.reason, spin: false } : undefined
+					return source === null ? { title: t(h, "computer.nothingOnScreenYet"), text: p.reason, spin: false } : undefined
 			}
 		})()
 
@@ -536,28 +538,28 @@ export const ComputerView = Html.component({
 						h.span
 							.attrs(sx(styles.rec))
 							.children(
-								h.span.attrs(sx(styles.live)).children(h.span.attrs(sx(styles.liveDot)), "Recording"),
+								h.span.attrs(sx(styles.live)).children(h.span.attrs(sx(styles.liveDot)), t(h, "computer.recording")),
 								recording.endsAt !== undefined &&
 									h.span.children(
-										"stops at ",
+										t(h, "computer.stopsAt"),
 										h.time.attrs({ datetime: recording.endsAt }).children(formatDateTime(recording.endsAt, where)),
 									),
 							),
 					recording !== undefined &&
 						recording.state === "processing" &&
-						h.span.attrs(sx(styles.rec)).children(recording.note ?? "Processing the recording…"),
+						h.span.attrs(sx(styles.rec)).children(recording.note ?? t(h, "computer.processingTheRecording")),
 					p.can.includes("record") &&
 						recording?.state === "off" &&
 						Button(h, { size: "sm" })
 							.disabled(!canRecord(p, true))
 							.on("click", ComputerViewMessage.ClickedStartRecording())
-							.children(pending === "record" ? "Starting…" : "Record a task"),
+							.children(pending === "record" ? t(h, "computer.starting") : t(h, "computer.recordATask")),
 					p.can.includes("record") &&
 						recording?.state === "recording" &&
 						Button(h, { size: "sm", tone: "danger", emphasis: "soft" })
 							.disabled(!canRecord(p, false))
 							.on("click", ComputerViewMessage.ClickedStopRecording())
-							.children(pending === "record" ? "Stopping…" : "Stop recording"),
+							.children(pending === "record" ? t(h, "computer.stopping") : t(h, "computer.stopRecording")),
 					// an action that's off says why beside it, not in a title that touch and focus never show
 					...(p.actions ?? []).flatMap((a) => {
 						const whyId = h.id(`action-${a.id}-why`)
@@ -570,7 +572,7 @@ export const ComputerView = Html.component({
 							a.disabled !== undefined && h.span.attrs({ id: whyId, ...sx(styles.why) }).children(a.disabled),
 						]
 					}),
-					p.href !== undefined && h.a.attrs({ href: p.href, target: "_blank", rel: "noopener", ...sx(styles.link) }).children("Open"),
+					p.href !== undefined && h.a.attrs({ href: p.href, target: "_blank", rel: "noopener", ...sx(styles.link) }).children(t(h, "computer.open")),
 				),
 			),
 			refusalOf(p.outcome) !== null &&
@@ -588,7 +590,7 @@ export const ComputerView = Html.component({
 					p.url !== undefined &&
 						h.div.attrs(sx(styles.bar)).children(
 							h.div
-								.attrs({ role: "group", "aria-label": "Address", ...sx(styles.address) })
+								.attrs({ role: "group", "aria-label": t(h, "computer.address"), ...sx(styles.address) })
 								.children(
 									p.url.startsWith("https:") &&
 										h.svg
@@ -597,7 +599,7 @@ export const ComputerView = Html.component({
 												height: "10",
 												viewBox: "0 0 10 10",
 												role: "img",
-												"aria-label": "Secure connection",
+												"aria-label": t(h, "computer.secureConnection"),
 												...sx(styles.lock),
 											})
 											.children(
@@ -631,7 +633,7 @@ export const ComputerView = Html.component({
 											Button(h, { size: "sm" })
 												.disabled(!canReconnect(p))
 												.on("click", ComputerViewMessage.ClickedReconnect())
-												.children(pending === "reconnect" ? "Reconnecting…" : "Reconnect"),
+												.children(pending === "reconnect" ? t(h, "computer.reconnecting") : t(h, "computer.reconnect")),
 									),
 						),
 					p.control === "offered" &&
@@ -641,14 +643,14 @@ export const ComputerView = Html.component({
 								h.p
 									.attrs(sx(styles.bannerText))
 									.children(
-										h.span.attrs(sx(styles.bannerStrong)).children("The agent needs you. "),
-										p.controlNote ?? "Take over to finish this step, then hand it back.",
+										h.span.attrs(sx(styles.bannerStrong)).children(t(h, "computer.theAgentNeedsYou")),
+										p.controlNote ?? t(h, "computer.takeOverToFinish"),
 									),
 								p.can.includes("take") &&
 									Button(h, { size: "sm", tone: "primary" })
 										.disabled(!canTake(p))
 										.on("click", ComputerViewMessage.ClickedTakeControl())
-										.children(pending === "take" ? "Taking over…" : "Take over"),
+										.children(pending === "take" ? t(h, "computer.takingOver") : t(h, "computer.takeOver")),
 							),
 					p.control === "person" &&
 						h.div
@@ -657,14 +659,14 @@ export const ComputerView = Html.component({
 								h.p
 									.attrs(sx(styles.bannerText))
 									.children(
-										h.span.attrs(sx(styles.bannerStrong)).children("You have control. "),
-										p.controlNote ?? "The agent waits until you hand it back.",
+										h.span.attrs(sx(styles.bannerStrong)).children(t(h, "computer.youHaveControl")),
+										p.controlNote ?? t(h, "computer.theAgentWaitsUntil"),
 									),
 								p.can.includes("return") &&
 									Button(h, { size: "sm", tone: "primary" })
 										.disabled(!canReturn(p))
 										.on("click", ComputerViewMessage.ClickedReturnControl())
-										.children(pending === "return" ? "Handing back…" : "Hand back"),
+										.children(pending === "return" ? t(h, "computer.handingBack") : t(h, "computer.handBack")),
 							),
 					p.control === "agent" &&
 						p.can.includes("take") &&
@@ -674,20 +676,20 @@ export const ComputerView = Html.component({
 							.children(
 								h.p
 									.attrs(sx(styles.bannerText, styles.overlayText))
-									.children("You're watching. Taking control pauses the agent."),
+									.children(t(h, "computer.youReWatchingTaking")),
 								Button(h, { size: "sm" })
 									.disabled(!canTake(p))
 									.on("click", ComputerViewMessage.ClickedTakeControl())
-									.children(pending === "take" ? "Taking control…" : "Take control"),
+									.children(pending === "take" ? t(h, "computer.takingControl") : t(h, "computer.takeControl")),
 							),
 				),
 			ConfirmDialog(h, {
 				open: model.confirmingTake || model.confirming !== null,
-				title: takeShown ? "Take control from the agent?" : (confirming?.confirm?.title ?? ""),
+				title: takeShown ? t(h, "computer.takeControlFromThe") : (confirming?.confirm?.title ?? ""),
 				description: takeShown
 					? "The agent stops where it is until you hand control back."
 					: (confirming?.confirm?.description ?? ""),
-				confirmLabel: takeShown ? "Take control" : (confirming?.label ?? "Confirm"),
+				confirmLabel: takeShown ? t(h, "computer.takeControl") : (confirming?.label ?? t(h, "computer.confirm")),
 				onCancel: ComputerViewMessage.ClickedCancel(),
 				onConfirm: takeShown ? ComputerViewMessage.ConfirmedTakeControl() : ComputerViewMessage.ConfirmedAction(),
 			}),
@@ -754,26 +756,26 @@ export const ComputerPreview = <M>(h: Html.H<M>, options: ComputerPreviewOptions
 	const person = options.control === "person"
 	const screen = [
 		options.src === undefined
-			? h.span.attrs(sx(previewStyles.blank)).children("No screen yet")
+			? h.span.attrs(sx(previewStyles.blank)).children(t(h, "computer.noScreenYet"))
 			: h.img.attrs({ src: options.src, alt: options.label, ...sx(previewStyles.image) }),
 		(options.live || person) && h.span.attrs(sx(previewStyles.badge)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(previewStyles.dot, person && previewStyles.personDot) }),
-			person ? "You" : "Live",
+			person ? t(h, "computer.you") : t(h, "computer.live"),
 		),
 	]
 	const busy = options.busy === true
 	return h.figure.attrs(sx(previewStyles.root)).children(
 		options.onOpen === undefined
 			? h.div.attrs(sx(previewStyles.frame, previewStyles.still)).children(...screen)
-			: h.button.attrs({ type: "button", "aria-label": `Open ${options.label}`, ...sx(previewStyles.frame) }).on("click", options.onOpen).children(...screen),
+			: h.button.attrs({ type: "button", "aria-label": t(h, "computer.openLabel", { label: options.label }), ...sx(previewStyles.frame) }).on("click", options.onOpen).children(...screen),
 		h.figcaption.attrs(sx(previewStyles.caption)).children(options.label),
 		options.control === "offered" && options.note !== undefined && h.p.attrs({ role: "status", ...sx(previewStyles.note) }).children(options.note),
 		h.div.attrs(sx(previewStyles.actions)).children(
 			person
-				? options.onHandBack !== undefined && Button(h, { size: "sm", tone: "primary" }).disabled(busy).on("click", options.onHandBack).children("Hand back")
+				? options.onHandBack !== undefined && Button(h, { size: "sm", tone: "primary" }).disabled(busy).on("click", options.onHandBack).children(t(h, "computer.handBack"))
 				: options.control !== "none" && options.onTakeOver !== undefined &&
 					Button(h, options.control === "offered" ? { size: "sm", tone: "primary" } : { size: "sm" })
-						.disabled(busy).on("click", options.onTakeOver).children("Take over"),
+						.disabled(busy).on("click", options.onTakeOver).children(t(h, "computer.takeOver")),
 		),
 	)
 }

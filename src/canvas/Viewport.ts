@@ -24,6 +24,7 @@ import {
 } from "./Scene.ts"
 import { headPath, inkOutline, routePath, shapePaths, sketchRoute } from "./Sketch.ts"
 import { type Gap, type Guide, type Measure, measureBetween, snapEdges, snapMove } from "./Snap.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // CanvasViewport: the infinite canvas every canvas product starts from. It draws a scene of shapes
 // (frames, shapes, text, sticky notes, ink, connectors, images, components) on a dotted plane, and
@@ -1781,6 +1782,7 @@ export const CanvasViewport = Html.component({
 	model: CanvasViewportModel,
 	message: CanvasViewportMessage,
 	events: CanvasViewportEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, gesture: idle, hover: null, pointer: null, space: false, alt: false, editing: null, draft: "", trail: [], nonce: makeRequestNonce(), counter: 0, size: { w: 0, h: 0 }, pendingReveal: null }),
 }).make({
 	init: () => ({
@@ -1875,7 +1877,7 @@ export const CanvasViewport = Html.component({
 		return h.div.attrs(sx(styles.host)).children(h.div.attrs({
 			tabindex: "0",
 			role: "application",
-			"aria-roledescription": "canvas",
+			"aria-roledescription": t(h, "viewport.canvas"),
 			"aria-label": props.label,
 			"data-canvas": "",
 			"data-tool": props.tool,
@@ -1992,7 +1994,7 @@ export const CanvasViewport = Html.component({
 						"data-shape": f.id, "data-label": "",
 						...sx(styles.label, selected && styles.labelSelected, (f.kind === "component" || f.componentSet === true) && styles.labelComponent, busy && styles.labelAgent,
 							dyn.at(`translate(${round(at.x, 1)}px, ${round(at.y - 20, 1)}px)`), dyn.max(px(width))),
-					}).children(busy ? `✦ Generating: ${f.name}` : f.componentSet === true ? `❖ ${f.name}` : f.kind === "component" ? `◇ ${f.name}` : f.name)
+					}).children(busy ? t(h, "viewport.generatingName", { name: f.name }) : (f.componentSet === true ? `❖ ${f.name}` : (f.kind === "component" ? `◇ ${f.name}` : f.name)))
 				}),
 				selScreen !== null && gesture._tag !== "Marquee" && !singleConnector && (() => {
 					const b = selBox!
@@ -2026,7 +2028,7 @@ export const CanvasViewport = Html.component({
 					return h.button.key(`pin-${pin.id}`).attrs({
 						type: "button",
 						"data-canvas-ui": "",
-						"aria-label": `${pin.author}: ${pin.preview ?? "comment"}. ${count}${pin.resolved === true ? ", resolved" : ""}`,
+						"aria-label": `${pin.author}: ${(pin.preview ?? t(h, "viewport.comment"))}. ${count}${(pin.resolved === true ? t(h, "viewport.resolved") : "")}`,
 						"aria-pressed": props.activePin === pin.id ? "true" : "false",
 						// the initials are drawn: the pin is named by its comment
 						"data-initials": initials,
@@ -2048,7 +2050,7 @@ export const CanvasViewport = Html.component({
 						: conn ? toCss(s.strokes?.[0]?.color ?? "#18181B") : toCss(s.fills?.[0]?.color ?? "#18181B")
 					return h.textarea.key(`editor-${s.id}`).ref(DraftRef).attrs({
 						"data-canvas-ui": "",
-						"aria-label": s.kind === "sticky" ? "Note text" : conn ? "Label" : "Text",
+						"aria-label": s.kind === "sticky" ? t(h, "viewport.noteText") : (conn ? t(h, "viewport.label") : t(h, "viewport.text")),
 						spellcheck: "false",
 						rows: "1",
 						...sx(
@@ -2063,7 +2065,7 @@ export const CanvasViewport = Html.component({
 				})(),
 			),
 			h.div.key("chrome").attrs({ "data-canvas-ui": "", ...sx(styles.chrome) }).children(
-				mini !== null && h.svg.key("minimap").attrs({ role: "img", "aria-label": "Minimap", "data-minimap": "", viewBox: `0 0 176 120`, ...sx(styles.minimap) })
+				mini !== null && h.svg.key("minimap").attrs({ role: "img", "aria-label": t(h, "viewport.minimap"), "data-minimap": "", viewBox: `0 0 176 120`, ...sx(styles.minimap) })
 					.children(
 						top.filter((s) => s.hidden !== true).map((s) => {
 							const b = boundsOf(index, s)
@@ -2071,8 +2073,8 @@ export const CanvasViewport = Html.component({
 						}),
 						h.rect.key("view").attrs({ x: String((view.x - mini.x) * miniScale), y: String((view.y - mini.y) * miniScale), width: String(view.w * miniScale), height: String(view.h * miniScale), fill: "none", stroke: "currentColor", "stroke-width": "1.5", ...sx(overlayTone.selection) }),
 					),
-				h.div.key("zoom").attrs({ role: "group", "aria-label": "Zoom", ...sx(styles.zoom) }).children(
-					h.button.attrs({ type: "button", "aria-label": "Zoom out", title: "Zoom out", ...sx(styles.zoomButton) }).on("click", CanvasViewportMessage.ClickedZoomOut()).children("−"),
+				h.div.key("zoom").attrs({ role: "group", "aria-label": t(h, "viewport.zoom"), ...sx(styles.zoom) }).children(
+					h.button.attrs({ type: "button", "aria-label": t(h, "viewport.zoomOut"), title: t(h, "viewport.zoomOut"), ...sx(styles.zoomButton) }).on("click", CanvasViewportMessage.ClickedZoomOut()).children("−"),
 					Menu(h, {
 						props: {
 							label: zoomLabel(camera.zoom),
@@ -2080,11 +2082,11 @@ export const CanvasViewport = Html.component({
 							size: "sm",
 							align: "end",
 							entries: [
-								{ _tag: "Item", value: "in", label: "Zoom in", shortcut: "mod+=" },
-								{ _tag: "Item", value: "out", label: "Zoom out", shortcut: "mod+-" },
+								{ _tag: "Item", value: "in", label: t(h, "viewport.zoomIn"), shortcut: "mod+=" },
+								{ _tag: "Item", value: "out", label: t(h, "viewport.zoomOut"), shortcut: "mod+-" },
 								{ _tag: "Separator" },
-								{ _tag: "Item", value: "fit", label: "Zoom to fit", shortcut: "shift+1" },
-								{ _tag: "Item", value: "selection", label: "Zoom to selection", shortcut: "shift+2", disabled: props.selection.length === 0 },
+								{ _tag: "Item", value: "fit", label: t(h, "viewport.zoomToFit"), shortcut: "shift+1" },
+								{ _tag: "Item", value: "selection", label: t(h, "viewport.zoomToSelection"), shortcut: "shift+2", disabled: props.selection.length === 0 },
 								{ _tag: "Separator" },
 								{ _tag: "Item", value: "0.5", label: "50%" },
 								{ _tag: "Item", value: "1", label: "100%", shortcut: "shift+0" },
@@ -2093,7 +2095,7 @@ export const CanvasViewport = Html.component({
 						},
 						onEmit: (event) => (event._tag === "RequestedPick" ? CanvasViewportMessage.PickedZoom({ value: event.value }) : undefined),
 					}),
-					h.button.attrs({ type: "button", "aria-label": "Zoom in", title: "Zoom in", ...sx(styles.zoomButton) }).on("click", CanvasViewportMessage.ClickedZoomIn()).children("+"),
+					h.button.attrs({ type: "button", "aria-label": t(h, "viewport.zoomIn"), title: t(h, "viewport.zoomIn"), ...sx(styles.zoomButton) }).on("click", CanvasViewportMessage.ClickedZoomIn()).children("+"),
 				),
 			),
 			h.div.key("status").attrs({ role: "status", ...sx(styles.sr) }).children(announce),

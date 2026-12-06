@@ -11,6 +11,7 @@ import { sx } from "../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { errorOf, isPending, outcomeOf } from "./form.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The workspace's last-resort actions, set apart in red: export everything, hand ownership to
 // someone else, and delete the workspace. Each says what it does before doing it. Transfer asks
@@ -77,6 +78,7 @@ export const DangerZone = Html.component({
 	model: DangerZoneModel,
 	message: DangerZoneMessage,
 	events: DangerZoneEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, dialog: "none" as const, typed: "" }),
 }).make({
 	init: () => ({ dialog: "none", owner: null, typed: "", tried: false }),

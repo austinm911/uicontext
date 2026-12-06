@@ -26,6 +26,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/projects`: every project with its health, lead, target date and progress, as a list or on a
 // timeline with its milestones. A project's name opens its page.
@@ -77,6 +78,7 @@ export const ProjectsPageNoDeps = Html.component({
 	model: Schema.Struct({ layout: Schema.Literals(["list", "timeline"]) }),
 	message: ProjectsPageMessage,
 	events: PageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },

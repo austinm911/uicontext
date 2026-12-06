@@ -12,6 +12,7 @@ import { formatCount } from "../../../domain/Format.ts"
 import { Activity, type ActivityEntry } from "../../../Activity.ts"
 import { NewTouch, stageLabel, Touch } from "../domain/Crm.ts"
 import { emailHref } from "../routes.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The memory of a relationship: every email, call, meeting, note and stage change, newest first,
 // grouped by day in the kit's Activity, with a filter by kind. `LogTouch` sits above it and records
@@ -78,6 +79,7 @@ export const History = Html.component({
 	}),
 	model: Schema.Struct({ filter: Filter }),
 	message: HistoryMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ filter: "all" }),
 	update: {
@@ -149,6 +151,7 @@ export const LogTouch = Html.component({
 	model: Schema.Struct({ kind: LogKind, subject: Schema.String, body: Schema.String, minutes: Schema.String, problem: Schema.NullOr(Schema.String) }),
 	message: LogTouchMessage,
 	events: LogTouchEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ kind: "note", subject: "", body: "", minutes: "", problem: null }),
 	update: {

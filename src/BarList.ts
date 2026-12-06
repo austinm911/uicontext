@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatNumber } from "./domain/Format.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { localeOf } from "./Locale.ts"
 
 // BarList: ranked rows, each with a bar behind it as long as its share of the largest: top pages,
 // referrers, countries, products by revenue, the events a user fires most. The label and the value
@@ -128,7 +129,7 @@ export const BarList = <M>(h: Html.H<M>, options: BarListOptions<M>): View.Conte
 	const rows = options.limit === undefined ? ordered : ordered.slice(0, options.limit)
 	const shares = barShares(rows.map((r) => r.value))
 	const total = options.items.reduce((sum, r) => sum + Math.max(0, r.value), 0)
-	const format = options.format ?? ((n: number) => formatNumber(n, options.locale))
+	const format = options.format ?? ((n: number) => formatNumber(n, localeOf(h, options.locale)))
 	const wide = options.items.some((r) => (r.columns?.length ?? 0) > 0)
 	const headings = options.headings ?? []
 	return h.div.attrs(sx(wide && styles.frame, options.style)).children(
@@ -145,7 +146,7 @@ export const BarList = <M>(h: Html.H<M>, options: BarListOptions<M>): View.Conte
 					row.icon === undefined ? null : h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(row.icon),
 					h.span.attrs({ dir: "auto", title: row.label, ...sx(styles.label) }).children(row.label),
 					h.span.attrs(sx(styles.value, wide && styles.column)).children(format(row.value)),
-					options.share === true ? h.span.attrs(sx(styles.share)).children(percent(total === 0 ? 0 : Math.max(0, row.value) / total, options.locale)) : null,
+					options.share === true ? h.span.attrs(sx(styles.share)).children(percent(total === 0 ? 0 : Math.max(0, row.value) / total, localeOf(h, options.locale))) : null,
 					(row.columns ?? []).map((cell, k) => h.span.key(`c${k}`).attrs(sx(styles.column, styles.extra)).children(cell)),
 				]
 				return h.li.key(row.id).children(

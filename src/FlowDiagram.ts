@@ -22,6 +22,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { formatCount } from "./domain/Format.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Flow Diagram: a workflow as a column of steps under its trigger, with paths that branch into side-by-side
 // columns (stacked in a narrow pane) and loops that run their steps for each item. The layout is CSS
@@ -756,6 +757,7 @@ export const FlowDiagram = Html.component({
 	model: FlowDiagramModel,
 	message: FlowDiagramMessage,
 	events: FlowDiagramEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, tip: null }),
 }).make({
 	init: () => ({ confirming: null, tip: null, zoom: "100", collapsed: [] }),
@@ -860,7 +862,7 @@ export const FlowDiagram = Html.component({
 	},
 	view: (h, model) => {
 		const p = h.props
-		if (p.status === "loading") return SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "block" })
+		if (p.status === "loading") return SkeletonList(h, { label: t(h, "flowDiagram.loadingLabel", { label: p.label.toLowerCase() }), shape: "block" })
 		const adding = canAdd(p)
 		const fullText = p.maxSteps === undefined ? undefined : `A workflow can have at most ${p.maxSteps} steps.`
 		const confirming = model.confirming === null ? undefined : stepOf(p, model.confirming)
@@ -878,8 +880,8 @@ export const FlowDiagram = Html.component({
 					h.button
 						.attrs({
 							type: "button",
-							"aria-label": `Add a step after ${after}`,
-							title: `Add a step after ${after}`,
+							"aria-label": t(h, "flowDiagram.addAStepAfter", { after }),
+							title: t(h, "flowDiagram.addAStepAfter", { after }),
 							...sx(styles.add),
 						})
 						.disabled(!adding)
@@ -890,20 +892,20 @@ export const FlowDiagram = Html.component({
 		const menuOf = (s: FlowStep, place: { readonly index: number; readonly length: number; readonly first: number }): ReadonlyArray<MenuEntry> => {
 			const entries: Array<MenuEntry> = []
 			if (p.can.includes("duplicate") && s.kind !== "trigger" && stepAllows(s, "duplicate")) {
-				entries.push({ _tag: "Item", value: "duplicate", label: "Duplicate", disabled: !canDuplicate(p, s) })
+				entries.push({ _tag: "Item", value: "duplicate", label: t(h, "flowDiagram.duplicate"), disabled: !canDuplicate(p, s) })
 			}
 			if (p.can.includes("disable") && s.kind !== "trigger" && stepAllows(s, "disable")) {
-				entries.push({ _tag: "Item", value: s.disabled === true ? "on" : "off", label: s.disabled === true ? "Turn on" : "Turn off", disabled: !canDisable(p, s) })
+				entries.push({ _tag: "Item", value: s.disabled === true ? "on" : "off", label: s.disabled === true ? t(h, "flowDiagram.turnOn") : t(h, "flowDiagram.turnOff"), disabled: !canDisable(p, s) })
 			}
 			if (p.can.includes("move") && s.kind !== "trigger" && stepAllows(s, "move")) {
 				entries.push(
-					{ _tag: "Item", value: "up", label: "Move up", disabled: !canMove(p) || place.index <= place.first },
-					{ _tag: "Item", value: "down", label: "Move down", disabled: !canMove(p) || place.index >= place.length - 1 },
+					{ _tag: "Item", value: "up", label: t(h, "flowDiagram.moveUp"), disabled: !canMove(p) || place.index <= place.first },
+					{ _tag: "Item", value: "down", label: t(h, "flowDiagram.moveDown"), disabled: !canMove(p) || place.index >= place.length - 1 },
 				)
 			}
 			if (allowsRemoval(s) && p.can.includes("remove")) {
 				if (entries.length > 0) entries.push({ _tag: "Separator" })
-				entries.push({ _tag: "Item", value: "remove", label: "Delete", tone: "danger", disabled: !canRemove(p, s) })
+				entries.push({ _tag: "Item", value: "remove", label: t(h, "flowDiagram.delete"), tone: "danger", disabled: !canRemove(p, s) })
 			}
 			return entries
 		}
@@ -959,7 +961,7 @@ export const FlowDiagram = Html.component({
 								h.span
 									.attrs(sx(styles.meta))
 									.children(
-										s.disabled === true && StatusBadge(h, { tone: "neutral", label: "Off" }),
+										s.disabled === true && StatusBadge(h, { tone: "neutral", label: t(h, "flowDiagram.off") }),
 										s.disabled !== true &&
 											s.status !== undefined &&
 											s.status !== "ready" &&
@@ -974,7 +976,7 @@ export const FlowDiagram = Html.component({
 						entries.length > 0 &&
 							Menu(h, {
 								key: `menu-${s.id}`,
-								props: { label: `Actions for ${name(s)}`, entries, iconOnly: true, emphasis: "ghost", size: "xs", align: "end" },
+								props: { label: t(h, "flowDiagram.actionsForName", { name: name(s) }), entries, iconOnly: true, emphasis: "ghost", size: "xs", align: "end" },
 								onEmit: only({
 									RequestedPick: ({ value }) => FlowDiagramMessage.PickedStepMenu({ step: s.id, value }),
 								}),
@@ -996,9 +998,7 @@ export const FlowDiagram = Html.component({
 							.attrs({ type: "button", "aria-expanded": "false", ...sx(styles.folded) })
 							.on("click", FlowDiagramMessage.ClickedCollapse({ step: s.id, collapsed: false }))
 							.children(
-								s.kind === "loop"
-									? `Show the loop’s ${formatCount(count, "step")}`
-									: `Show ${paths.length} paths, ${formatCount(count, "step")}`,
+								s.kind === "loop" ? t(h, "flowDiagram.showTheLoopS", { formatCount: formatCount(count, "step") }) : t(h, "flowDiagram.showLengthPathsFormatcount", { length: paths.length, formatCount: formatCount(count, "step") }),
 							),
 					)
 				}
@@ -1008,7 +1008,7 @@ export const FlowDiagram = Html.component({
 						h.button
 							.attrs({ type: "button", "aria-expanded": "true", ...sx(styles.folded) })
 							.on("click", FlowDiagramMessage.ClickedCollapse({ step: s.id, collapsed: true }))
-							.children(s.kind === "loop" ? "Hide the loop’s steps" : "Hide paths"),
+							.children(s.kind === "loop" ? t(h, "flowDiagram.hideTheLoopS") : t(h, "flowDiagram.hidePaths")),
 					canFold && h.div.attrs(sx(styles.connector, styles.connectorEnd)),
 					h.div.attrs(sx(styles.branches)).children(
 						...paths.map((branch, i, all) =>
@@ -1032,7 +1032,7 @@ export const FlowDiagram = Html.component({
 												.attrs({
 													type: "button",
 													"aria-pressed": p.selected === branch.id ? "true" : "false",
-													"aria-label": `${branch.label}${branch.condition === undefined ? "" : `: ${branch.condition}`}${branch.status === "attention" || branch.status === "error" ? ", needs setup" : ""}. Open its conditions`,
+													"aria-label": t(h, "flowDiagram.labelValueValueOpen", { label: branch.label, value: (branch.condition === undefined ? "" : `: ${branch.condition}`), value2: (branch.status === "attention" || branch.status === "error" ? t(h, "flowDiagram.needsSetup") : "") }),
 													...sx(
 														styles.pathLabel,
 														(branch.status === "attention" || branch.status === "error") && styles.pathLabelAttention,
@@ -1046,7 +1046,7 @@ export const FlowDiagram = Html.component({
 													branch.condition !== undefined && " ",
 													branch.condition !== undefined && h.span.attrs(sx(styles.pathCondition)).children(branch.condition),
 												),
-									branch.steps.length === 0 && h.p.attrs(sx(styles.emptyPath)).children("No steps yet"),
+									branch.steps.length === 0 && h.p.attrs(sx(styles.emptyPath)).children(t(h, "flowDiagram.noStepsYet")),
 									branch.steps.length === 0 && addButton(branch.id, 0, branch.label, true),
 									branch.steps.length > 0 && seq(branch.id, branch.steps, 0),
 								),
@@ -1056,10 +1056,10 @@ export const FlowDiagram = Html.component({
 							p.readOnly === undefined &&
 							h.button
 								.key("add-path")
-								.attrs({ type: "button", "aria-label": `Add a path to ${name(s)}`, ...sx(styles.addPath) })
+								.attrs({ type: "button", "aria-label": t(h, "flowDiagram.addAPathTo", { name: name(s) }), ...sx(styles.addPath) })
 								.disabled(!adding)
 								.on("click", FlowDiagramMessage.ClickedAddPath({ step: s.id }))
-								.children("+ Path"),
+								.children(t(h, "flowDiagram.path")),
 					),
 				)
 			}
@@ -1082,7 +1082,7 @@ export const FlowDiagram = Html.component({
 							const announce = sortable.announcement
 							const announced = announce === undefined ? undefined : sortableSteps.find((s) => s.id === announce.id)
 							return h.div.attrs(sx(styles.item)).children(
-								sortable.list(h.ol.attrs({ "aria-label": path === ROOT ? `Steps of ${p.label}` : "Steps" })).attrs(sx(styles.list)).children(
+								sortable.list(h.ol.attrs({ "aria-label": path === ROOT ? t(h, "flowDiagram.stepsOfLabel", { label: p.label }) : t(h, "flowDiagram.steps") })).attrs(sx(styles.list)).children(
 									...sortableSteps.map((s, i) => {
 										const item = sortable.item({ element: h.li, id: s.id })
 										// A locked row can still be a drop target for a sibling.
@@ -1104,13 +1104,13 @@ export const FlowDiagram = Html.component({
 														Tip(h, {
 															key: s.id,
 															open: model.tip === s.id && moving === undefined,
-															text: "Drag, or press to move with the arrow keys",
+															text: t(h, "flowDiagram.dragOrPressTo"),
 															onOpenChange: (open) => (open ? FlowDiagramMessage.RequestedOpenHandleTip({ step: s.id }) : FlowDiagramMessage.RequestedCloseHandleTip({ step: s.id })),
 															trigger: (tooltip) =>
 																tooltip.trigger(sortable
 																	.handle({ element: h.button, id: s.id }))
 																	.attrs({
-																		"aria-label": `Move ${name(s)}`,
+																		"aria-label": t(h, "flowDiagram.moveName", { name: name(s) }),
 																		...sx(styles.handle, moving?.id === s.id && styles.handleMoving),
 																	})
 																	.children(
@@ -1132,15 +1132,7 @@ export const FlowDiagram = Html.component({
 									}),
 								),
 								sortable.status(h.div.attrs(sx(styles.sr))).children(
-									announce === undefined || announced === undefined
-										? ""
-										: announce._tag === "PickedUp"
-											? `Picked up ${name(announced)}, position ${announce.position + offset} of ${announce.count + offset}. Use the arrow keys to move it, press the handle again to drop, Escape to cancel.`
-											: announce._tag === "Moved"
-												? `${name(announced)}, position ${announce.position + offset} of ${announce.count + offset}.`
-												: announce._tag === "Dropped"
-													? `Dropped ${name(announced)} at position ${announce.position + offset} of ${announce.count + offset}.`
-													: `Move cancelled. ${name(announced)} stays at position ${announce.position + offset}.`,
+									announce === undefined || announced === undefined ? "" : (announce._tag === "PickedUp" ? t(h, "flowDiagram.pickedUpNamePosition", { name: name(announced), position: announce.position + offset, count: announce.count + offset }) : (announce._tag === "Moved" ? t(h, "flowDiagram.namePositionPositionOf", { name: name(announced), position: announce.position + offset, count: announce.count + offset }) : (announce._tag === "Dropped" ? t(h, "flowDiagram.droppedNameAtPosition", { name: name(announced), position: announce.position + offset, count: announce.count + offset }) : t(h, "flowDiagram.moveCancelledNameStays", { name: name(announced), position: announce.position + offset })))),
 								),
 							)
 						},
@@ -1160,27 +1152,25 @@ export const FlowDiagram = Html.component({
 			p.steps.length > 0 &&
 				h.div.key("bar").attrs(sx(styles.bar)).children(
 					h.p.attrs({ role: "status", ...sx(styles.barText, toFix.length > 0 && styles.barWarn) }).children(
-						toFix.length === 0
-							? `${formatCount(total, "step")}, all set up`
-							: [
-								h.span.attrs(sx(styles.barFull)).children(`${formatCount(total, "step")} · ${formatCount(toFix.length, "needs", "need")} setup`),
-								h.span.attrs(sx(styles.barShort)).children(`${formatCount(toFix.length, "needs", "need")} setup`),
+						toFix.length === 0 ? t(h, "flowDiagram.formatcountAllSetUp", { formatCount: formatCount(total, "step") }) : [
+								h.span.attrs(sx(styles.barFull)).children(t(h, "flowDiagram.formatcountFormatcountSetup", { formatCount: formatCount(total, "step"), formatCount2: formatCount(toFix.length, "needs", "need") })),
+								h.span.attrs(sx(styles.barShort)).children(t(h, "flowDiagram.formatcountSetup", { formatCount: formatCount(toFix.length, "needs", "need") })),
 							],
 					),
 					toFix.length > 0 &&
-						Button(h, { size: "sm", style: styles.noShrink }).on("click", FlowDiagramMessage.ClickedNextProblem()).children(toFix.length === 1 ? "Open it" : "Open next"),
-					h.div.attrs({ role: "group", "aria-label": "Zoom", ...sx(styles.zoom) }).children(
+						Button(h, { size: "sm", style: styles.noShrink }).on("click", FlowDiagramMessage.ClickedNextProblem()).children(toFix.length === 1 ? t(h, "flowDiagram.openIt") : t(h, "flowDiagram.openNext")),
+					h.div.attrs({ role: "group", "aria-label": t(h, "flowDiagram.zoom"), ...sx(styles.zoom) }).children(
 						h.button
-							.attrs({ type: "button", "aria-label": "Zoom out", ...sx(styles.zoomButton) })
+							.attrs({ type: "button", "aria-label": t(h, "flowDiagram.zoomOut"), ...sx(styles.zoomButton) })
 							.disabled(zoomAt <= 0)
 							.on("click", FlowDiagramMessage.ClickedZoom({ zoom: zooms[Math.max(0, zoomAt - 1)]! }))
 							.children("−"),
 						h.button
-							.attrs({ type: "button", "aria-label": `Zoom ${zoomLabel(model.zoom)}, reset to 100%`, ...sx(styles.zoomButton) })
+							.attrs({ type: "button", "aria-label": t(h, "flowDiagram.zoomZoomlabelResetTo", { zoomLabel: zoomLabel(model.zoom) }), ...sx(styles.zoomButton) })
 							.on("click", FlowDiagramMessage.ClickedZoom({ zoom: "100" }))
 							.children(zoomLabel(model.zoom)),
 						h.button
-							.attrs({ type: "button", "aria-label": "Zoom in", ...sx(styles.zoomButton) })
+							.attrs({ type: "button", "aria-label": t(h, "flowDiagram.zoomIn"), ...sx(styles.zoomButton) })
 							.disabled(zoomAt >= zooms.length - 1)
 							.on("click", FlowDiagramMessage.ClickedZoom({ zoom: zooms[Math.min(zooms.length - 1, zoomAt + 1)]! }))
 							.children("+"),
@@ -1193,21 +1183,21 @@ export const FlowDiagram = Html.component({
 								Button(h, { tone: "primary" })
 									.disabled(!adding)
 									.on("click", FlowDiagramMessage.ClickedAdd({ path: ROOT, index: 0 }))
-									.children("Choose a trigger"),
+									.children(t(h, "flowDiagram.chooseATrigger")),
 							)
 						: seq(ROOT, p.steps, rootOffset(p.steps)),
 				),
 			),
 			ConfirmDialog(h, {
 				open: confirming !== undefined,
-				title: `Delete ${confirming === undefined ? "this step" : `“${name(confirming)}”`}?`,
+				title: t(h, "flowDiagram.deleteValue", { value: (confirming === undefined ? t(h, "flowDiagram.thisStep") : `“${name(confirming)}”`) }),
 				description:
 					confirming !== undefined && !stepAllows(confirming, "remove")
 						? "This step can no longer be deleted."
 						: (confirming?.paths ?? []).length > 0
 							? `Its ${confirming?.kind === "loop" ? "loop" : "paths"} and every step in ${confirming?.kind === "loop" ? "it" : "them"} go too. Steps after it move up.`
 							: "Its setup is lost. Steps after it move up, and fields that use its data need new values.",
-				confirmLabel: "Delete",
+				confirmLabel: t(h, "flowDiagram.delete"),
 				confirmDisabled: !confirmationAllowed,
 				onCancel: FlowDiagramMessage.ClickedCancelRemove(),
 				onConfirm: FlowDiagramMessage.ConfirmedRemove(),

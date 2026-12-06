@@ -18,6 +18,7 @@ import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref, DashboardRoute, settingsHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { articles } from "../docs/DocsPage.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/search`: one field over every account (name, domain, contact) and every screen and help article.
 // Each result is a link, so it opens in a tab like any other.
@@ -81,6 +82,7 @@ export const SearchPageNoDeps = Html.component({
 	name: "SearchPage",
 	model: Schema.Struct({ query: Schema.String }),
 	message: SearchPageMessage,
+	reads: { locale: localeSource },
 	queries: { customers: { query: ListCustomers, args: () => ({}) } },
 }).make({
 	init: () => ({ query: "" }),

@@ -11,6 +11,7 @@ import { field } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Secrets: write-only entry for a credential. A saved value is never shown again: the field says
 // when it was saved and by whom, and offers Replace and Remove.
@@ -380,10 +381,10 @@ const entryForm = <M>(h: Html.H<M>, options: EntryFormArgs<M>) => {
 									Button(h, { emphasis: "outline", style: styles.reveal })
 										.attrs({
 											"aria-pressed": options.reveal ? "true" : "false",
-											"aria-label": options.reveal ? "Hide what you typed" : "Show what you typed",
+											"aria-label": options.reveal ? t(h, "secret.hideWhatYouTyped") : t(h, "secret.showWhatYouTyped"),
 										})
 										.on("click", options.onReveal)
-										.children(options.reveal ? "Hide" : "Show"),
+										.children(options.reveal ? t(h, "secret.hide") : t(h, "secret.show")),
 							),
 						input.hint !== undefined && h.span.attrs({ id: hintId, ...sx(field.hint) }).children(input.hint),
 					)
@@ -398,7 +399,7 @@ const entryForm = <M>(h: Html.H<M>, options: EntryFormArgs<M>) => {
 				.children(
 					Button(h, { tone: "primary", type: "submit" })
 						.disabled(options.pending)
-						.children(options.pending ? "Saving…" : options.saveLabel),
+						.children(options.pending ? t(h, "secret.saving") : options.saveLabel),
 					options.onCancel !== undefined &&
 						Button(h, { emphasis: "ghost" }).on("click", options.onCancel.message).children(options.onCancel.label),
 					options.expires !== undefined &&
@@ -420,16 +421,16 @@ const confirmRemove = <M>(
 	},
 ) =>
 	h.div
-		.attrs({ role: "group", "aria-label": options.question ?? `Remove ${options.name}?`, ...sx(styles.confirm) })
+		.attrs({ role: "group", "aria-label": options.question ?? t(h, "secret.removeName", { name: options.name }), ...sx(styles.confirm) })
 		// Escape keeps it, as the Keep button does
 		.on("keydown", ({ key }) => (key === "Escape" ? options.onKeep : undefined), { preventDefault: true })
 		.children(
-			h.p.attrs(sx(styles.confirmText)).children(options.question ?? `Remove ${options.name}? This can't be undone.`),
+			h.p.attrs(sx(styles.confirmText)).children(options.question ?? t(h, "secret.removeNameThisCan", { name: options.name })),
 			options.warning !== undefined && h.p.attrs(sx(styles.confirmWarning)).children(options.warning),
 			h.div
 				.attrs(sx(styles.actions))
 				.children(
-					Button(h, { size: "sm" }).ref(KeepButton).on("click", options.onKeep).children("Keep it"),
+					Button(h, { size: "sm" }).ref(KeepButton).on("click", options.onKeep).children(t(h, "secret.keepIt")),
 					Button(h, { size: "sm", tone: "danger" }).on("click", options.onConfirm).children(options.removeLabel),
 				),
 		)
@@ -598,6 +599,7 @@ export const SecretField = Html.component({
 	model: SecretFieldModel,
 	message: SecretFieldMessage,
 	events: SecretFieldEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ mode: "view", reveal: false, problem: null, attempt: 0 }),
 	subscriptions: ($) => [SecretFieldAgent($)],
@@ -667,8 +669,8 @@ export const SecretField = Html.component({
 							h.p.attrs({ id: headingId, ...sx(styles.title) }).children(props.label),
 							props.description !== undefined && h.p.attrs(sx(styles.description)).children(props.description),
 							saved !== null &&
-								h.p.attrs(sx(styles.meta)).children(savedText(saved, props.timeZone, props.locale)),
-							state === "empty" && h.p.attrs(sx(styles.meta)).children("Not set"),
+								h.p.attrs(sx(styles.meta)).children(savedText(saved, timeZoneOf(h, props.timeZone), localeOf(h, props.locale))),
+							state === "empty" && h.p.attrs(sx(styles.meta)).children(t(h, "secret.notSet")),
 							props.usedBy !== undefined && h.p.attrs(sx(styles.usedBy)).children(props.usedBy),
 							props.lockedReason !== undefined && h.p.attrs(sx(styles.locked)).children(props.lockedReason),
 						),
@@ -681,21 +683,21 @@ export const SecretField = Html.component({
 						canEdit(props) &&
 							Button(h, { size: "sm" })
 								.ref(ReplaceButton)
-								.attrs({ "aria-label": `Replace ${props.label}` })
+								.attrs({ "aria-label": t(h, "secret.replaceLabel", { label: props.label }) })
 								.on("click", SecretFieldMessage.ClickedReplace())
-								.children("Replace"),
+								.children(t(h, "secret.replace")),
 						canRemove(props) &&
 							Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
-								.attrs({ "aria-label": `Remove ${props.label}` })
+								.attrs({ "aria-label": t(h, "secret.removeLabel", { label: props.label }) })
 								.on("click", SecretFieldMessage.ClickedRemove())
-								.children(props.removeLabel ?? "Remove"),
+								.children(props.removeLabel ?? t(h, "secret.remove")),
 					),
 			refusalOf(props.outcome) !== null &&
 				h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalOf(props.outcome)),
 			props.closed !== undefined && h.p.attrs({ role: "status", ...sx(styles.closed) }).children(props.closed),
 			props.closed === undefined &&
 				state === "saving" &&
-				h.p.attrs({ role: "status", ...sx(styles.status) }).children("Saving securely…"),
+				h.p.attrs({ role: "status", ...sx(styles.status) }).children(t(h, "secret.savingSecurely")),
 			props.closed === undefined &&
 				state === "entering" &&
 				entryForm(h, {
@@ -714,7 +716,7 @@ export const SecretField = Html.component({
 						props.cancel !== undefined
 							? { label: props.cancel.label, message: SecretFieldMessage.ClickedCancel() }
 							: saved !== null
-								? { label: "Cancel", message: SecretFieldMessage.ClickedCancel() }
+								? { label: t(h, "secret.cancel"), message: SecretFieldMessage.ClickedCancel() }
 								: undefined,
 				}),
 			state === "confirming-remove" &&
@@ -909,6 +911,7 @@ export const Vault = Html.component({
 	model: VaultModel,
 	message: VaultMessage,
 	events: VaultEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ replacing: null, removing: null, rotating: null, reveal: false, problem: null, attempt: 0 }),
 	subscriptions: ($) => [VaultAgent($)],
@@ -984,8 +987,8 @@ export const Vault = Html.component({
 			props.items.length === 0
 				? h.div.attrs(sx(styles.list)).children(
 						EmptyState(h, {
-							title: props.emptyTitle ?? "Nothing saved yet",
-							hint: props.emptyHint ?? "Saved secrets show here by name. Their values can't be viewed.",
+							title: props.emptyTitle ?? t(h, "secret.nothingSavedYet"),
+							hint: props.emptyHint ?? t(h, "secret.savedSecretsShowHere"),
 						}),
 					)
 				: h.ul.attrs(sx(styles.list)).children(
@@ -1022,13 +1025,13 @@ export const Vault = Html.component({
 													h.p
 														.attrs(sx(styles.itemMeta))
 														.children(
-															[savedText(item.saved, props.timeZone, props.locale), item.usedBy]
+															[savedText(item.saved, timeZoneOf(h, props.timeZone), localeOf(h, props.locale)), item.usedBy]
 																.filter((part) => part !== undefined)
 																.join(" · "),
 														),
 												),
 											itemPending(item)
-												? h.span.attrs({ role: "status", ...sx(styles.status) }).children("Saving…")
+												? h.span.attrs({ role: "status", ...sx(styles.status) }).children(t(h, "secret.saving"))
 												: item.lockedReason !== undefined
 													? h.span.attrs(sx(styles.locked)).children(item.lockedReason)
 													: !replacing &&
@@ -1040,21 +1043,21 @@ export const Vault = Html.component({
 																itemAllows(item, "replace") &&
 																	Button(h, { size: "sm" })
 																		.ref(ReplaceButton.at(item.id))
-																		.attrs({ "aria-label": `Replace ${item.name}` })
+																		.attrs({ "aria-label": t(h, "secret.replaceName", { name: item.name }) })
 																		.on("click", VaultMessage.ClickedReplace({ id: item.id }))
-																		.children("Replace"),
+																		.children(t(h, "secret.replace")),
 																itemAllows(item, "rotate") &&
 																	Button(h, { size: "sm" })
 																		.ref(RotateButton.at(item.id))
-																		.attrs({ "aria-label": `Rotate ${item.name}` })
+																		.attrs({ "aria-label": t(h, "secret.rotateName", { name: item.name }) })
 																		.on("click", VaultMessage.ClickedRotate({ id: item.id }))
-																		.children("Rotate"),
+																		.children(t(h, "secret.rotate")),
 																itemAllows(item, "remove") &&
 																	Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
 																		.ref(RemoveItemButton.at(item.id))
-																		.attrs({ "aria-label": `Remove ${item.name}` })
+																		.attrs({ "aria-label": t(h, "secret.removeName2", { name: item.name }) })
 																		.on("click", VaultMessage.ClickedRemove({ id: item.id }))
-																		.children("Remove"),
+																		.children(t(h, "secret.remove")),
 															),
 										),
 									item.agentNote !== undefined &&
@@ -1075,7 +1078,7 @@ export const Vault = Html.component({
 											attempt: model.attempt,
 											onSubmit: (fields) => VaultMessage.SubmittedReplace({ id: item.id, values: redact(fields) }),
 											onReveal: VaultMessage.ToggledReveal(),
-											onCancel: { label: "Cancel", message: VaultMessage.ClickedCancel() },
+											onCancel: { label: t(h, "secret.cancel"), message: VaultMessage.ClickedCancel() },
 										}),
 									rotating &&
 										confirmRemove(h, {
@@ -1171,6 +1174,7 @@ export const ShownOnce = Html.component({
 	model: ShownOnceModel,
 	message: ShownOnceMessage,
 	events: ShownOnceEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ copied: null }),
 	subscriptions: ($) => [ShownOnceAgent($)],
@@ -1188,7 +1192,7 @@ export const ShownOnce = Html.component({
 			h.p.attrs({ id: `${id}-title`, ...sx(styles.title) }).children(props.label),
 			h.p
 				.attrs({ id: `${id}-warning`, ...sx(styles.onceWarning) })
-				.children("Copy it now. You won't be able to see it again."),
+				.children(t(h, "secret.copyItNowYou")),
 			props.description !== undefined && h.p.attrs(sx(styles.description)).children(props.description),
 			h.div
 				.attrs(sx(styles.inputRow))
@@ -1207,17 +1211,17 @@ export const ShownOnce = Html.component({
 							...sx(field.input, styles.input),
 						})
 						.on("focus", ShownOnceMessage.FocusedValue()),
-					Button(h, { tone: "primary" }).on("click", ShownOnceMessage.ClickedCopy()).children("Copy"),
+					Button(h, { tone: "primary" }).on("click", ShownOnceMessage.ClickedCopy()).children(t(h, "secret.copy")),
 				),
 			h.div
 				.attrs(sx(styles.actions, styles.onceFoot))
 				.children(
-					model.copied === null && h.span.attrs(sx(styles.usedBy)).children("Not copied yet"),
-					model.copied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children("Copied"),
+					model.copied === null && h.span.attrs(sx(styles.usedBy)).children(t(h, "secret.notCopiedYet")),
+					model.copied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children(t(h, "secret.copied")),
 					model.copied === false &&
 						h.span
 							.attrs({ role: "status", ...sx(styles.copyFailed) })
-							.children("Couldn't copy. Select the text and copy it yourself."),
+							.children(t(h, "secret.couldnTCopySelect")),
 					props.doneLabel !== undefined &&
 						Button(h, {}).on("click", ShownOnceMessage.ClickedDone()).children(props.doneLabel),
 				),

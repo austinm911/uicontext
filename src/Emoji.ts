@@ -31,6 +31,7 @@ export {
 	FREQUENT_EMOJI,
 	insertEmoji,
 } from "./Emoji.core.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // --- styles ----------------------------------------------------------------------------------------
 
@@ -196,13 +197,13 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 	return h.div.attrs(sx(styles.panel)).onMount(RoveEmoji({})).children(
 		options.search(h.input.attrs({
 			type: "search",
-			"aria-label": "Search emoji",
-			placeholder: "Search emoji",
+			"aria-label": t(h, "emoji.searchEmoji"),
+			placeholder: t(h, "emoji.searchEmoji"),
 			autocomplete: "off",
 			spellcheck: "false",
 			...sx(styles.search),
 		}).value(options.query).onMount(FocusSearch({})), shown[0]?.emoji),
-		!searching && h.div.attrs({ role: "group", "aria-label": "Categories", ...sx(styles.tabs) }).children(
+		!searching && h.div.attrs({ role: "group", "aria-label": t(h, "emoji.categories"), ...sx(styles.tabs) }).children(
 			...EMOJI_CATEGORIES.map((c) => options.tab(h.button.key(c.id).attrs({
 				type: "button",
 				"aria-label": c.label,
@@ -213,12 +214,12 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 		),
 		h.p.attrs({ "aria-hidden": "true", ...sx(styles.heading) }).children(heading),
 		shown.length === 0
-			? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(`No emoji match “${options.query.trim()}”`)
+			? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "emoji.noEmojiMatchQuery", { query: options.query.trim() }))
 			: h.div.attrs({ role: "group", "aria-label": heading, "data-emoji-grid": "", ...sx(styles.grid) }).children(
 				...shown.map((e) => options.choice(h.button.key(e.emoji).attrs({
 					type: "button",
 					tabindex: "-1",
-					"aria-label": `${e.name.replaceAll("_", " ")}${mine.has(e.emoji) ? ", yours" : ""}`,
+					"aria-label": `${e.name.replaceAll("_", " ")}${(mine.has(e.emoji) ? t(h, "emoji.yours") : "")}`,
 					"aria-pressed": `${mine.has(e.emoji)}`,
 					title: `:${e.name}:`,
 					...sx(styles.choice, mine.has(e.emoji) && styles.chosen),
@@ -256,6 +257,7 @@ export const EmojiPicker = Html.component({
 	model: EmojiPickerModel,
 	message: EmojiPickerMessage,
 	events: EmojiPickerEvents,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: () => ({ query: "", category: "frequent" as const }),

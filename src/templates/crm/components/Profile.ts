@@ -35,6 +35,7 @@ import { Crm, CrmLive } from "../services/Crm.ts"
 import { localDate, money } from "./format.ts"
 import { DealRows, PeopleRows, Section, TaskRows } from "./Related.ts"
 import { History, LogTouch } from "./History.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // A company's or a person's page: its fields on the side (what enrichment found says so), the
 // deals and people it's tied to, its tasks, and every touch with it, newest first.
@@ -113,6 +114,7 @@ export const ProfileNoDeps = Html.component({
 	props: ProfileProps,
 	model: ProfileModel,
 	message: ProfileMessage,
+	reads: { locale: localeSource },
 	queries: {
 		company: { query: GetCompany, args: ({ props }) => (props.kind === "company" ? { id: props.id } : undefined) },
 		person: { query: GetPerson, args: ({ props }) => (props.kind === "person" ? { id: props.id } : undefined) },

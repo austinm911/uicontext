@@ -53,6 +53,7 @@ import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFi
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -1105,6 +1106,7 @@ export const Editor = Html.component({
 	model: EditorModel,
 	message: EditorMessage,
 	events: EditorEvents,
+	reads: { locale: localeSource },
 	slots: ["aside", "databases"],
 }).make({
 	init: () => ({
@@ -1493,7 +1495,7 @@ export const Editor = Html.component({
 						AttachEditor({
 							blocks: p.blocks,
 							sync: p.sync,
-							placeholder: p.placeholder ?? "Type '/' for commands",
+							placeholder: p.placeholder ?? t(h, "editor.typeForCommands"),
 							emptyPlaceholder: p.emptyPlaceholder ?? "Write something, or press '/' for commands…",
 							menuOpen,
 							trigger: model.trigger,
@@ -1531,8 +1533,8 @@ export const Editor = Html.component({
 							h.button
 								.attrs({
 									type: "button",
-									"aria-label": "Add a block below",
-									title: "Add a block below",
+									"aria-label": t(h, "editor.addABlockBelow"),
+									title: t(h, "editor.addABlockBelow"),
 									"data-block-add": "",
 									...sx(styles.gutterButton),
 								})
@@ -1544,12 +1546,12 @@ export const Editor = Html.component({
 										.children(h.path.attr("d", "M8 3v10M3 8h10")),
 								),
 							h.span
-								.attrs({ "data-block-handle": "", title: "Drag to move, click for actions", ...sx(styles.handle) })
+								.attrs({ "data-block-handle": "", title: t(h, "editor.dragToMoveClick"), ...sx(styles.handle) })
 								.children(
 									Menu(h, {
 										key: "block-menu",
 										props: {
-											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? `Actions for ${model.chosen.length} blocks` : "Block actions",
+											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? t(h, "editor.actionsForLengthBlocks", { length: model.chosen.length }) : t(h, "editor.blockActions"),
 											entries: blockMenuEntries(p, menuTargets(model)),
 											iconOnly: true,
 											icon: "⠿",
@@ -1578,7 +1580,7 @@ export const Editor = Html.component({
 									.attrs({
 										type: "button",
 										"data-comment-bubble": c.id,
-										"aria-label": `${formatCount(count, "comment")} on “${excerpt(textIn(p.blocks, c.range), 60)}”`,
+										"aria-label": t(h, "editor.formatcountOnExcerpt", { formatCount: formatCount(count, "comment"), excerpt: excerpt(textIn(p.blocks, c.range), 60) }),
 										"aria-pressed": active ? "true" : "false",
 										...sx(styles.bubble, active && styles.bubbleActive),
 									})
@@ -1602,7 +1604,7 @@ export const Editor = Html.component({
 								.attrs({
 									id: ids.list,
 									role: "listbox",
-									"aria-label": model.trigger?.kind === "slash" ? "Blocks" : model.trigger?.kind === "page" ? "Link a page" : "Mention",
+									"aria-label": model.trigger?.kind === "slash" ? t(h, "editor.blocks") : (model.trigger?.kind === "page" ? t(h, "editor.linkAPage") : t(h, "editor.mention")),
 									...sx(styles.menuList),
 								})
 								.children(
@@ -1629,7 +1631,7 @@ export const Editor = Html.component({
 									items.length === 0 &&
 										model.trigger !== null &&
 										model.trigger.kind !== "slash" &&
-										h.div.attrs(sx(styles.empty)).children(p.mentionsLoading === true ? "Searching…" : "No results"),
+										h.div.attrs(sx(styles.empty)).children(p.mentionsLoading === true ? t(h, "editor.searching") : t(h, "editor.noResults")),
 								),
 							// what the active block type looks like
 							model.trigger?.kind === "slash" &&
@@ -1652,9 +1654,9 @@ export const Editor = Html.component({
 								),
 						),
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.menuFooter) }).children(
-							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↑"), h.kbd.attrs(sx(styles.cap)).children("↓"), "Navigate"),
-							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↵"), model.trigger?.kind === "slash" ? "Insert" : "Link"),
-							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("Esc"), "Close"),
+							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↑"), h.kbd.attrs(sx(styles.cap)).children("↓"), t(h, "editor.navigate")),
+							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("↵"), model.trigger?.kind === "slash" ? t(h, "editor.insert") : t(h, "editor.link")),
+							h.span.attrs(sx(styles.footerKey)).children(h.kbd.attrs(sx(styles.cap)).children("Esc"), t(h, "editor.close")),
 						),
 					),
 				// the selection toolbar
@@ -1663,7 +1665,7 @@ export const Editor = Html.component({
 					.attrs({
 						id: ids.toolbar,
 						role: "toolbar",
-						"aria-label": "Format text",
+						"aria-label": t(h, "editor.formatText"),
 						...sx(styles.popover),
 					})
 					.popover("manual", toolbarOpen)
@@ -1681,10 +1683,10 @@ export const Editor = Html.component({
 												.attrs({
 													type: "url",
 													name: "href",
-													"aria-label": "Link address",
+													"aria-label": t(h, "editor.linkAddress"),
 													"aria-invalid": model.linkError ? "true" : undefined,
 													"aria-describedby": model.linkError ? `${ids.toolbar}-error` : undefined,
-													placeholder: "Paste or type a link…",
+													placeholder: t(h, "editor.pasteOrTypeA"),
 													autocomplete: "url",
 													...sx(styles.linkInput, model.linkError && styles.linkInputInvalid),
 												})
@@ -1692,23 +1694,23 @@ export const Editor = Html.component({
 												.on("input", ({ value }) => EditorMessage.UpdatedLinkDraft({ value })),
 											h.button
 												.attrs({ type: "submit", ...sx(styles.tool, styles.toolStrong) })
-												.children(model.linkRange !== null && rangeHref(p.blocks, model.linkRange) !== undefined ? "Save" : "Link"),
+												.children(model.linkRange !== null && rangeHref(p.blocks, model.linkRange) !== undefined ? t(h, "editor.save") : t(h, "editor.link")),
 											model.linkRange !== null &&
 												rangeHref(p.blocks, model.linkRange) !== undefined &&
 												h.button
 													.attrs({ type: "button", ...sx(styles.tool) })
 													.on("click", EditorMessage.ClickedRemoveLink())
-													.children("Remove"),
+													.children(t(h, "editor.remove")),
 										),
 										model.linkError &&
 											h.p
 												.attrs({ id: `${ids.toolbar}-error`, role: "alert", ...sx(styles.linkError) })
-												.children("Enter a web or email address, like example.com."),
+												.children(t(h, "editor.enterAWebOr")),
 									)
 							: card !== undefined
 								? h.div.attrs(sx(styles.toolbar)).children(
 										h.button
-											.attrs({ type: "button", title: `Open ${card.href}`, "aria-label": `Open ${card.href}`, ...sx(styles.tool, styles.linkHref) })
+											.attrs({ type: "button", title: t(h, "editor.openHref", { href: card.href }), "aria-label": t(h, "editor.openHref", { href: card.href }), ...sx(styles.tool, styles.linkHref) })
 											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 											.on("click", EditorMessage.ClickedOpenLink())
 											.children(
@@ -1722,12 +1724,12 @@ export const Editor = Html.component({
 											.attrs({ type: "button", ...sx(styles.tool) })
 											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 											.on("click", EditorMessage.ClickedEditLink())
-											.children("Edit"),
+											.children(t(h, "editor.edit")),
 										h.button
 											.attrs({ type: "button", ...sx(styles.tool) })
 											.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 											.on("click", EditorMessage.ClickedRemoveLink())
-											.children("Remove"),
+											.children(t(h, "editor.remove")),
 									)
 								: h.div.attrs(sx(styles.toolbar)).children(
 									...(p.actions ?? []).map((action) =>
@@ -1741,7 +1743,7 @@ export const Editor = Html.component({
 									(p.actions ?? []).length > 0 && h.span.attrs({ role: "separator", ...sx(styles.sep) }),
 									h.select
 										.ref(TurnSelect)
-										.attrs({ "aria-label": "Turn into", title: "Turn into", ...sx(styles.turn) })
+										.attrs({ "aria-label": t(h, "editor.turnInto"), title: t(h, "editor.turnInto"), ...sx(styles.turn) })
 										.on("change", ({ value }) => EditorMessage.ChoseTurnInto({ type: value as BlockType }))
 										.children(
 											...turnable.flatMap((i) =>
@@ -1754,14 +1756,14 @@ export const Editor = Html.component({
 									h.button
 										.attrs({
 											type: "button",
-											"aria-label": "Link",
-											title: "Link (Mod+K)",
+											"aria-label": t(h, "editor.link"),
+											title: t(h, "editor.linkModK"),
 											"aria-pressed": range !== null && rangeHref(p.blocks, range) !== undefined ? "true" : "false",
 											...sx(styles.tool, range !== null && rangeHref(p.blocks, range) !== undefined && styles.toolPressed),
 										})
 										.on("mousedown", () => EditorMessage.HeldSelection(), keep)
 										.on("click", EditorMessage.ClickedLinkButton())
-										.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.u) }).children("Link")),
+										.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.u) }).children(t(h, "editor.link"))),
 									h.span.attrs({ role: "separator", ...sx(styles.sep) }),
 									tool("Bold", "bold", "B", styles.b),
 									tool("Italic", "italic", "i", styles.i),

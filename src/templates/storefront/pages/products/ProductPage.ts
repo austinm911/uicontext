@@ -33,6 +33,7 @@ import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/products/:handle`: one product. The gallery swipes on a phone and zooms under a mouse; any
 // picture opens full screen. Color and size show what's sold out; the chosen variant goes into the
@@ -225,7 +226,7 @@ export const ProductPageNoDeps = Html.component({
 	message: ProductPageMessage,
 	events: ShopPageEvents,
 	queries: { detail: { query: GetProduct, args: ({ props }) => ({ handle: props.handle }) } },
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	restore: (model) => ({ ...model, lightbox: false, addVisible: true, tried: false }),
 }).make({
 	init: () => ({ size: null, color: null, quantity: 1, tried: false, image: 0, lightbox: false, addVisible: true, stars: null, reviews: REVIEWS }),

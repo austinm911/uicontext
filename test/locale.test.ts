@@ -1,0 +1,77 @@
+import { HtmlServer, Html } from "effect/ui/html"
+import { DirectionProvider } from "effect/ui/kit"
+import { Effect, Schema } from "effect"
+import { describe, expect, it } from "vitest"
+import { directionOf, LocaleProvider, localeSource, t } from "../src/Locale.ts"
+import { de } from "../src/locale/de.ts"
+import { PivotTable } from "../src/PivotTable.ts"
+import { en } from "../src/locale/en.ts"
+
+const Reader = Html.component({
+	name: "Reader",
+	model: Schema.Struct({}),
+	message: Schema.Never,
+	reads: { locale: localeSource, direction: { owner: DirectionProvider, optional: true } },
+}).make({
+	init: () => ({}),
+	update: ($) => $.model,
+	view: (h) => h.p.children(`${h.reads.locale?.locale ?? "none"} ${h.reads.locale?.labels["x"] ?? "-"} ${h.reads.direction?.direction ?? "none"}`),
+})
+
+const page = (props: Parameters<typeof LocaleProvider>[1]["props"] | null) =>
+	Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({
+		init: () => ({}),
+		update: ($) => $.model,
+		view: (h) => (props === null ? Reader(h, {}) : LocaleProvider(h, { props, view: (l) => h.main.attrs({ lang: l.locale, dir: l.direction }).children(Reader(h, {})) })),
+	})
+
+const pivot = (provider: Parameters<typeof LocaleProvider>[1]["props"], own?: string) =>
+	Html.component({ name: "Page", model: Schema.Struct({}), message: Schema.Never }).make({
+		init: () => ({}),
+		update: ($) => $.model,
+		view: (h) => LocaleProvider(h, { props: provider, view: () => PivotTable(h, { props: {
+			label: "Revenue", rows: "region", value: "amount", fixed: true, ...(own === undefined ? {} : { locale: own }),
+			fields: [{ key: "region", label: "Region" }, { key: "amount", label: "Amount", measure: true, format: "currency" }],
+			records: [{ region: "North", amount: 1234567 }],
+		} }) }),
+	})
+
+const render = async (props: Parameters<typeof page>[0]) => (await Effect.runPromise(HtmlServer.renderToHtml(page(props), {}))).html
+
+describe("locale", () => {
+	it("shares the language, labels and direction with the pieces inside", async () => {
+		const html = await render({ locale: "ar-EG", labels: { x: "س" } })
+		expect(html).toContain('<main lang="ar-EG" dir="rtl">')
+		expect(html).toContain("ar-EG س rtl")
+	})
+
+	it("leaves a piece English and left to right without a provider", async () => {
+		expect(await render(null)).toContain("none - none")
+	})
+
+	it("formats with the provider's language and currency, unless the piece sets its own", async () => {
+		const html = async (page: ReturnType<typeof pivot>) => (await Effect.runPromise(HtmlServer.renderToHtml(page, {}))).html
+		expect(await html(pivot({ locale: "de-DE", currency: "EUR" }))).toContain("1.234.567\u00a0€")
+		expect(await html(pivot({ locale: "de-DE", currency: "EUR" }, "en-US"))).toContain("€1,234,567")
+	})
+
+	it("reads a language's direction", () => {
+		expect(directionOf("he")).toBe("rtl")
+		expect(directionOf("de-DE")).toBe("ltr")
+	})
+
+	it("fills a label's placeholders, from the provider's text or the English", () => {
+		const keys = Object.keys(en) as Array<keyof typeof en>
+		if (keys.length === 0) return
+		const key = keys[0]!
+		const reads = { reads: { locale: { locale: "de", direction: "ltr" as const, labels: { [key]: "übersetzt {x}" } } } }
+		expect(t(reads, key as never)).toMatch(/^übersetzt/u)
+		expect(t({}, key as never)).toBe(en[key].replaceAll(/\{\w+\}/gu, (m) => m))
+	})
+
+	it("gives the German every English key, with the same placeholders", () => {
+		const holes = (text: string) => [...text.matchAll(/\{(\w+)\}/gu)].map((m) => m[1]).sort()
+		expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
+		for (const [key, text] of Object.entries(en)) expect(holes(de[key as keyof typeof de]), key).toEqual(holes(text))
+	})
+})

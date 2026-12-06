@@ -12,6 +12,7 @@ import { Icon, isIconName } from "../saas/Icons.ts"
 import { rhythm } from "./marketing.stylex.ts"
 import { Action, BrandLink, SiteBrand, sectionStyles } from "./Section.ts"
 import { only } from "../../Emit.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The site's header: the product's mark, its main links, and Sign in beside the main action. A
 // link can open a panel of links instead (a mega menu): the arrow keys move along the bar, Down or
@@ -240,6 +241,7 @@ export const SiteNav = Html.component({
 	props: SiteNavProps,
 	model: SiteNavModel,
 	message: SiteNavMessage,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: () => ({ open: null, sheet: false }),

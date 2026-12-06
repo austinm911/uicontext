@@ -16,6 +16,7 @@ import { safeHref } from "./Blocks.ts"
 import { Prose } from "./Prose.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Spoken } from "./Spoken.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Artifact: something an agent produced (a document, deck, spreadsheet, chart, page, image, video,
 // pull request) as a card, and a viewer for it.
@@ -443,14 +444,14 @@ const actionMenu = <M>(
 	const menuId = domId("artifact-menu", options.id)
 	return [
 		PopoverTrigger(h, { target: menuId, style: styles.more })
-			.attrs({ "aria-label": `Actions for ${options.title}`, title: "Actions" })
+			.attrs({ "aria-label": t(h, "artifact.actionsForTitle", { title: options.title }), title: t(h, "artifact.actions") })
 			.children(h.span.attrs({ "aria-hidden": "true" }).children("⋯")),
 		Popover(h, {
 			id: menuId,
 			open: options.open,
 			onOpenChange: options.onOpenChange,
 			placement: "bottom-end",
-			label: `Actions for ${options.title}`,
+			label: t(h, "artifact.actionsForTitle", { title: options.title }),
 			children: [
 				h.div.attrs(sx(styles.menu)).children(
 				...options.actions.map((a) =>
@@ -475,6 +476,7 @@ export const ArtifactCard = Html.component({
 	model: CardModel,
 	message: ArtifactCardMessage,
 	events: ArtifactEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ menuOpen: false }),
 	subscriptions: ($) => [ArtifactCardAgent($)],
@@ -515,7 +517,7 @@ export const ArtifactCard = Html.component({
 						),
 					})
 					.children(p.notice !== undefined && (status === "failed" || status === "blocked") ? p.notice : word),
-			p.pinned === true && h.span.children("Pinned"),
+			p.pinned === true && h.span.children(t(h, "artifact.pinned")),
 			p.detail !== undefined && h.span.children(p.detail),
 			p.attribution !== undefined && Attribution(h, { ...p.attribution, compact: true }),
 			p.origin !== undefined &&
@@ -537,7 +539,7 @@ export const ArtifactCard = Html.component({
 		const progress =
 			status === "generating" &&
 			p.progress !== undefined &&
-			h.progress.attrs({ max: "1", value: String(p.progress), "aria-label": `${p.title}: generating`, ...sx(styles.progress) })
+			h.progress.attrs({ max: "1", value: String(p.progress), "aria-label": t(h, "artifact.titleGenerating", { title: p.title }), ...sx(styles.progress) })
 		if (layout === "tile") {
 			return h.article.attrs({ "aria-label": p.title, ...sx(styles.card, styles.tile, gone(status) && styles.gone) }).children(
 				h.div
@@ -697,6 +699,7 @@ export const ArtifactViewer = Html.component({
 	model: ViewerModel,
 	message: ArtifactViewerMessage,
 	events: ArtifactViewerEvents,
+	reads: { locale: localeSource },
 	slots: ["body"],
 }).make({
 	init: () => ({ menuOpen: false }),
@@ -728,11 +731,11 @@ export const ArtifactViewer = Html.component({
 				.on("click", ArtifactViewerMessage.ClickedAction({ action: a.id }))
 				.children(a.label)
 		const content = (() => {
-			if (status === "deleted") return h.p.attrs(sx(styles.empty)).children("This was deleted.")
-			if (status === "unavailable") return h.p.attrs(sx(styles.empty)).children("This isn't available. It may have been deleted, or you don't have access.")
-			if (status === "generating") return h.p.attrs({ role: "status", ...sx(styles.empty) }).children("Generating…")
-			if (status === "blocked") return h.p.attrs({ role: "alert", ...sx(styles.empty, styles.dangerText) }).children("Blocked by content rules.")
-			if (status === "failed") return h.p.attrs({ role: "alert", ...sx(styles.empty, styles.dangerText) }).children("This couldn't be made.")
+			if (status === "deleted") return h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisWasDeleted"))
+			if (status === "unavailable") return h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisIsnTAvailable"))
+			if (status === "generating") return h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "artifact.generating"))
+			if (status === "blocked") return h.p.attrs({ role: "alert", ...sx(styles.empty, styles.dangerText) }).children(t(h, "artifact.blockedByContentRules"))
+			if (status === "failed") return h.p.attrs({ role: "alert", ...sx(styles.empty, styles.dangerText) }).children(t(h, "artifact.thisCouldnTBe"))
 			const c = p.content
 			if (c === undefined) return h.div.attrs(sx(styles.content)).children(h.slots.body)
 			switch (c._tag) {
@@ -752,10 +755,10 @@ export const ArtifactViewer = Html.component({
 					const lines = c.text.replace(/\n$/u, "").split("\n")
 					return h.div.attrs(sx(styles.flush, styles.codeWrap)).children(
 						h.div.attrs(sx(styles.codeBar)).children(
-							h.span.attrs(sx(styles.codeName)).children(c.filename ?? c.language ?? "Code"),
+							h.span.attrs(sx(styles.codeName)).children((c.filename ?? c.language) ?? t(h, "artifact.code")),
 							h.span.attrs(sx(styles.meta)).children(formatCount(lines.length, "line")),
 							h.span.attrs(sx(styles.spacer)),
-							CopyButton(h, { key: "copy", props: { value: c.text, label: "Copy", accessibleName: `Copy ${c.filename ?? p.title}` } }),
+							CopyButton(h, { key: "copy", props: { value: c.text, label: t(h, "artifact.copy"), accessibleName: `Copy ${c.filename ?? p.title}` } }),
 						),
 						h.pre
 							.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": c.filename ?? p.title, ...sx(styles.code) })
@@ -773,7 +776,7 @@ export const ArtifactViewer = Html.component({
 				case "Frame": {
 					const src = safeHref(c.src)
 					return src === undefined
-						? h.p.attrs(sx(styles.empty)).children("This page can't be shown.")
+						? h.p.attrs(sx(styles.empty)).children(t(h, "artifact.thisPageCanT"))
 						: h.div.attrs(sx(styles.content, styles.flush)).children(
 								h.iframe.attrs({
 									src,
@@ -791,12 +794,12 @@ export const ArtifactViewer = Html.component({
 			h.header.attrs(sx(styles.viewerHead)).children(
 				kindIcon(h, p.kind, true),
 				h.h2.attrs(sx(styles.viewerTitle)).children(p.title),
-				status === "draft" && h.span.attrs(sx(styles.meta, styles.warnText)).children("Draft"),
+				status === "draft" && h.span.attrs(sx(styles.meta, styles.warnText)).children(t(h, "artifact.draft")),
 				p.detail !== undefined && h.span.attrs(sx(styles.meta)).children(p.detail),
 				h.span.attrs(sx(styles.spacer)),
 				versions.length > 1 &&
 					h.select
-						.attrs({ "aria-label": "Version", ...sx(styles.select) })
+						.attrs({ "aria-label": t(h, "artifact.version"), ...sx(styles.select) })
 						.on("change", ({ value }) => ArtifactViewerMessage.ChoseVersion({ version: value }))
 						.children(...versions.map((v) => h.option.key(v.id).attrs({ value: v.id }).selected(v.id === p.version).children(v.label))),
 				...rest.slice(0, 2).map((a) => button(a, "ghost")),
@@ -922,7 +925,7 @@ export const ArtifactLink = <M>(
 			h.span.attrs(sx(linkStyles.text)).children(
 				h.span.attrs(sx(linkStyles.title)).children(options.title),
 				h.span.attrs(sx(linkStyles.detail, options.writing && linkStyles.writing)).children(
-					options.writing === true ? "Writing…" : (options.detail ?? "Click to open"),
+					options.writing === true ? t(h, "artifact.writing") : (options.detail ?? t(h, "artifact.clickToOpen")),
 				),
 			),
 		))
@@ -1149,6 +1152,7 @@ export const ArtifactPanel = Html.component({
 	model: PanelModel,
 	message: ArtifactPanelMessage,
 	events: ArtifactPanelEvents,
+	reads: { locale: localeSource },
 	slots: ["preview"],
 }).make({
 	init: () => ({}),
@@ -1172,7 +1176,7 @@ export const ArtifactPanel = Html.component({
 		const lines = p.source.replace(/\n$/u, "").split("\n")
 		const body = (() => {
 			if (view === "code") {
-				return h.pre.key("code").attrs({ tabindex: "0", "aria-label": `${p.title}, code`, ...sx(panelStyles.code) }).children(
+				return h.pre.key("code").attrs({ tabindex: "0", "aria-label": t(h, "artifact.titleCode", { title: p.title }), ...sx(panelStyles.code) }).children(
 					h.code.attrs({ "data-language": p.language }).children(
 						...lines.map((line, i) =>
 							h.span.key(String(i)).attrs(sx(panelStyles.line)).children(
@@ -1183,7 +1187,7 @@ export const ArtifactPanel = Html.component({
 					),
 				)
 			}
-			if (p.writing === true) return h.p.key("writing").attrs({ role: "status", ...sx(panelStyles.waiting) }).children("Writing… The preview shows once it's done.")
+			if (p.writing === true) return h.p.key("writing").attrs({ role: "status", ...sx(panelStyles.waiting) }).children(t(h, "artifact.writingThePreviewShows"))
 			switch (preview) {
 				case "frame":
 					return h.iframe.key("frame").attrs({ title: p.title, sandbox: "allow-scripts", srcdoc: p.source, referrerpolicy: "no-referrer", ...sx(panelStyles.frame) })
@@ -1199,40 +1203,40 @@ export const ArtifactPanel = Html.component({
 				preview !== "none" &&
 					SegmentedControl(h, {
 						key: "view",
-						label: "Show",
+						label: t(h, "artifact.show"),
 						size: "sm",
 						value: view,
-						options: [{ value: "preview", label: "Preview" }, { value: "code", label: "Code" }],
+						options: [{ value: "preview", label: t(h, "artifact.preview") }, { value: "code", label: t(h, "artifact.code") }],
 						onChange: (value) => ArtifactPanelMessage.ClickedView({ view: value === "code" ? "code" : "preview" }),
 					}),
 				h.button
-					.attrs({ type: "button", "aria-label": `Close ${p.title}`, title: "Close", ...sx(panelStyles.iconButton) })
+					.attrs({ type: "button", "aria-label": t(h, "artifact.closeTitle", { title: p.title }), title: t(h, "artifact.close"), ...sx(panelStyles.iconButton) })
 					.on("click", ArtifactPanelMessage.ClickedClose())
 					.children(panelIcon(h, "M4.5 4.5l7 7m0-7-7 7")),
 			),
 			h.div.attrs(sx(panelStyles.body)).children(body),
 			h.footer.attrs(sx(panelStyles.foot)).children(
 				versions.length > 1 &&
-					h.div.attrs({ role: "group", "aria-label": `Version ${index + 1} of ${versions.length}`, ...sx(panelStyles.versions) }).children(
+					h.div.attrs({ role: "group", "aria-label": t(h, "artifact.versionNOfLength", { n: index + 1, length: versions.length }), ...sx(panelStyles.versions) }).children(
 						h.button
-							.attrs({ type: "button", "aria-label": "Previous version", title: "Previous version", ...sx(panelStyles.iconButton) })
+							.attrs({ type: "button", "aria-label": t(h, "artifact.previousVersion"), title: t(h, "artifact.previousVersion"), ...sx(panelStyles.iconButton) })
 							.disabled(index <= 0)
 							.on("click", ArtifactPanelMessage.ClickedVersion({ direction: "previous" }))
 							.children(panelIcon(h, "M10 3.5 5.5 8l4.5 4.5", 14)),
 						h.span.attrs({ "aria-hidden": "true", ...sx(panelStyles.versionText) }).children(versions[index]?.label ?? ""),
 						h.button
-							.attrs({ type: "button", "aria-label": "Next version", title: "Next version", ...sx(panelStyles.iconButton) })
+							.attrs({ type: "button", "aria-label": t(h, "artifact.nextVersion"), title: t(h, "artifact.nextVersion"), ...sx(panelStyles.iconButton) })
 							.disabled(index >= versions.length - 1)
 							.on("click", ArtifactPanelMessage.ClickedVersion({ direction: "next" }))
 							.children(panelIcon(h, "M6 3.5 10.5 8 6 12.5", 14)),
 					),
 				h.span.attrs(sx(panelStyles.edited)).children(
-					p.writing === true ? "Writing…" : p.editedAt === undefined ? "" : `Edited ${relativeTime(p.editedAt, p.now)}`,
+					p.writing === true ? t(h, "artifact.writing") : (p.editedAt === undefined ? "" : t(h, "artifact.editedRelativetime", { relativeTime: relativeTime(p.editedAt, p.now) })),
 				),
 				h.span.attrs(sx(panelStyles.spacer)),
-				CopyButton(h, { key: "copy", props: { value: p.source, label: "Copy", accessibleName: `Copy ${p.title}` } }),
+				CopyButton(h, { key: "copy", props: { value: p.source, label: t(h, "artifact.copy"), accessibleName: `Copy ${p.title}` } }),
 				h.a
-					.attrs({ href: downloadHref(p.source, filename), download: filename, "aria-label": `Download ${filename}`, title: "Download", ...sx(panelStyles.iconButton) })
+					.attrs({ href: downloadHref(p.source, filename), download: filename, "aria-label": t(h, "artifact.downloadFilename", { filename }), title: t(h, "artifact.download"), ...sx(panelStyles.iconButton) })
 					.children(panelIcon(h, "M8 2.5v8M4.75 7.25 8 10.5l3.25-3.25M3 13h10")),
 			),
 		)

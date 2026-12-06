@@ -31,6 +31,7 @@ import { CellHint, cellHintHost, cellHintId } from "./CellHint.ts"
 import { filterItems } from "./Filter.ts"
 import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKeys.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Timeline: bars over time, one row per record, between two date fields (`view.start` and
 // `view.end`: a project's start and target, a cycle's dates). `view.filter` and `view.sort` choose
@@ -651,7 +652,7 @@ export const Timeline = Html.component({
 	model: TimelineModel,
 	message: TimelineMessage,
 	events: TimelineEvents,
-	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), drag: null }),
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), seq: 0, focus: null, pending: [], dismissed: [], toasted: [], drag: null, reveal: 0 }),
@@ -667,13 +668,13 @@ export const Timeline = Html.component({
 		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		const dayWidth = widths[props.scale ?? "week"]
 		const keys = timelineDates(props)
-		const rows = rowsOf(props)
+		const rows = rowsOf(withLocale($, props))
 
 		const shownDate = (item: Item, key: string) => {
 			const shown = shownEdit(pending, props.outcomes, item, key)
 			return shown._tag === "Pending" ? shown.value : readValue(item, key)
 		}
-		const spoken = (value: Value | undefined) => (typeof value === "string" && value !== "" ? formatDate(value.slice(0, 10), props.locale) : "no date")
+		const spoken = (value: Value | undefined) => (typeof value === "string" && value !== "" ? formatDate(value.slice(0, 10), localeOf($, props.locale)) : "no date")
 
 		/** asks for new dates, one request per date that changed; an undo passes the history it leaves */
 		const writeDates = (itemId: string, start: Value, end: Value, undo?: NonNullable<TimelineModel["undo"]>) => {
@@ -841,7 +842,7 @@ export const Timeline = Html.component({
 		const width = days * dayWidth
 		const hintPrefix = h.id("hint")
 		const x = (day: number) => (day - first) * dayWidth
-		const rows = rowsOf(props)
+		const rows = rowsOf(withLocale(h, props))
 		const keys = timelineDates(props)
 		const view = viewOf(props.view, "timeline")
 		const barFields = (props.bar ?? []).flatMap((key) =>
@@ -853,7 +854,7 @@ export const Timeline = Html.component({
 		const focusId = rows.some((i) => i.id === model.focus) ? model.focus : (rows[0]?.id ?? null)
 		const colorProperty =
 			props.colorBy === undefined ? undefined : props.fields.find((p) => p.key === props.colorBy)
-		const fmt = (day: number) => formatDate(isoOf(day), props.locale)
+		const fmt = (day: number) => formatDate(isoOf(day), localeOf(h, props.locale))
 
 		// the axis: a tick per day, Monday or month start, by scale
 		const ticks: Array<{ day: number; label: string; strong: boolean }> = []
@@ -861,7 +862,7 @@ export const Timeline = Html.component({
 			const date = new Date(d * DAY)
 			const monthStart = date.getUTCDate() === 1
 			const monthLabel = () =>
-				new Intl.DateTimeFormat(props.locale, { month: "short", year: "numeric", timeZone: "UTC" }).format(date)
+				new Intl.DateTimeFormat(localeOf(h, props.locale), { month: "short", year: "numeric", timeZone: "UTC" }).format(date)
 			const tick =
 				scale === "day"
 					? { day: d, label: String(date.getUTCDate()), strong: monthStart || d === first }
@@ -874,7 +875,7 @@ export const Timeline = Html.component({
 		}
 		const tickWidth = (i: number) => ((ticks[i + 1]?.day ?? last + 1) - ticks[i]!.day) * dayWidth
 
-		const lines = dependencyLines(model, props)
+		const lines = dependencyLines(model, withLocale(h, props))
 		// for each bar, what blocks it: read with its dates
 		const blockers = new Map<string, Array<string>>()
 		for (const line of lines) {
@@ -898,7 +899,7 @@ export const Timeline = Html.component({
 			const blockedBy = blockers.get(item.id)
 			const marks = barFields.filter((f) => !isEmpty(item.values[f.key]) || f.error !== undefined)
 			const said = marks.flatMap((f) => {
-				const text = formatValue(f, item.values[f.key], props.locale)
+				const text = formatValue(f, item.values[f.key], localeOf(h, props.locale))
 				return text === "" ? [] : [`${f.label}: ${text}`]
 			})
 			const dates =
@@ -928,18 +929,18 @@ export const Timeline = Html.component({
 										.ref(Bar.at(item.id))
 										.attrs({
 											tabindex: item.id === focusId ? "0" : "-1",
-											"aria-label": locked === undefined ? `${name}: no dates. Press an arrow key to schedule it` : `${name}: no dates`,
+											"aria-label": locked === undefined ? t(h, "timeline.nameNoDatesPress", { name }) : t(h, "timeline.nameNoDates", { name }),
 											...sx(styles.undated, locked === undefined && styles.undatedOpen),
 										})
 										.on("focusin", TimelineMessage.FocusedBar({ item: item.id }))
 										.on("click", () => (locked === undefined ? TimelineMessage.ClickedSchedule({ item: item.id }) : undefined))
-										.children(locked === undefined ? ["No dates · ", h.span.attrs(sx(styles.schedule)).children("Schedule")] : "No dates")
+										.children(locked === undefined ? ["No dates · ", h.span.attrs(sx(styles.schedule)).children(t(h, "timeline.schedule"))] : t(h, "timeline.noDates"))
 								: h.div
 										.ref(Bar.at(item.id))
 										.attrs({
 											tabindex: item.id === focusId ? "0" : "-1",
 											"aria-label": `${name}: ${dates}`,
-											"aria-roledescription": "bar",
+											"aria-roledescription": t(h, "timeline.bar"),
 											"aria-busy": isPending ? "true" : undefined,
 											"aria-disabled": locked === undefined ? undefined : "true",
 											"aria-describedby": hint,
@@ -975,14 +976,14 @@ export const Timeline = Html.component({
 											option?.glyph !== undefined && GlyphView(h, option.glyph, 12),
 											h.span
 												.attrs(sx(styles.barLabel))
-												.children(dragging && span !== null ? `${fmt(span.start)} to ${fmt(span.end)}` : item.title),
+												.children(dragging && span !== null ? t(h, "timeline.fmtToFmt", { fmt: fmt(span.start), fmt2: fmt(span.end) }) : item.title),
 											!dragging &&
 												marks.map((f) =>
 													h.span
 														.key(f.key)
 														.attrs({ "aria-hidden": "true", ...sx(styles.barMark) })
 														.children(
-															ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: props.locale }),
+															ValueView(h, { property: f, value: item.values[f.key], compact: true, locale: localeOf(h, props.locale) }),
 														),
 												),
 											locked === undefined &&
@@ -1007,25 +1008,25 @@ export const Timeline = Html.component({
 		] as const
 		const toolbar =
 			props.controls !== false &&
-			h.div.attrs({ role: "toolbar", "aria-label": `${props.label} dates`, ...sx(styles.toolbar) }).children(
+			h.div.attrs({ role: "toolbar", "aria-label": t(h, "timeline.labelDates", { label: props.label }), ...sx(styles.toolbar) }).children(
 				h.span.attrs(sx(styles.range)).children(
-					`${formatDate(isoOf(first), props.locale, new Date(first * DAY).getUTCFullYear() === new Date(last * DAY).getUTCFullYear() ? {} : { year: "numeric" })} – ${formatDate(isoOf(last), props.locale, { year: "numeric" })}`,
+					`${formatDate(isoOf(first), localeOf(h, props.locale), new Date(first * DAY).getUTCFullYear() === new Date(last * DAY).getUTCFullYear() ? {} : { year: "numeric" })} – ${formatDate(isoOf(last), localeOf(h, props.locale), { year: "numeric" })}`,
 				),
 				h.div.attrs(sx(styles.group)).children(
 					h.button
-						.attrs({ type: "button", "aria-label": "Earlier", title: "Earlier", ...sx(styles.tool) })
+						.attrs({ type: "button", "aria-label": t(h, "timeline.earlier"), title: t(h, "timeline.earlier"), ...sx(styles.tool) })
 						.on("click", TimelineMessage.ClickedShift({ by: -1 }))
 						.children(h.span.attrs({ "aria-hidden": "true" }).children("‹")),
 					h.button
 						.attrs({ type: "button", disabled: props.today === undefined ? "" : undefined, ...sx(styles.tool, styles.toolToday) })
 						.on("click", TimelineMessage.ClickedToday())
-						.children("Today"),
+						.children(t(h, "timeline.today")),
 					h.button
-						.attrs({ type: "button", "aria-label": "Later", title: "Later", ...sx(styles.tool) })
+						.attrs({ type: "button", "aria-label": t(h, "timeline.later"), title: t(h, "timeline.later"), ...sx(styles.tool) })
 						.on("click", TimelineMessage.ClickedShift({ by: 1 }))
 						.children(h.span.attrs({ "aria-hidden": "true" }).children("›")),
 				),
-				h.div.attrs({ role: "radiogroup", "aria-label": "Scale", ...sx(styles.group, styles.segments) }).children(
+				h.div.attrs({ role: "radiogroup", "aria-label": t(h, "timeline.scale"), ...sx(styles.group, styles.segments) }).children(
 					...scales.map(([value, label], index) =>
 						h.button
 							.key(value)
@@ -1061,7 +1062,7 @@ export const Timeline = Html.component({
 					.children(
 						h.span.children(`${recordName(props.records.find((i) => i.id === r.item))}: ${r.message}`),
 						h.button
-							.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+							.attrs({ type: "button", "aria-label": t(h, "timeline.dismiss"), ...sx(styles.dismiss) })
 							.on("click", TimelineMessage.ClickedDismiss({ request: r.request }))
 							.children("×"),
 					),
@@ -1103,7 +1104,7 @@ export const Timeline = Html.component({
 								h.div.attrs({ role: "row", "aria-rowindex": "1", ...sx(styles.head) }).children(
 									h.div.attrs({ role: "columnheader", ...sx(styles.corner) }).children(props.label),
 									h.div
-										.attrs({ role: "columnheader", "aria-label": `${fmt(first)} to ${fmt(last)}`, ...sx(styles.axis, place.width(`${width}px`)) })
+										.attrs({ role: "columnheader", "aria-label": t(h, "timeline.fmtToFmt", { fmt: fmt(first), fmt2: fmt(last) }), ...sx(styles.axis, place.width(`${width}px`)) })
 										.children(
 											...ticks.map((t, i) =>
 												h.span
@@ -1116,7 +1117,7 @@ export const Timeline = Html.component({
 												.map((m) =>
 													h.span
 														.key(m.id)
-														.attrs({ title: `${m.label}, ${formatDate(m.date, props.locale)}`, ...sx(styles.milestone, at(x(dayOf(m.date)) + dayWidth / 2, 1)) })
+														.attrs({ title: `${m.label}, ${formatDate(m.date, localeOf(h, props.locale))}`, ...sx(styles.milestone, at(x(dayOf(m.date)) + dayWidth / 2, 1)) })
 														.children(h.span.attrs(sx(styles.milestoneLabel)).children(`◆ ${m.label}`)),
 												),
 										),
@@ -1127,7 +1128,7 @@ export const Timeline = Html.component({
 										today >= first &&
 										today <= last &&
 										h.div
-											.attrs({ title: "Today", ...sx(styles.today, at(x(today) + dayWidth / 2, 2)) })
+											.attrs({ title: t(h, "timeline.today"), ...sx(styles.today, at(x(today) + dayWidth / 2, 2)) })
 											.onMount(RevealToday({ reveal: model.reveal })),
 									// drawn for every row, not only the rendered ones: a line's ends may be off screen
 									lines.length > 0 &&

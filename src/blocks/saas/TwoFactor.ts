@@ -13,6 +13,7 @@ import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton, TextLi
 import { CodeField, codeDigits, CodeInputRef } from "./CodeField.ts"
 import { errorOf, FocusById, isPending, outcomeOf } from "./form.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Two-step verification with an authenticator app, both ends:
 //
@@ -172,6 +173,7 @@ export const TwoFactorSetup = Html.component({
 	model: TwoFactorSetupModel,
 	message: TwoFactorSetupMessage,
 	events: TwoFactorSetupEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, code: "", tried: false }),
 }).make({
 	init: () => ({ code: "", tried: false, saved: false, savedTried: false }),
@@ -316,6 +318,7 @@ export const TwoFactorChallenge = Html.component({
 	model: TwoFactorChallengeModel,
 	message: TwoFactorChallengeMessage,
 	events: TwoFactorChallengeEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, code: "", recovery: "", tried: false }),
 }).make({
 	init: () => ({ code: "", recovery: "", mode: "app", trust: false, tried: false, attempt: 0 }),

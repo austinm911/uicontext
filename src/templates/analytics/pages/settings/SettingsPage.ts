@@ -19,6 +19,7 @@ import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute, SIDEBAR } from "../../routes.ts"
 import { Analytics, AnalyticsLive } from "../../services/Analytics.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/settings` and `/settings/:tab`: who's in the workspace, the API keys that send and read data,
 // and the plan with its invoices. Each tab is an app block; this page only wires their requests to
@@ -106,6 +107,7 @@ export const SettingsPageNoDeps = Html.component({
 	props: Schema.Struct({ tab: Schema.String, now: Schema.String }),
 	model: SettingsPageModel,
 	message: SettingsPageMessage,
+	reads: { locale: localeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 	// a new key's value never goes into history
 	restore: (model) => ({ ...model, created: null, draftKey: null, outcome: null }),

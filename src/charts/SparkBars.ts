@@ -7,6 +7,7 @@ import { series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { slotOf } from "./Frame.ts"
 import { formatValue } from "./Format.ts"
+import { localeOf } from "../Locale.ts"
 
 // SparkBars: counts per day or per week as columns the size of a word: builds a day, signups a
 // week, errors an hour. Where Sparkline draws a trend, columns suit counts that start from zero
@@ -76,7 +77,7 @@ export const SparkBars = <M>(h: Html.H<M>, options: SparkBarsOptions) => {
 	const width = options.width ?? 96
 	const height = options.height ?? 24
 	const format = options.format
-	const locale = options.locale
+	const locale = localeOf(h, options.locale)
 	const lastIndex = values.findLastIndex((v) => v !== null && Number.isFinite(v))
 	const at = options.highlight ?? lastIndex
 	const total = present.reduce((sum, v) => sum + v, 0)

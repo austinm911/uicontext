@@ -10,6 +10,7 @@ import { color, font, space } from "../../../../tokens.stylex.ts"
 import { ActivityTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { GetActivity } from "../../queries/GetActivity.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/activity`: mentions, replies in the reader's threads, and reactions to what they wrote. Opening
 // one marks it read; "Mark all read" clears the filter that's showing.
@@ -37,6 +38,7 @@ export const ActivityPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ filter: ActivityFilter, read: Schema.Array(Schema.String) }),
 	message: ActivityPageMessage,
+	reads: { locale: localeSource },
 	queries: { activity: { query: GetActivity, args: () => ({}) } },
 }).make({
 	init: () => ({ filter: "all" as const, read: [] }),

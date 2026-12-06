@@ -10,6 +10,7 @@ import { color, corner, elevation, font, motion, space, stroke, typography } fro
 import { type as marketingType } from "../marketing/marketing.stylex.ts"
 import { formatMoney } from "./form.ts"
 import { Icon } from "./Icons.ts"
+import { currencyOf, given, localeOf, localeSource } from "../../Locale.ts"
 
 // A pricing page: a monthly or yearly switch that says what a year saves, the plans side by side
 // (one marked as the usual pick), every feature compared in a table, and the questions people ask
@@ -221,6 +222,7 @@ export const Pricing = Html.component({
 	model: Schema.Struct({ period: BillingPeriod }),
 	message: PricingMessage,
 	events: PricingEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ period: "yearly" as const }),
 	update: {
@@ -230,7 +232,7 @@ export const Pricing = Html.component({
 	view: (h, { period }) => {
 		const props = h.props
 		const saving = yearlySaving(props.plans)
-		const money = (n: number) => formatMoney(n, props.currency, { whole: true, ...(props.locale === undefined ? {} : { locale: props.locale }) })
+		const money = (n: number) => formatMoney(n, currencyOf(h, props.currency), { whole: true, ...given("locale", localeOf(h, props.locale)) })
 		const yearly = period === "yearly"
 		const section = props.level === 2
 		const top = section ? h.h2 : h.h1

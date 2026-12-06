@@ -13,6 +13,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { type Received, ReceiveFiles } from "../upload/Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Project Knowledge: what an assistant reads in every chat of a project. The files people added
 // (picked with Add, or dropped on the card), and the project's own instructions: how to behave and
@@ -283,6 +284,7 @@ export const ProjectKnowledge = Html.component({
 	model: ProjectKnowledgeModel,
 	message: ProjectKnowledgeMessage,
 	events: ProjectKnowledgeEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ dropping: false, draft: null }),
 }).make({
 	init: () => ({ dropping: false, draft: null }),
@@ -318,24 +320,24 @@ export const ProjectKnowledge = Html.component({
 					h.h2.attrs(sx(styles.title)).children(label),
 					h.label.attrs(sx(...buttonStyle({ size: "sm", emphasis: "ghost" }), styles.add)).children(
 						icon(h, "M8 10.5V2.5M4.75 5.75 8 2.5l3.25 3.25M3 10v3.5h10V10", 14),
-						"Add",
+						t(h, "projectKnowledge.add"),
 						h.input
-							.attrs({ type: "file", multiple: "", "aria-label": `Add files to ${label.toLowerCase()}`, ...sx(styles.file) })
+							.attrs({ type: "file", multiple: "", "aria-label": t(h, "projectKnowledge.addFilesToLabel", { label: label.toLowerCase() }), ...sx(styles.file) })
 							.on("change", ({ files }) => ProjectKnowledgeMessage.PickedFiles({ files })),
 					),
 				),
 				draft !== null
 					? h.form
 						.key("editor")
-						.attrs({ "aria-label": "Custom instructions", ...sx(styles.editor) })
+						.attrs({ "aria-label": t(h, "projectKnowledge.customInstructions"), ...sx(styles.editor) })
 						.on("submit", ProjectKnowledgeMessage.SubmittedInstructions({ instructions: draft }))
 						.children(
 							h.textarea
 								.ref(InstructionsField)
 								.attrs({
-									"aria-label": "Custom instructions",
+									"aria-label": t(h, "projectKnowledge.customInstructions"),
 									"aria-invalid": over ? "true" : undefined,
-									placeholder: "How should the assistant behave and answer in this project? “Answer as our support lead. Cite the transcripts.”",
+									placeholder: t(h, "projectKnowledge.howShouldTheAssistant"),
 									...sx(styles.field),
 								})
 								.value(draft)
@@ -345,26 +347,26 @@ export const ProjectKnowledge = Html.component({
 								h.span.attrs({ "aria-live": "polite", ...sx(styles.counter, over && styles.over) }).children(
 									`${draft.trim().length.toLocaleString("en-US")} / ${INSTRUCTIONS_LIMIT.toLocaleString("en-US")}`,
 								),
-								h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", ProjectKnowledgeMessage.ClickedCancelInstructions()).children("Cancel"),
-								h.button.attrs({ type: "submit", ...sx(...buttonStyle({ size: "sm", emphasis: "solid", tone: "accent" })) }).disabled(over).children("Save"),
+								h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", ProjectKnowledgeMessage.ClickedCancelInstructions()).children(t(h, "projectKnowledge.cancel")),
+								h.button.attrs({ type: "submit", ...sx(...buttonStyle({ size: "sm", emphasis: "solid", tone: "accent" })) }).disabled(over).children(t(h, "projectKnowledge.save")),
 							),
 						)
 					: p.instructions.trim() === ""
 						? h.button
 							.key("set")
-							.attrs({ type: "button", title: "How the assistant should behave and answer in this project", ...sx(styles.set) })
+							.attrs({ type: "button", title: t(h, "projectKnowledge.howTheAssistantShould"), ...sx(styles.set) })
 							.on("click", ProjectKnowledgeMessage.ClickedEditInstructions())
-							.children(icon(h, "M8 3.5v9M3.5 8h9", 14), "Set custom instructions", h.span.attrs(sx(styles.setHint)).children("Optional"))
+							.children(icon(h, "M8 3.5v9M3.5 8h9", 14), t(h, "projectKnowledge.setCustomInstructions"), h.span.attrs(sx(styles.setHint)).children(t(h, "projectKnowledge.optional")))
 						: h.div.key("instructions").attrs(sx(styles.instructions)).children(
 							h.div.attrs(sx(styles.instructionsHead)).children(
-								"Instructions",
-								h.button.attrs({ type: "button", "aria-label": "Edit custom instructions", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", ProjectKnowledgeMessage.ClickedEditInstructions()).children("Edit"),
+								t(h, "projectKnowledge.instructions"),
+								h.button.attrs({ type: "button", "aria-label": t(h, "projectKnowledge.editCustomInstructions"), ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) }).on("click", ProjectKnowledgeMessage.ClickedEditInstructions()).children(t(h, "projectKnowledge.edit")),
 							),
 							h.p.attrs(sx(styles.instructionsText)).children(p.instructions),
 						),
 				p.files.length === 0
-					? h.p.key("empty").attrs(sx(styles.empty)).children("No files yet. Add documents, notes or code the assistant should read in every chat here, or drop them on this card.")
-					: h.ul.key("files").attrs({ "aria-label": "Files", ...sx(styles.files) }).children(
+					? h.p.key("empty").attrs(sx(styles.empty)).children(t(h, "projectKnowledge.noFilesYetAdd"))
+					: h.ul.key("files").attrs({ "aria-label": t(h, "projectKnowledge.files"), ...sx(styles.files) }).children(
 						...p.files.map((f) => {
 							const kind = fileKind(f.name, f.type)
 							return h.li.key(f.id).attrs(sx(styles.row)).children(
@@ -372,21 +374,21 @@ export const ProjectKnowledge = Html.component({
 								h.span.attrs(sx(styles.fileText)).children(
 									// cut in the middle at whatever width the card has, so the version and extension stay
 									FileName(h, f.name, styles.fileName),
-									h.span.attrs(sx(styles.fileMeta)).children(`${fileSize(f.size)} · Added ${relativeTime(f.addedAt, p.now)}`),
+									h.span.attrs(sx(styles.fileMeta)).children(t(h, "projectKnowledge.filesizeAddedRelativetime", { fileSize: fileSize(f.size), relativeTime: relativeTime(f.addedAt, p.now) })),
 								),
 								h.button
-									.attrs({ type: "button", "aria-label": `Remove ${f.name}`, title: "Remove", ...sx(styles.remove) })
+									.attrs({ type: "button", "aria-label": t(h, "projectKnowledge.removeName", { name: f.name }), title: t(h, "projectKnowledge.remove"), ...sx(styles.remove) })
 									.on("click", ProjectKnowledgeMessage.ClickedRemoveFile({ id: f.id }))
 									.children(icon(h, "M4.5 4.5l7 7m0-7-7 7", 14)),
 							)
 						}),
 					),
 				(p.files.length > 0 || (p.adding ?? 0) > 0) && h.p.attrs({ role: "status", ...sx(styles.status) }).children(
-					(p.adding ?? 0) > 0 ? `Adding ${formatCount(p.adding ?? 0, "file")}…` : `${formatCount(p.files.length, "file")} · ${fileSize(bytes)}`,
+					(p.adding ?? 0) > 0 ? t(h, "projectKnowledge.addingFormatcount", { formatCount: formatCount(p.adding ?? 0, "file") }) : `${formatCount(p.files.length, "file")} · ${fileSize(bytes)}`,
 				),
 				model.dropping && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.drop) }).children(
-					h.p.attrs(sx(styles.dropTitle)).children(`Add to ${label.toLowerCase()}`),
-					h.p.attrs(sx(styles.dropHint)).children("The assistant reads these to answer in every chat of this project."),
+					h.p.attrs(sx(styles.dropTitle)).children(t(h, "projectKnowledge.addToLabel", { label: label.toLowerCase() })),
+					h.p.attrs(sx(styles.dropHint)).children(t(h, "projectKnowledge.theAssistantReadsThese")),
 				),
 			)
 	},

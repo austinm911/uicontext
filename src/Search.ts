@@ -12,6 +12,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Search: search with an AI answer. A search field (an ARIA combobox over the results), filters by
 // source with counts, the results as real links with the matched words marked, and above them an AI
@@ -409,6 +410,7 @@ export const Search = Html.component({
 	model: SearchModel,
 	message: SearchMessage,
 	events: SearchEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => ({ draft: $.props.query, active: null }),
 	subscriptions: ($) => [SearchAgent($)],
@@ -507,13 +509,13 @@ export const Search = Html.component({
 				.attrs({ type: "button", "aria-pressed": `${on}`, ...sx(styles.source, on && styles.sourceOn) })
 				.on("click", SearchMessage.ToggledSource({ id }))
 				// a count belongs to a query: before one, "Pages 0" would read as an empty workspace
-				.children(text, count !== undefined && query !== "" && h.span.attrs(sx(styles.sourceCount)).children(new Intl.NumberFormat(props.locale).format(count)))
+				.children(text, count !== undefined && query !== "" && h.span.attrs(sx(styles.sourceCount)).children(new Intl.NumberFormat(localeOf(h, props.locale)).format(count)))
 
 		const answerCard =
 			answer !== null
 				? h.section
 						.attrs({
-							"aria-label": "AI answer",
+							"aria-label": t(h, "search.aiAnswer"),
 							"aria-live": "polite",
 							"aria-busy": answer.status === "streaming" ? "true" : undefined,
 							...sx(styles.answer),
@@ -522,16 +524,16 @@ export const Search = Html.component({
 							h.div
 								.attrs(sx(styles.answerHead))
 								.children(
-									h.h3.attrs(sx(styles.answerTitle)).children("✦ AI answer"),
+									h.h3.attrs(sx(styles.answerTitle)).children(t(h, "search.aiAnswer2")),
 									answer.status === "streaming" &&
 										Button(h, { size: "sm", emphasis: "outline" })
 											.on("click", SearchMessage.ClickedStop())
-											.children("Stop"),
+											.children(t(h, "search.stop")),
 									(answer.status === "succeeded" || answer.status === "failed") &&
 										allows(props.can, "ask") &&
 										Button(h, { size: "sm", emphasis: "ghost" })
 											.on("click", SearchMessage.ClickedAsk())
-											.children("Ask again"),
+											.children(t(h, "search.askAgain")),
 								),
 							answer.text !== "" && CitedProse(h, answer.text, answer.citations),
 							answer.notice !== undefined &&
@@ -549,7 +551,7 @@ export const Search = Html.component({
 								h.details
 									.attrs(sx(styles.sourcesList))
 									.children(
-										h.summary.attrs(sx(styles.summary)).children(`Sources (${answer.citations.length})`),
+										h.summary.attrs(sx(styles.summary)).children(t(h, "search.sourcesLength", { length: answer.citations.length })),
 										CiteList(h, { citations: answer.citations }),
 									),
 						)
@@ -558,11 +560,11 @@ export const Search = Html.component({
 					h.div.children(
 						Button(h, { size: "sm", emphasis: "outline" })
 							.on("click", SearchMessage.ClickedAsk())
-							.children(`✦ Ask AI about “${props.query}”`),
+							.children(t(h, "search.askAiAboutQuery", { query: props.query })),
 					)
 
 		const recentList = h.div.attrs(sx(styles.recent)).children(
-			h.p.attrs({ id: h.id("recent-label"), ...sx(styles.recentTitle) }).children("Recent searches"),
+			h.p.attrs({ id: h.id("recent-label"), ...sx(styles.recentTitle) }).children(t(h, "search.recentSearches")),
 			h.ul
 				.attrs({ id: listId, role: "listbox", "aria-labelledby": h.id("recent-label"), ...sx(styles.list) })
 				.children(
@@ -589,20 +591,18 @@ export const Search = Html.component({
 					? recentList
 					: props.hint !== undefined && h.p.attrs(sx(styles.hint)).children(props.hint)
 				: props.status === "loading" && props.results.length === 0
-					? SkeletonList(h, { label: "Searching", shape: "rows", count: 4 })
+					? SkeletonList(h, { label: t(h, "search.searching2"), shape: "rows", count: 4 })
 					: props.status === "ready" && props.results.length === 0
 						? EmptyState(h, {
-								title: `No results for “${props.query}”`,
-								hint: selected.length > 0
-									? "Search only shows what you can open. Try other words, or every source."
-									: "Search only shows what you can open. Try other words.",
+								title: t(h, "search.noResultsForQuery", { query: props.query }),
+								hint: selected.length > 0 ? t(h, "search.searchOnlyShowsWhat") : t(h, "search.searchOnlyShowsWhat2"),
 								heading: "p",
 							})
 						: h.ul
 								.attrs({
 									id: listId,
 									role: "listbox",
-									"aria-label": `Results for ${props.query}`,
+									"aria-label": t(h, "search.resultsForQuery", { query: props.query }),
 									"aria-busy": props.status === "loading" ? "true" : undefined,
 									...sx(styles.list, props.status === "loading" && styles.busy),
 								})
@@ -656,12 +656,12 @@ export const Search = Html.component({
 		const scopes = props.scopes ?? []
 		const typing = scopeAtEnd(model.draft, scopes)
 		const scopeRow = scopes.length > 0 && (typing === undefined
-			? h.div.key("scopes").attrs({ role: "group", "aria-label": "Narrow the search", ...sx(styles.sources) }).children(
-				...scopes.map((scope) => h.button.key(scope.token).attrs({ type: "button", "aria-label": `Narrow by ${scope.label.toLowerCase()}`, title: scope.label, ...sx(styles.source) })
+			? h.div.key("scopes").attrs({ role: "group", "aria-label": t(h, "search.narrowTheSearch"), ...sx(styles.sources) }).children(
+				...scopes.map((scope) => h.button.key(scope.token).attrs({ type: "button", "aria-label": t(h, "search.narrowByLabel", { label: scope.label.toLowerCase() }), title: scope.label, ...sx(styles.source) })
 					.on("click", SearchMessage.ClickedScope({ token: scope.token }))
 					.children(h.span.attrs(sx(styles.scopeToken)).children(scope.token))),
 			)
-			: h.div.key("values").attrs({ role: "group", "aria-label": `${typing.scope.label}: pick one`, ...sx(styles.sources) }).children(
+			: h.div.key("values").attrs({ role: "group", "aria-label": t(h, "search.labelPickOne", { label: typing.scope.label }), ...sx(styles.sources) }).children(
 				...typing.scope.values
 					.filter((v) => typing.typed === "" || v.value.toLowerCase().includes(typing.typed) || v.label.toLowerCase().includes(typing.typed))
 					.slice(0, 8)
@@ -682,7 +682,7 @@ export const Search = Html.component({
 							role: "combobox",
 							autocomplete: "off",
 							"aria-label": label,
-							placeholder: props.placeholder ?? "Search…",
+							placeholder: props.placeholder ?? t(h, "search.search"),
 							"aria-expanded": `${(props.results.length > 0 && query !== "") || recent.length > 0}`,
 							"aria-controls": listId,
 							"aria-autocomplete": "list",
@@ -703,7 +703,7 @@ export const Search = Html.component({
 			scopeRow,
 			sources.length > 0 &&
 				h.div
-					.attrs({ role: "group", "aria-label": "Filter by source", ...sx(styles.sources) })
+					.attrs({ role: "group", "aria-label": t(h, "search.filterBySource"), ...sx(styles.sources) })
 					.children(
 						sourceButton(ALL, "All", undefined, selected.length === 0),
 						...sources.map((s) => sourceButton(s.id, s.label, s.count, selected.includes(s.id))),
@@ -712,7 +712,7 @@ export const Search = Html.component({
 			query !== "" &&
 				h.p
 					.attrs({ role: "status", ...sx(styles.count) })
-					.children(props.status === "loading" ? "Searching…" : countText(total, props.locale)),
+					.children(props.status === "loading" ? t(h, "search.searching") : countText(total, localeOf(h, props.locale))),
 			body,
 		)
 	},

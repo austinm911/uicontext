@@ -56,6 +56,7 @@ import { Mail, MailLive } from "../services/Mail.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { SidebarButton } from "../../../AppShell.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -336,7 +337,7 @@ const MailPageDef = Html.component({
 		outbox: { query: ListOutbox, args: () => ({}) },
 		contacts: { query: ListContacts, args: () => ({}) },
 	},
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, pending: [], snoozing: null, labeling: null, help: false, tip: null, suggesting: false }),
 })
 

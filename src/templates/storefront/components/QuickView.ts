@@ -13,6 +13,7 @@ import { RatingDisplay } from "../../../Rating.ts"
 import { Price, QuantityStepper } from "./Bits.ts"
 import { ProductImage } from "./ProductArt.ts"
 import { ProductOptions } from "./ProductOptions.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // A product over the grid: its picture, price, color, size and quantity, and Add to bag, without
 // leaving the list. Mount it with the product's id as its key while it's open, so each product
@@ -51,6 +52,7 @@ export const QuickView = Html.component({
 	model: Schema.Struct({ size: Schema.NullOr(Schema.String), color: Schema.NullOr(Schema.String), quantity: Schema.Number, tried: Schema.Boolean }),
 	message: QuickViewMessage,
 	events: QuickViewEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => {
 		const start = firstInStock($.props.product)

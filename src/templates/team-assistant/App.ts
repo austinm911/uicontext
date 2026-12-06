@@ -15,6 +15,7 @@ import { GetSettings } from "./queries/GetSettings.ts"
 import { ListChannels } from "./queries/ListChannels.ts"
 import { channelHref, homeHref, settingsHref, SIDEBAR, TeamAssistantRoute } from "./routes.ts"
 import { TeamLive } from "./services/Team.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The team assistant's root: it holds the route and the clock, draws the app frame (the channels and
 // the agent's settings in the sidebar) and picks the page. It owns the `Team` service's lifetime, so
@@ -59,6 +60,7 @@ export const TeamAssistantNoDeps = Html.component({
 	props: TeamAssistantProps,
 	model: TeamAssistantModel,
 	message: TeamAssistantMessage,
+	reads: { locale: localeSource },
 	queries: {
 		channels: { query: ListChannels, args: () => ({}) },
 		settings: { query: GetSettings, args: () => ({}) },

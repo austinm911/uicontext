@@ -11,6 +11,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { Presence, PresenceDot } from "./ChannelSidebar.ts"
 import { EmojiPicker } from "./Emoji.ts"
 import { anchorName } from "./Anchor.ts"
+import { localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Status and Presence: who's around and what they're up to. `StatusPicker` sets the reader's status (an emoji,
 // a few words, and when to clear it, from presets or their own), switches them to away, and pauses
@@ -281,6 +282,7 @@ export const StatusPicker = Html.component({
 	model: StatusPickerModel,
 	message: StatusPickerMessage,
 	events: StatusPickerEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ draft: null, picking: false }),
 }).make({
 	init: () => ({ draft: null, picking: false }),
@@ -298,38 +300,38 @@ export const StatusPicker = Html.component({
 			const draft = draftOf($.model, $.props)
 			const text = draft.text.trim()
 			if (text === "") return $.model
-			const until = clearTime(draft.after, $.props.now, $.props.timeZone)
+			const until = clearTime(draft.after, $.props.now, timeZoneOf($, $.props.timeZone))
 			return $.evolve({ draft: null }).emit(StatusPickerEvents.RequestedStatus({ emoji: draft.emoji, text, ...(until === undefined ? {} : { until }) }))
 		},
 		ClickedClear: ($) => $.evolve({ draft: null }).emit(StatusPickerEvents.RequestedClearStatus()),
 		ClickedAway: ($) => $.emit(StatusPickerEvents.RequestedAway({ away: !$.props.away })),
-		ClickedPause: ($, { pause }) => $.emit(StatusPickerEvents.RequestedPause({ until: pauseUntil(pause, $.props.now, $.props.timeZone) })),
+		ClickedPause: ($, { pause }) => $.emit(StatusPickerEvents.RequestedPause({ until: pauseUntil(pause, $.props.now, timeZoneOf($, $.props.timeZone)) })),
 		ClickedResume: ($) => $.emit(StatusPickerEvents.RequestedPause({ until: null })),
 	},
 	view: (h, model) => {
 		const props = h.props
 		const draft = draftOf(model, props)
 		const pickerId = h.id("emoji")
-		const format = { timeZone: props.timeZone }
+		const format = { timeZone: timeZoneOf(h, props.timeZone) }
 		const paused = props.pausedUntil !== null && Date.parse(props.pausedUntil) > Date.parse(props.now)
 		return h.div.attrs(sx(styles.root)).children(
-			h.form.attrs({ "aria-label": "Status", ...sx(styles.root) }).on("submit", StatusPickerMessage.SubmittedStatus()).children(
-				h.h3.attrs(sx(styles.heading)).children("Set a status"),
+			h.form.attrs({ "aria-label": t(h, "presence.status"), ...sx(styles.root) }).on("submit", StatusPickerMessage.SubmittedStatus()).children(
+				h.h3.attrs(sx(styles.heading)).children(t(h, "presence.setAStatus")),
 				h.div.attrs(sx(styles.field)).children(
-					h.button.attrs({ type: "button", popovertarget: pickerId, "aria-label": `Status emoji: ${draft.emoji}`, ...sx(styles.emojiButton, anchorName(pickerId)) }).children(draft.emoji),
+					h.button.attrs({ type: "button", popovertarget: pickerId, "aria-label": t(h, "presence.statusEmojiEmoji", { emoji: draft.emoji }), ...sx(styles.emojiButton, anchorName(pickerId)) }).children(draft.emoji),
 					Popover(h, {
 						id: pickerId,
 						open: model.picking,
 						onOpenChange: (open) => StatusPickerMessage.ToggledEmojiPicker({ open }),
-						label: "Pick a status emoji",
+						label: t(h, "presence.pickAStatusEmoji"),
 						style: styles.popover,
 						children: [model.picking && EmojiPicker(h, { props: {}, onEmit: { RequestedChange: ({ emoji }) => StatusPickerMessage.PickedEmoji({ emoji }) } })],
 					}),
-					h.input.attrs({ type: "text", "aria-label": "Status", placeholder: "What’s your status?", maxlength: "100", ...sx(styles.input) })
+					h.input.attrs({ type: "text", "aria-label": t(h, "presence.status"), placeholder: t(h, "presence.whatSYourStatus"), maxlength: "100", ...sx(styles.input) })
 						.value(draft.text)
 						.on("input", ({ value }) => StatusPickerMessage.ChangedText({ text: value })),
 				),
-				draft.text === "" && h.ul.attrs({ "aria-label": "Suggestions", ...sx(styles.presets) }).children(
+				draft.text === "" && h.ul.attrs({ "aria-label": t(h, "presence.suggestions"), ...sx(styles.presets) }).children(
 					...PRESETS.map((p) => h.li.key(p.text).children(
 						h.button.attrs({ type: "button", ...sx(styles.preset) })
 							.on("click", StatusPickerMessage.ClickedPreset({ emoji: p.emoji, text: p.text, after: p.after }))
@@ -337,28 +339,28 @@ export const StatusPicker = Html.component({
 					)),
 				),
 				h.label.attrs(sx(styles.row)).children(
-					h.span.attrs(sx(styles.label)).children("Clear after"),
+					h.span.attrs(sx(styles.label)).children(t(h, "presence.clearAfter")),
 					h.select.attrs(sx(styles.select))
 						.value(draft.after)
 						.on("change", ({ value }) => StatusPickerMessage.ChangedClearAfter({ after: value }))
 						.children(...ClearAfter.literals.map((l) => h.option.attrs({ value: l }).children(afterLabels[l]))),
 				),
 				h.div.attrs(sx(styles.buttons)).children(
-					props.status !== null && h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", StatusPickerMessage.ClickedClear()).children("Clear status"),
-					h.button.attrs({ type: "submit", ...sx(styles.button, styles.primary) }).disabled(draft.text.trim() === "").children("Save"),
+					props.status !== null && h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", StatusPickerMessage.ClickedClear()).children(t(h, "presence.clearStatus")),
+					h.button.attrs({ type: "submit", ...sx(styles.button, styles.primary) }).disabled(draft.text.trim() === "").children(t(h, "presence.save")),
 				),
 			),
-			h.section.attrs({ "aria-label": "Availability", ...sx(styles.section) }).children(
-				h.h4.attrs(sx(styles.sectionTitle)).children("Availability"),
+			h.section.attrs({ "aria-label": t(h, "presence.availability"), ...sx(styles.section) }).children(
+				h.h4.attrs(sx(styles.sectionTitle)).children(t(h, "presence.availability")),
 				h.button.attrs({ type: "button", "aria-pressed": `${props.away}`, ...sx(styles.button) }).on("click", StatusPickerMessage.ClickedAway())
-					.children(props.away ? "Set yourself as active" : "Set yourself as away"),
+					.children(props.away ? t(h, "presence.setYourselfAsActive") : t(h, "presence.setYourselfAsAway")),
 				paused
 					? h.div.attrs(sx(styles.row)).children(
-						h.p.attrs({ role: "status", ...sx(styles.note) }).children(`Notifications paused until ${formatTime(props.pausedUntil!, format, { timeStyle: "short" })}`),
-						h.button.attrs({ type: "button", ...sx(styles.chip) }).on("click", StatusPickerMessage.ClickedResume()).children("Resume"),
+						h.p.attrs({ role: "status", ...sx(styles.note) }).children(t(h, "presence.notificationsPausedUntilFormattime", { formatTime: formatTime(props.pausedUntil!, format, { timeStyle: "short" }) })),
+						h.button.attrs({ type: "button", ...sx(styles.chip) }).on("click", StatusPickerMessage.ClickedResume()).children(t(h, "presence.resume")),
 					)
-					: h.div.attrs({ role: "group", "aria-label": "Pause notifications", ...sx(styles.row) }).children(
-						h.span.attrs(sx(styles.label)).children("Pause notifications"),
+					: h.div.attrs({ role: "group", "aria-label": t(h, "presence.pauseNotifications"), ...sx(styles.row) }).children(
+						h.span.attrs(sx(styles.label)).children(t(h, "presence.pauseNotifications")),
 						...PauseFor.literals.map((p) => h.button.key(p).attrs({ type: "button", ...sx(styles.chip) })
 							.on("click", StatusPickerMessage.ClickedPause({ pause: p })).children(pauseLabels[p])),
 					),
@@ -391,8 +393,8 @@ export interface ProfileCardOptions<M> {
 /** A person's card: face, presence, title, status, local time, and Message and Call. */
 export const ProfileCard = <M>(h: Html.H<M>, options: ProfileCardOptions<M>) => {
 	const { person } = options
-	const local = options.timeZone === undefined ? null : formatTime(options.now, { timeZone: options.timeZone }, { timeStyle: "short" })
-	const zone = options.timeZone === undefined ? null : new Intl.DateTimeFormat("en-US", { timeZone: options.timeZone, timeZoneName: "short" })
+	const local = timeZoneOf(h, options.timeZone) === undefined ? null : formatTime(options.now, { timeZone: timeZoneOf(h, options.timeZone) }, { timeStyle: "short" })
+	const zone = timeZoneOf(h, options.timeZone) === undefined ? null : new Intl.DateTimeFormat("en-US", { timeZone: timeZoneOf(h, options.timeZone), timeZoneName: "short" })
 		.formatToParts(new Date(options.now)).find((p) => p.type === "timeZoneName")?.value
 	return h.div.attrs({ "aria-label": person.name, ...sx(styles.card) }).children(
 		h.div.attrs(sx(styles.cardHead)).children(
@@ -411,14 +413,14 @@ export const ProfileCard = <M>(h: Html.H<M>, options: ProfileCardOptions<M>) => 
 			// one run of text, so "until 6:45 AM" wraps with the status instead of becoming a column
 			h.span.attrs(sx(styles.statusText)).children(
 				options.status.text,
-				options.status.until !== undefined && h.span.attrs(sx(styles.meta, styles.until)).children(` · until ${formatTime(options.status.until, { timeZone: options.timeZone }, { timeStyle: "short" })}`),
+				options.status.until !== undefined && h.span.attrs(sx(styles.meta, styles.until)).children(t(h, "presence.untilFormattime", { formatTime: formatTime(options.status.until, { timeZone: timeZoneOf(h, options.timeZone) }, { timeStyle: "short" }) })),
 			),
 		),
-		local !== null && h.span.attrs(sx(styles.time)).children(`${local} local time${zone === undefined ? "" : ` (${zone})`}`),
+		local !== null && h.span.attrs(sx(styles.time)).children(t(h, "presence.localLocalTimeValue", { local, value: (zone === undefined ? "" : ` (${zone})`) })),
 		options.extra,
 		(options.message !== undefined || options.call !== undefined) && h.div.attrs(sx(styles.cardButtons)).children(
-			options.message !== undefined && h.a.attrs({ href: options.message, ...sx(styles.button, styles.cardButton) }).children("Message"),
-			options.call !== undefined && options.call(h.button.attrs({ type: "button", ...sx(styles.button, styles.cardButton) })).children("Call"),
+			options.message !== undefined && h.a.attrs({ href: options.message, ...sx(styles.button, styles.cardButton) }).children(t(h, "presence.message")),
+			options.call !== undefined && options.call(h.button.attrs({ type: "button", ...sx(styles.button, styles.cardButton) })).children(t(h, "presence.call")),
 		),
 	)
 }

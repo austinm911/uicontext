@@ -11,6 +11,7 @@ import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
 import { NewDeal, Stage, stages, team } from "../domain/Crm.ts"
 import { DatePicker } from "../../../DatePicker.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The quick-add form for a deal: a name, its company (an existing one, or a new one made by name),
 // the amount, the stage and when it should close. Mount it to open it, and stop rendering it when it
@@ -86,6 +87,7 @@ export const NewDealDialog = Html.component({
 	model: NewDealModel,
 	message: NewDealMessage,
 	events: NewDealEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => ({
 		name: "", company: $.props.companies.find((c) => c.id === $.props.company)?.name ?? "", amount: "", stage: $.props.stage,

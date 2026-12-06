@@ -8,6 +8,7 @@ import { Button, buttonStyle } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Empty State: the states every screen has besides "here is your data".
 //
@@ -265,6 +266,7 @@ export const ErrorBanner = Html.component({
 	model: Schema.Null,
 	message: ErrorBannerMessage,
 	events: ErrorBannerEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [ErrorBannerAgent($)],
@@ -313,7 +315,7 @@ export const ErrorBanner = Html.component({
 										.children(copy.action)),
 						h.props.dismissible === true &&
 							Button(h, { size: "sm", emphasis: "ghost", iconOnly: true })
-								.attrs({ "aria-label": "Dismiss" })
+								.attrs({ "aria-label": t(h, "states.dismiss") })
 								.on("click", ErrorBannerMessage.ClickedDismiss())
 								.children("×"),
 					),

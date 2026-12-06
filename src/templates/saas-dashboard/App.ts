@@ -39,6 +39,7 @@ import { DashboardRoute, routeOfTab, settingsHref, tabOf } from "./routes.ts"
 import { Dashboard, DashboardFixture, DashboardLive } from "./services/Dashboard.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { only } from "../../Emit.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The dashboard's root, and the frame's every region at work: the rail of places with the account,
 // the sidebar of accounts with its switcher, a tab per open screen or account, the page, the picked
@@ -177,6 +178,7 @@ export const DashboardNoDeps = Html.component({
 	}),
 	model: DashboardModel,
 	message: DashboardMessage,
+	reads: { locale: localeSource },
 	queries: {
 		customers: { query: ListCustomers, args: () => ({}) },
 		notices: { query: ListNotices, args: () => ({}) },

@@ -7,6 +7,7 @@ import { sx } from "../../Sx.ts"
 import { anchoredTo, anchorName, followAnchor, withAttr } from "../../Anchor.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // A product tour: one hint at a time, pointing at a real control on the page by its id. The hint
 // sits beside its target (CSS anchor positioning, flipping above when there's no room below) and
@@ -109,6 +110,7 @@ export const TourHint = Html.component({
 	model: Schema.Null,
 	message: TourHintMessage,
 	events: TourHintEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	update: {

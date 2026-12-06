@@ -6,6 +6,7 @@ import { color, corner, font, motion, space, stroke } from "../tokens.stylex.ts"
 import type { ChartFormat } from "./Data.ts"
 import { formatDelta, formatShort, formatValue } from "./Format.ts"
 import { Sparkline } from "./Sparkline.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Stat: one number that matters, how it changed, against when, and where it's heading.
 //
@@ -114,7 +115,7 @@ const arrowDown = "M6 2v8M2.5 6.5 6 10l3.5-3.5"
 
 /** A key number in a card: its label, value, change against a period, and an optional trend. */
 export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
-	const locale = options.locale
+	const locale = localeOf(h, options.locale)
 	const change = options.change
 	const good = options.good ?? "up"
 	const changeFormat: ChartFormat = change?.as === "absolute" ? (options.format ?? { style: "number" }) : { style: "percent" }
@@ -137,10 +138,10 @@ export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
 		h.p.attrs({ title: options.label, ...sx(styles.label) }).children(label),
 		h.div.attrs(sx(styles.row)).children(
 			options.loading === true
-				? h.span.attrs({ role: "status", "aria-label": `Loading ${options.label}`, ...sx(styles.placeholder) })
+				? h.span.attrs({ role: "status", "aria-label": t(h, "stat.loadingLabel", { label: options.label }), ...sx(styles.placeholder) })
 				: h.p.attrs({ title: formatValue(options.value, options.format, locale), ...sx(styles.value) }).children(formatShort(options.value, options.format, locale)),
 			options.trend !== undefined && options.trend.length > 1 && options.loading !== true &&
-				h.span.attrs(sx(styles.spark)).children(Sparkline(h, { values: options.trend, label: `${options.label} trend`, format: options.format, width: "fill", height: 28, area: true, locale })),
+				h.span.attrs(sx(styles.spark)).children(Sparkline(h, { values: options.trend, label: t(h, "stat.labelTrend", { label: options.label }), format: options.format, width: "fill", height: 28, area: true, locale })),
 		),
 		change !== undefined && options.loading !== true && h.p.attrs(sx(styles.foot)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.change, tone) }).children(

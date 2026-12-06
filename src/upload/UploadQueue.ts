@@ -9,6 +9,7 @@ import { KeepFocus } from "../KeepFocus.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Upload Queue: the files on their way, one row each, with the line over them saying how far the
 // whole batch is ("3 of 5 uploaded · 12.4 MB of 31 MB"). The app owns the transfer: it passes each
@@ -203,6 +204,7 @@ export const UploadQueue = Html.component({
 	model: Schema.Struct({}),
 	message: UploadQueueMessage,
 	events: UploadQueueEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({}),
 	update: {
@@ -219,7 +221,8 @@ export const UploadQueue = Html.component({
 		ClickedClearDone: ($) => $.emit(UploadQueueEvents.RequestedClearDone()),
 	},
 	view: (h) => {
-		const { files, locale } = h.props
+		const { files } = h.props
+		const locale = localeOf(h, h.props.locale)
 		const totals = uploadTotals(files, locale)
 		const working = files.some((f) => {
 			const status = uploadStatus(f)
@@ -236,15 +239,15 @@ export const UploadQueue = Html.component({
 					h.div.attrs(sx(styles.headRow)).children(
 						h.p.attrs(sx(styles.summary)).children(
 							totals.summary,
-							totals.failed > 0 && h.span.attrs(sx(styles.failedCount)).children(` · ${formatNumber(totals.failed, locale)} failed`),
+							totals.failed > 0 && h.span.attrs(sx(styles.failedCount)).children(t(h, "uploadQueue.formatnumberFailed", { formatNumber: formatNumber(totals.failed, locale) })),
 						),
 						h.div.attrs(sx(styles.headActions)).children(
 							totals.failed > 1 &&
 								h.button.key("retry-all").attrs({ type: "button", ...sx(styles.link) }).on("click", UploadQueueMessage.ClickedRetryFailed())
-									.children(Icon(h, RETRY), "Retry all"),
+									.children(Icon(h, RETRY), t(h, "uploadQueue.retryAll")),
 							totals.done > 0 &&
 								h.button.key("clear").attrs({ type: "button", ...sx(styles.link) }).on("click", UploadQueueMessage.ClickedClearDone())
-									.children("Clear finished"),
+									.children(t(h, "uploadQueue.clearFinished")),
 						),
 					),
 					working && ProgressTrack(h, totals.fraction),
@@ -271,10 +274,10 @@ const Row = (h: Html.H<UploadQueueMessage>, item: UploadItem, pausable: boolean,
 			h.div.attrs(sx(styles.nameRow)).children(
 				FileName(h, item.name, styles.name),
 				status === "done" && h.span.attrs({ ...sx(styles.check) }).children(Icon(h, CHECK, 14)),
-				status === "done" && h.span.attrs(sx(styles.live)).children("Uploaded"),
+				status === "done" && h.span.attrs(sx(styles.live)).children(t(h, "uploadQueue.uploaded")),
 			),
 			h.p.attrs(sx(styles.meta, status === "failed" && styles.failed)).children(
-				status === "uploading" && h.span.attrs(sx(styles.live)).children(`Uploading, ${percent}%. `),
+				status === "uploading" && h.span.attrs(sx(styles.live)).children(t(h, "uploadQueue.uploadingPercent", { percent })),
 				meta,
 			),
 			(status === "uploading" || status === "paused") &&
@@ -284,8 +287,8 @@ const Row = (h: Html.H<UploadQueueMessage>, item: UploadItem, pausable: boolean,
 		),
 		h.div.attrs(sx(styles.actions)).children(
 			status === "failed" &&
-				h.button.key("retry").attrs({ type: "button", "aria-label": `Retry ${item.name}`, ...sx(styles.icon, styles.retry) })
-					.on("click", UploadQueueMessage.ClickedRetry({ id: item.id })).children(Icon(h, RETRY), h.span.attrs(sx(styles.retryWord)).children("Retry")),
+				h.button.key("retry").attrs({ type: "button", "aria-label": t(h, "uploadQueue.retryName", { name: item.name }), ...sx(styles.icon, styles.retry) })
+					.on("click", UploadQueueMessage.ClickedRetry({ id: item.id })).children(Icon(h, RETRY), h.span.attrs(sx(styles.retryWord)).children(t(h, "uploadQueue.retry"))),
 			pausable && status === "uploading" && button("pause", "Pause", UploadQueueMessage.ClickedPause({ id: item.id }), PAUSE),
 			status === "paused" && button("resume", "Resume", UploadQueueMessage.ClickedResume({ id: item.id }), PLAY),
 			status === "done" || status === "failed"

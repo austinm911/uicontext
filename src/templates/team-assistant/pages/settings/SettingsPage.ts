@@ -18,6 +18,7 @@ import { GetSettings } from "../../queries/GetSettings.ts"
 import { ReloadTeam } from "../../queries/ReloadTeam.ts"
 import { homeHref, SIDEBAR } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/settings`: what the team's agent is called, what it's told, and what it may do. A switch saves
 // at once; the name and instructions save together, with a bar that says what's unsaved.
@@ -101,6 +102,7 @@ export const SettingsPageNoDeps = Html.component({
 	name: "SettingsPage",
 	model: SettingsPageModel,
 	message: SettingsPageMessage,
+	reads: { locale: localeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
 	restore: (model) => ({ ...model, saving: null, notice: null, switches: {} }),
 }).make({

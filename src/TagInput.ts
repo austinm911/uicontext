@@ -10,6 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // TagInput: a field that turns what you type into tags: labels on an issue, people to invite by
 // email, keywords. Type and press Enter or a comma to add; Backspace in the empty field removes the
@@ -229,6 +230,7 @@ export const TagInput = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean, text: Schema.String, highlighted: Schema.NullOr(Schema.String), error: Schema.NullOr(Schema.String), added: Schema.NullOr(Schema.String) }),
 	message: TagInputMessage,
 	events: TagInputEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false, text: "", highlighted: null, error: null, added: null }),
 	update: {
@@ -327,7 +329,7 @@ export const TagInput = Html.component({
 								h.span.attrs({ title: tag, ...sx(styles.chipText) }).children(tag),
 								props.disabled === true
 									? null
-									: combobox.chipRemove({ element: h.button.attrs({ type: "button", "aria-label": `Remove ${tag}`, ...sx(styles.remove) }), value: tag }).children(
+									: combobox.chipRemove({ element: h.button.attrs({ type: "button", "aria-label": t(h, "tagInput.removeTag", { tag }), ...sx(styles.remove) }), value: tag }).children(
 											h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" }).children(
 												h.path.attrs({ d: "M3 3l6 6M9 3l-6 6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
 											),
@@ -358,7 +360,7 @@ export const TagInput = Html.component({
 								combobox.items.map(({ value, label }) =>
 									combobox.item({ element: h.div.attrs(sx(styles.item)), value }).children(
 										value.startsWith(CREATE)
-											? h.span.attrs(sx(styles.create)).children("Add ", h.span.attrs(sx(styles.createValue)).children(`“${label}”`))
+											? h.span.attrs(sx(styles.create)).children(t(h, "tagInput.add"), h.span.attrs(sx(styles.createValue)).children(`“${label}”`))
 											: label,
 									)),
 							),

@@ -62,6 +62,7 @@ import { choiceItems, pickedValue } from "./Detail.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { only } from "./Emit.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Board: records in columns by one field (`view.groupBy`), a card per record. Dragging a card to
 // another column is an edit of that field, sent as a request: the card lands in its new column at
@@ -988,7 +989,7 @@ export const Board = Html.component({
 	model: BoardModel,
 	message: BoardMessage,
 	events: BoardEvents,
-	reads: { toast: { owner: ToastProvider, optional: true }, direction },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true }, direction },
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
@@ -1032,7 +1033,7 @@ export const Board = Html.component({
 	update: ($, message) => {
 		const props = $.props
 		const model = $.model
-		const layout = layoutOf(model, props)
+		const layout = layoutOf(model, withLocale($, props))
 		const groupBy = layout.groupBy
 		const pending = prunePending(model.pending, props.records, props.outcomes, model.dismissed)
 		// a placement holds until the app's order shows the card there, or the card's move settles
@@ -1403,7 +1404,7 @@ export const Board = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const layout = layoutOf(model, props)
+		const layout = layoutOf(model, withLocale(h, props))
 		const groupBy = layout.groupBy
 		const view = viewOf(props.view, "board")
 		const selectable = props.selectable !== false
@@ -1437,8 +1438,8 @@ export const Board = Html.component({
 
 		const actionBar =
 			selectable && selected.size > 0
-				? h.div.attrs({ role: "toolbar", "aria-label": `${props.label}: selected cards`, ...sx(styles.floatingBar) }).children(
-						h.span.attrs(sx(styles.barCount)).children(`${selected.size} selected`),
+				? h.div.attrs({ role: "toolbar", "aria-label": t(h, "board.labelSelectedCards", { label: props.label }), ...sx(styles.floatingBar) }).children(
+						h.span.attrs(sx(styles.barCount)).children(t(h, "board.sizeSelected", { size: selected.size })),
 						...(props.actions ?? []).map((a) =>
 							h.button
 								.key(a.id)
@@ -1458,7 +1459,7 @@ export const Board = Html.component({
 						h.button
 							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 							.on("click", BoardMessage.ClickedClearSelection())
-							.children("Clear"),
+							.children(t(h, "board.clear")),
 					)
 				: null
 		const notice =
@@ -1497,9 +1498,7 @@ export const Board = Html.component({
 			h.p
 				.attrs({ id: hintId, hidden: "" })
 				.children(
-					draggable
-						? "j and k move between cards, x selects, Space peeks, Enter opens. Mod+Left or Right moves the card to the next column."
-						: "j and k move between cards, Space peeks, Enter opens.",
+					draggable ? t(h, "board.jAndKMove") : t(h, "board.jAndKMove2"),
 				),
 			Menu(h, {
 				props: {
@@ -1541,7 +1540,7 @@ export const Board = Html.component({
 						const described = [
 							column.group.label,
 							...cardProperties.flatMap((c) => {
-								const text = formatValue(c.property, valueOf(c.key), props.locale)
+								const text = formatValue(c.property, valueOf(c.key), localeOf(h, props.locale))
 								return text === "" ? [] : [`${c.property.label}: ${text}`]
 							}),
 						].join(". ")
@@ -1556,10 +1555,10 @@ export const Board = Html.component({
 							.onMount(FollowFocus({ want: model.following === item.id }))
 							.attrs({
 								role: "article",
-								"aria-roledescription": "card",
+								"aria-roledescription": t(h, "board.card"),
 								"aria-label": name,
 								// an article can't carry aria-selected, so the description says it
-								"aria-description": selectable && isSelected ? `Selected. ${described}` : described,
+								"aria-description": selectable && isSelected ? t(h, "board.selectedDescribed", { described }) : described,
 								"aria-describedby": lockHint === undefined ? hintId : `${lockHint} ${hintId}`,
 								"data-selected": selectable ? String(isSelected) : undefined,
 								"aria-busy": pendingAny ? "true" : undefined,
@@ -1592,7 +1591,7 @@ export const Board = Html.component({
 														property: c.property,
 														value: valueOf(c.key),
 														compact: true,
-														locale: props.locale,
+														locale: localeOf(h, props.locale),
 													}),
 												),
 											),
@@ -1608,7 +1607,7 @@ export const Board = Html.component({
 											h.span
 												.key(c.key)
 												.attrs({
-													title: `${c.property.label}: ${formatValue(c.property, valueOf(c.key), props.locale)}`,
+													title: `${c.property.label}: ${formatValue(c.property, valueOf(c.key), localeOf(h, props.locale))}`,
 													...sx(styles.chip, c.compact && styles.chipCompact),
 												})
 												.children(
@@ -1618,7 +1617,7 @@ export const Board = Html.component({
 																property: c.property,
 																value: valueOf(c.key),
 																compact: c.compact === true,
-																locale: props.locale,
+																locale: localeOf(h, props.locale),
 															}),
 													CellMarks(h, item.cells?.[c.key]),
 												),
@@ -1631,13 +1630,13 @@ export const Board = Html.component({
 										.children(
 											h.span.children(r.message),
 											h.button
-												.attrs({ type: "button", tabindex: "-1", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+												.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "board.dismiss"), ...sx(styles.dismiss) })
 												.on("click", BoardMessage.ClickedDismissRefusal({ request: r.request }))
 												.children("×"),
 										),
 								),
 								h.button
-									.attrs({ type: "button", tabindex: "-1", "aria-label": `Peek at ${name}`, title: "Peek (Space)", ...sx(styles.peek) })
+									.attrs({ type: "button", tabindex: "-1", "aria-label": t(h, "board.peekAtName", { name }), title: t(h, "board.peekSpace"), ...sx(styles.peek) })
 									.on("click", BoardMessage.ClickedPeek({ item: item.id }))
 									.children("⤢"),
 								picking &&
@@ -1645,7 +1644,7 @@ export const Board = Html.component({
 										.trigger({ element: h.button.attr("id", pickerTriggerId) })
 										.attrs({
 											tabindex: "-1",
-											"aria-label": `${pickingField.label} of ${pickingCount > 1 ? `${pickingCount} cards` : name}`,
+											"aria-label": t(h, "board.labelOfValue", { label: pickingField.label, value: (pickingCount > 1 ? t(h, "board.pickingcountCards", { pickingCount }) : name) }),
 											...sx(styles.anchor),
 										}),
 								lockHint !== undefined && lockNote !== undefined && CellHint(h, lockHint, lockNote),
@@ -1669,8 +1668,8 @@ export const Board = Html.component({
 						const overLimit = limit !== undefined && items.length > limit
 						const countLabel =
 							limit === undefined
-								? formatCount(items.length, "card", "cards", props.locale)
-								: `${formatNumber(items.length, props.locale)} of ${formatCount(limit, "card", "cards", props.locale)}${overLimit ? ", over the limit" : ""}`
+								? formatCount(items.length, "card", "cards", localeOf(h, props.locale))
+								: `${formatNumber(items.length, localeOf(h, props.locale))} of ${formatCount(limit, "card", "cards", localeOf(h, props.locale))}${overLimit ? ", over the limit" : ""}`
 						const canAdd = props.create !== undefined && props.readOnly === undefined
 						const collapsed = model.collapsed.includes(group.value)
 						const drop = () =>
@@ -1698,8 +1697,8 @@ export const Board = Html.component({
 										.attrs({
 											type: "button",
 											"aria-expanded": "false",
-											"aria-label": `Show ${group.label}, ${countLabel}`,
-											title: `Show ${group.label}`,
+											"aria-label": t(h, "board.showLabelCountlabel", { label: group.label, countLabel }),
+											title: t(h, "board.showLabel", { label: group.label }),
 											...sx(styles.strip),
 										})
 										.on("click", BoardMessage.ToggledColumn({ group: group.value }))
@@ -1723,8 +1722,8 @@ export const Board = Html.component({
 										.attrs({
 											type: "text",
 											value: model.draft,
-											placeholder: "Title, then Enter",
-											"aria-label": `${props.create ?? "New"} in ${group.label}`,
+											placeholder: t(h, "board.titleThenEnter"),
+											"aria-label": t(h, "board.createInLabel", { create: (props.create ?? t(h, "board.new")), label: group.label }),
 											enterkeyhint: "done",
 											...sx(styles.quickAddInput),
 										})
@@ -1743,15 +1742,15 @@ export const Board = Html.component({
 										.children(limit === undefined ? String(items.length) : `${items.length} / ${limit}`),
 									totalField !== undefined &&
 										h.span
-											.attrs({ "aria-label": `${totalField.label} ${formatValue(totalField, sumOf(items, totalField.key), props.locale)}`, ...sx(styles.total) })
-											.children(shortTotal(totalField, sumOf(items, totalField.key), props.locale)),
+											.attrs({ "aria-label": `${totalField.label} ${formatValue(totalField, sumOf(items, totalField.key), localeOf(h, props.locale))}`, ...sx(styles.total) })
+											.children(shortTotal(totalField, sumOf(items, totalField.key), localeOf(h, props.locale))),
 									h.span.attrs(sx(styles.headerTools)).children(
 										h.button
 											.attrs({
 												type: "button",
 												"aria-expanded": "true",
-												"aria-label": `Hide ${group.label}`,
-												title: "Fold column",
+												"aria-label": t(h, "board.hideLabel", { label: group.label }),
+												title: t(h, "board.foldColumn"),
 												...sx(styles.add, styles.fold),
 											})
 											.on("click", BoardMessage.ToggledColumn({ group: group.value }))
@@ -1760,7 +1759,7 @@ export const Board = Html.component({
 											h.button
 												.attrs({
 													type: "button",
-													"aria-label": `${props.create} in ${group.label}`,
+													"aria-label": t(h, "board.createInLabel", { create: props.create, label: group.label }),
 													title: props.create,
 													...sx(styles.add),
 												})
@@ -1776,9 +1775,9 @@ export const Board = Html.component({
 											? h.button
 													.attrs({ type: "button", ...sx(styles.empty, styles.emptyAdd) })
 													.on("click", BoardMessage.ClickedCreate({ group: group.value }))
-													.attrs({ "aria-label": `${props.create} in ${group.label}` })
+													.attrs({ "aria-label": t(h, "board.createInLabel", { create: props.create, label: group.label }) })
 												.children(h.span.attrs({ "aria-hidden": "true" }).children("+"), props.create!)
-											: h.div.attrs(sx(styles.empty)).children(draggable ? "Drop a card here" : "No cards")
+											: h.div.attrs(sx(styles.empty)).children(draggable ? t(h, "board.dropACardHere") : t(h, "board.noCards"))
 									: VirtualList(h, {
 											key: group.value || ":none",
 											props: scrollTo === undefined ? sized : { ...sized, scrollTo },
@@ -1849,11 +1848,11 @@ export const Board = Html.component({
 												.attrs(sx(styles.menuHead))
 												.children(
 													h.span.children(pickingField.label),
-													h.span.children(pickingCount > 1 ? `${pickingCount} cards` : (pickingItem.prefix ?? "")),
+													h.span.children(pickingCount > 1 ? t(h, "board.pickingcountCards", { pickingCount }) : (pickingItem.prefix ?? "")),
 												),
 										menu.input(h.input).attrs({
-											placeholder: pickingField === undefined ? "" : `Change ${pickingField.label.toLowerCase()}…`,
-											"aria-label": pickingField === undefined ? "Filter" : `Filter ${pickingField.label.toLowerCase()}`,
+											placeholder: pickingField === undefined ? "" : t(h, "board.changeLabel", { label: pickingField.label.toLowerCase() }),
+											"aria-label": pickingField === undefined ? t(h, "board.filter") : t(h, "board.filterLabel", { label: pickingField.label.toLowerCase() }),
 											...sx(styles.menuInput),
 										}),
 										menu
@@ -1889,7 +1888,7 @@ export const Board = Html.component({
 																		h.span.attrs({ ...sx(styles.menuCheck), "aria-hidden": "true" }).children("✓"),
 																)
 												}),
-												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),
+												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "board.noMatches")),
 											),
 									),
 							),
@@ -1903,7 +1902,7 @@ export const Board = Html.component({
 				...(peeked === undefined
 					? {}
 					: { position: { index: layout.order.indexOf(peeked.id), count: layout.order.length } }),
-				locale: props.locale,
+				locale: localeOf(h, props.locale),
 				onClose: BoardMessage.ClosedPeek(),
 				onOpen: BoardMessage.OpenedPeekRecord(),
 				onStep: (by) => BoardMessage.SteppedPeek({ by }),

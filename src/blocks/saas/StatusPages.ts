@@ -11,6 +11,7 @@ import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { Brand, BrandMark, FormAlert } from "./AuthFrame.ts"
 import { isPending, outcomeOf } from "./form.ts"
 import { Icon, type IconName } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The pages people meet when the thing they wanted isn't there: not found, a server error,
 // maintenance, offline, and no access. All five share one frame: the product's mark at the top, then
@@ -102,6 +103,7 @@ export const StatusPage = Html.component({
 	model: Schema.Struct({ query: Schema.String }),
 	message: StatusPageMessage,
 	events: StatusPageEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ query: "" }),
 	update: {
@@ -211,6 +213,7 @@ export const NoAccess = Html.component({
 	model: Schema.Struct({ note: Schema.String }),
 	message: NoAccessMessage,
 	events: NoAccessEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ note: "" }),
 	update: {

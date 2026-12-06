@@ -9,6 +9,7 @@ import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
 import { type CheckRun, ChecksBadge } from "./Checks.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Branch Strip: the line that anchors shipping, above an agent's composer. Where the work goes and
 // how big it is ("main ← agent/dark-mode +85 −12"), how it stands against the base (behind, or in
@@ -105,31 +106,29 @@ export const BranchStrip = <M, const P extends View.Children<M> = [], const A ex
 	const popoverId = `branch-checks-${o.id.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")}`
 	const checks = o.checks ?? []
 	const merged = o.pullRequest?.state === "merged"
-	return h.div.attrs({ role: "group", "aria-label": `Branch ${o.head} into ${o.base}`, ...sx(styles.root) }).children(
+	return h.div.attrs({ role: "group", "aria-label": t(h, "branchStrip.branchHeadIntoBase", { head: o.head, base: o.base }), ...sx(styles.root) }).children(
 		h.div.attrs(sx(styles.branches)).children(
 			h.span.attrs(sx(styles.glyph, merged && styles.merged)).children(Branch(h, pullGlyph)),
 			h.span.attrs(sx(styles.base)).children(o.base),
-			h.span.attrs({ "aria-label": merged ? "merged from" : "from", ...sx(styles.arrow) }).children("←"),
+			h.span.attrs({ "aria-label": merged ? t(h, "branchStrip.mergedFrom") : t(h, "branchStrip.from"), ...sx(styles.arrow) }).children("←"),
 			h.span.attrs({ title: o.head, ...sx(styles.head) }).children(o.head),
 			DiffStat(h, { additions: o.additions, deletions: o.deletions }),
 		),
 		h.div.attrs(sx(styles.end)).children(
 			o.sync != null && h.span.attrs(sx(styles.chip, o.sync.state === "conflicts" ? styles.conflicts : styles.behind)).children(
-				o.sync.state === "conflicts"
-					? `Conflicts in ${formatCount(o.sync.files, "file")}`
-					: `Behind ${o.base} by ${formatCount(o.sync.commits, "commit")}`,
+				o.sync.state === "conflicts" ? t(h, "branchStrip.conflictsInFormatcount", { formatCount: formatCount(o.sync.files, "file") }) : t(h, "branchStrip.behindBaseByFormatcount", { base: o.base, formatCount: formatCount(o.sync.commits, "commit") }),
 				o.syncAction !== undefined && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost", style: styles.chipButton })) })
 					.on("click", o.syncAction.pressed).children(o.syncAction.label),
 			),
 			checks.length > 0 && o.toggledChecks !== undefined && [
 				PopoverTrigger(h, { target: popoverId, style: buttonStyle({ size: "sm", emphasis: "outline", style: styles.checks }) })
-					.attrs({ "aria-label": `CI checks: ${checks.length}` })
+					.attrs({ "aria-label": t(h, "branchStrip.ciChecksLength", { length: checks.length }) })
 					.children(ChecksBadge(h, checks), Branch(h, "m4.5 6.5 3.5 3.5 3.5-3.5")),
 				Popover(h, {
 					id: popoverId,
 					open: o.checksOpen === true,
 					onOpenChange: o.toggledChecks,
-					label: "CI checks",
+					label: t(h, "branchStrip.ciChecks"),
 					placement: "bottom-end",
 					style: styles.popover,
 					children: o.checksOpen === true && o.checksPanel !== undefined ? o.checksPanel : [],

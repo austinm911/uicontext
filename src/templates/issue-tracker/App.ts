@@ -34,6 +34,7 @@ import { ListViews } from "./queries/ListViews.ts"
 import { type IssueScope, IssueTrackerRoute, MINE, SIDEBAR, viewHref } from "./routes.ts"
 import { Issues, IssuesLive } from "./services/Issues.ts"
 import { pageKeys } from "../../PageKeys.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The task manager's root: it holds the route and the clock, draws the app frame (Inbox, My issues
 // and Triage with their counts, the workspace's screens, saved views and teams) and picks the page.
@@ -185,6 +186,7 @@ export const IssueTrackerNoDeps = Html.component({
 	props: IssueTrackerProps,
 	model: IssueTrackerModel,
 	message: IssueTrackerMessage,
+	reads: { locale: localeSource },
 	queries: {
 		issues: { query: ListIssues, args: () => ({}) },
 		views: { query: ListViews, args: () => ({}) },

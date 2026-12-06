@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // SwipeList: rows a phone user swipes to act on, as a mail inbox, notifications or a task list
 // work: swipe left to archive, right to mark read. The action's color and name show under the row as
@@ -170,6 +171,7 @@ export const SwipeList = Html.component({
 	}),
 	message: Message,
 	events: SwipeListEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ dragging: null, leaving: null, rounds: [] }),
 	update: {
@@ -195,7 +197,7 @@ export const SwipeList = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const directions = [...(props.left === undefined ? [] : ["left" as const]), ...(props.right === undefined ? [] : ["right" as const])]
-		if (props.items.length === 0) return h.div.attrs(sx(styles.list)).children(h.p.attrs({ role: "status", ...sx(styles.empty) }).children(props.empty ?? "Nothing here."))
+		if (props.items.length === 0) return h.div.attrs(sx(styles.list)).children(h.p.attrs({ role: "status", ...sx(styles.empty) }).children(props.empty ?? t(h, "swipeList.nothingHere")))
 		const button = (item: SwipeItem, side: "left" | "right", action: SwipeAction | undefined) =>
 			action === undefined
 				? null
@@ -216,7 +218,7 @@ export const SwipeList = Html.component({
 							.children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, item.unread && styles.dotOn) }),
 								h.div.attrs(sx(styles.text)).children(
-									h.span.attrs({ dir: "auto", ...sx(styles.title, item.unread && styles.titleUnread) }).children(item.unread === true ? [h.span.attrs(sx(styles.srOnly)).children("Unread: "), item.title] : item.title),
+									h.span.attrs({ dir: "auto", ...sx(styles.title, item.unread && styles.titleUnread) }).children(item.unread === true ? [h.span.attrs(sx(styles.srOnly)).children(t(h, "swipeList.unread")), item.title] : item.title),
 									item.description === undefined ? null : h.span.attrs({ dir: "auto", ...sx(styles.description) }).children(item.description),
 								),
 								h.div.attrs(sx(styles.end)).children(

@@ -20,6 +20,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, font } from "../tokens.stylex.ts"
 import { AuthGate } from "./AuthGate.ts"
 import { ConnectionNotice, ConnectionStatus, connectionStatus, currentConnectionStatus } from "./Connection.ts"
+import { localeSource } from "../Locale.ts"
 
 // The start of an app: the root component and the browser entry, from the app's routes and what each
 // route shows. It holds the current route, applies the theme, says when the browser is offline, and
@@ -182,6 +183,7 @@ export const createApp = <
 		props: Schema.Struct({ route: routeSchema }),
 		model: Schema.Struct({ route: routeSchema, connection: ConnectionStatus }),
 		message: AppMessage,
+		reads: { locale: localeSource },
 		queries: { me: { query: Me, args: () => (auth === false ? undefined : {}) } },
 	}).make({
 		init: ($) => ({ route: $.props.route, connection: currentConnectionStatus() }),

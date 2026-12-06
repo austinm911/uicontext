@@ -12,6 +12,7 @@ import { color, corner, density, font, motion, space, stroke } from "../tokens.s
 import { CloseGlyph, FileThumb, ProgressTrack } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // File Field: a file input that sits with a form's other fields, the same height and edge. With one
 // file it holds the file itself (its name, size and a remove button); with several it lists them
@@ -209,6 +210,7 @@ export const FileField = Html.component({
 	model: FileFieldModel,
 	message: FileFieldMessage,
 	events: FileFieldEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ over: false, refused: [] }),
 }).make({
 	init: () => ({ over: false, refused: [] }),
@@ -216,7 +218,7 @@ export const FileField = Html.component({
 		ReceivedFiles: ($, { files }) => {
 			if ($.props.disabled === true || files.length === 0) return $.evolve({ over: false })
 			const multiple = $.props.multiple === true
-			const { accepted, refused } = checkFiles(multiple ? files : files.slice(0, 1), $.props.accept, multiple ? $.props.value.length : 0, $.props.locale)
+			const { accepted, refused } = checkFiles(multiple ? files : files.slice(0, 1), $.props.accept, multiple ? $.props.value.length : 0, localeOf($, $.props.locale))
 			const step = $.evolve({ over: false, refused })
 			const picked = accepted.length > 0 ? step.emit(FileFieldEvents.RequestedPick({ files: accepted })) : step
 			return refused.length > 0 ? picked.emit(FileFieldEvents.Refused({ refused })) : picked
@@ -232,7 +234,7 @@ export const FileField = Html.component({
 		const single = multiple ? undefined : props.value[0]
 		const max = props.accept?.maxFiles
 		// a Form Field's description already gives the rules, so the field doesn't repeat them
-		const rules = props.field?.["aria-describedby"] === undefined ? describeAccept(props.accept, props.locale) : ""
+		const rules = props.field?.["aria-describedby"] === undefined ? describeAccept(props.accept, localeOf(h, props.locale)) : ""
 		const placeholder = multiple && props.value.length > 0
 			? max !== undefined && props.value.length >= max ? `That's the most: ${formatCount(max, "file")}` : "Add more"
 			: props.placeholder ?? (rules || (multiple ? "No files chosen" : "No file chosen"))
@@ -241,12 +243,12 @@ export const FileField = Html.component({
 		const describedBy = [props.field?.["aria-describedby"], model.refused.length > 0 ? errorId : undefined].filter((id) => id !== undefined).join(" ")
 		const remove = (item: UploadItem) =>
 			!disabled &&
-			h.button.key(`remove-${item.id}`).attrs({ type: "button", "aria-label": `Remove ${item.name}`, title: "Remove", ...sx(styles.icon) })
+			h.button.key(`remove-${item.id}`).attrs({ type: "button", "aria-label": t(h, "fileField.removeName", { name: item.name }), title: t(h, "fileField.remove"), ...sx(styles.icon) })
 				.on("click", FileFieldMessage.ClickedRemove({ id: item.id })).children(CloseGlyph(h))
 		const retry = (item: UploadItem) =>
 			!disabled && uploadStatus(item) === "failed" &&
-			h.button.key(`retry-${item.id}`).attrs({ type: "button", "aria-label": `Retry ${item.name}`, ...sx(styles.icon, styles.retryText) })
-				.on("click", FileFieldMessage.ClickedRetry({ id: item.id })).children("Retry")
+			h.button.key(`retry-${item.id}`).attrs({ type: "button", "aria-label": t(h, "fileField.retryName", { name: item.name }), ...sx(styles.icon, styles.retryText) })
+				.on("click", FileFieldMessage.ClickedRetry({ id: item.id })).children(t(h, "fileField.retry"))
 		return h.div.attrs(sx(styles.root)).children(
 			h.div
 				.key("control")
@@ -271,11 +273,11 @@ export const FileField = Html.component({
 						.on("change", ({ files }) => FileFieldMessage.ReceivedFiles({ files })),
 					single === undefined
 						? [
-							h.span.key("choose").attrs(sx(styles.choose)).children(PaperClip(h), multiple ? "Choose files" : "Choose file"),
+							h.span.key("choose").attrs(sx(styles.choose)).children(PaperClip(h), multiple ? t(h, "fileField.chooseFiles") : t(h, "fileField.chooseFile")),
 							h.span.key("placeholder").attrs(sx(styles.placeholder)).children(placeholder),
 						]
 						: [
-							h.span.key(`chosen-${single.id}`).attrs(sx(styles.chosen)).children(...Item(h, single, props.locale)),
+							h.span.key(`chosen-${single.id}`).attrs(sx(styles.chosen)).children(...Item(h, single, localeOf(h, props.locale))),
 							retry(single),
 							remove(single),
 						],
@@ -283,9 +285,9 @@ export const FileField = Html.component({
 			model.refused.length > 0 &&
 				h.p.key("refused").attrs({ id: errorId, role: "alert", ...sx(styles.refusal) }).children(model.refused.map((r) => r.message).join(" ")),
 			multiple && props.value.length > 0 &&
-				h.ul.key("list").attrs({ "aria-label": props.label ?? "Chosen files", ...sx(styles.list) }).onMount(KeepFocus({})).children(
+				h.ul.key("list").attrs({ "aria-label": props.label ?? t(h, "fileField.chosenFiles"), ...sx(styles.list) }).onMount(KeepFocus({})).children(
 					props.value.map((item) =>
-						h.li.key(item.id).attrs(sx(styles.row)).children(...Item(h, item, props.locale), retry(item), remove(item))),
+						h.li.key(item.id).attrs(sx(styles.row)).children(...Item(h, item, localeOf(h, props.locale)), retry(item), remove(item))),
 				),
 		)
 	},

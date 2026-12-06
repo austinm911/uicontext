@@ -10,6 +10,7 @@ import { ShowText } from "./ShowText.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // RequestBuilder: an HTTP request to try out and its response: a webhook's test send, an API
 // console in a developer portal, an agent tool's request checked by hand. The method, the URL and
@@ -322,7 +323,7 @@ export const RequestBuilder = Html.component({
 	}),
 	message: RequestBuilderMessage,
 	events: RequestBuilderEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => ({
 		request: { ...props.value, headers: filled(props.value.headers) },
@@ -400,28 +401,28 @@ export const RequestBuilder = Html.component({
 		const rowsFor = (list: List) => {
 			const rows = withBlank(list === "params" ? model.params : req.headers)
 			const noun = list === "params" ? "parameter" : "header"
-			return h.ul.attrs({ "aria-label": list === "params" ? "Query parameters" : "Headers", ...sx(styles.rows) }).children(
+			return h.ul.attrs({ "aria-label": list === "params" ? t(h, "requestBuilder.queryParameters") : t(h, "requestBuilder.headers"), ...sx(styles.rows) }).children(
 				rows.map((r, i) => {
 					const last = i === rows.length - 1
 					const name = r.key === "" ? `${noun} ${i + 1}` : r.key
 					return h.li.key(`${list}${i}`).attrs(sx(styles.row)).children(
 						h.input
-							.attrs({ type: "checkbox", "aria-label": `Send ${name}`, ...sx(styles.check) })
+							.attrs({ type: "checkbox", "aria-label": t(h, "requestBuilder.sendName", { name }), ...sx(styles.check) })
 							.checked(r.enabled)
 							.disabled(last)
 							.on("change", ({ checked }) => RequestBuilderMessage.ChangedRow({ list, index: i, enabled: checked })),
 						Input(h, { size: "sm", style: styles.mono })
-							.attrs({ "aria-label": `Name, ${name}`, placeholder: list === "params" ? "name" : "Header", autocomplete: "off", spellcheck: "false" })
+							.attrs({ "aria-label": t(h, "requestBuilder.nameName", { name }), placeholder: list === "params" ? t(h, "requestBuilder.name") : t(h, "requestBuilder.header"), autocomplete: "off", spellcheck: "false" })
 							.value(r.key)
 							.on("input", ({ value }) => RequestBuilderMessage.ChangedRow({ list, index: i, key: value })),
 						Input(h, { size: "sm", style: styles.mono })
-							.attrs({ "aria-label": `Value, ${name}`, placeholder: "value", autocomplete: "off", spellcheck: "false" })
+							.attrs({ "aria-label": t(h, "requestBuilder.valueName", { name }), placeholder: t(h, "requestBuilder.value"), autocomplete: "off", spellcheck: "false" })
 							.value(r.value)
 							.on("input", ({ value }) => RequestBuilderMessage.ChangedRow({ list, index: i, value })),
 						last
 							? h.span
 							: h.button
-								.attrs({ type: "button", "aria-label": `Remove ${name}`, title: "Remove", ...sx(styles.icon) })
+								.attrs({ type: "button", "aria-label": t(h, "requestBuilder.removeName", { name }), title: t(h, "requestBuilder.remove"), ...sx(styles.icon) })
 								.on("click", RequestBuilderMessage.ClickedRemoveRow({ list, index: i }))
 								.children(h.svg.attrs({ viewBox: "0 0 16 16", width: "16", height: "16", fill: "none", "aria-hidden": "true" }).children(h.path.attrs({ d: "M4 4l8 8M12 4l-8 8", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round" }))),
 					)
@@ -437,24 +438,24 @@ export const RequestBuilder = Html.component({
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 			h.div.attrs(sx(styles.line)).children(
 				Select(h, { style: styles.method })
-					.attrs({ "aria-label": "Method" })
+					.attrs({ "aria-label": t(h, "requestBuilder.method") })
 					.value(req.method)
 					.on("change", ({ value }) => RequestBuilderMessage.ChoseMethod({ method: value }))
 					.children(methods.map((m) => h.option.key(m).attrs({ value: m }).children(m))),
 				Input(h, { style: styles.url })
-					.attrs({ type: "text", inputmode: "url", "aria-label": "URL", "aria-describedby": `${base}-resolved`, placeholder: "https://api.example.com/v1/…", autocomplete: "off", spellcheck: "false" })
+					.attrs({ type: "text", inputmode: "url", "aria-label": t(h, "requestBuilder.url"), "aria-describedby": `${base}-resolved`, placeholder: t(h, "requestBuilder.httpsApiExampleCom"), autocomplete: "off", spellcheck: "false" })
 					.value(req.url)
 					.on("input", ({ value }) => RequestBuilderMessage.ChangedUrl({ url: value })),
 				h.button
 					.attrs({ type: "button", "aria-keyshortcuts": "Control+Enter Meta+Enter", ...sx(styles.send) })
 					.disabled(sending)
 					.on("click", RequestBuilderMessage.ClickedSend())
-					.children(sending ? "Sending…" : "Send"),
+					.children(sending ? t(h, "requestBuilder.sending") : t(h, "requestBuilder.send")),
 			),
 			h.p.attrs({ id: `${base}-resolved`, ...sx(styles.resolved, missing.length > 0 && styles.unknown) }).children(
-				missing.length > 0 ? `No value for ${missing.map((n) => `{{${n}}}`).join(", ")}` : resolved === req.url ? "" : resolved,
+				missing.length > 0 ? t(h, "requestBuilder.noValueForJoin", { join: missing.map((n) => `{{${n}}}`).join(", ") }) : (resolved === req.url ? "" : resolved),
 			),
-			h.div.attrs({ role: "tablist", "aria-label": "Request", ...sx(styles.tabs) }).children(
+			h.div.attrs({ role: "tablist", "aria-label": t(h, "requestBuilder.request"), ...sx(styles.tabs) }).children(
 				tabs.map((t) =>
 					h.button
 						.key(t)
@@ -471,33 +472,33 @@ export const RequestBuilder = Html.component({
 					? rowsFor("headers")
 					: h.div.attrs(sx(styles.panel)).children(
 						h.textarea
-							.attrs({ "aria-label": "Body", rows: "8", spellcheck: "false", placeholder: "{ }", "aria-invalid": problem === null ? undefined : "true", "aria-describedby": `${base}-body-note`, ...sx(styles.body) })
+							.attrs({ "aria-label": t(h, "requestBuilder.body"), rows: "8", spellcheck: "false", placeholder: "{ }", "aria-invalid": problem === null ? undefined : "true", "aria-describedby": `${base}-body-note`, ...sx(styles.body) })
 							.value(req.body)
 							.onMount(ShowText({ value: req.body }))
 							.on("input", ({ value }) => RequestBuilderMessage.ChangedBody({ body: value })),
 						h.div.attrs(sx(styles.bodyFoot)).children(
-							h.p.attrs({ id: `${base}-body-note`, ...sx(problem === null ? styles.ok : styles.problem) }).children(problem === null ? (req.body.trim() === "" ? "No body." : "Valid JSON.") : problem),
-							h.button.attrs({ type: "button", ...sx(styles.small) }).disabled(problem !== null || req.body.trim() === "").on("click", RequestBuilderMessage.ClickedFormat()).children("Format"),
+							h.p.attrs({ id: `${base}-body-note`, ...sx(problem === null ? styles.ok : styles.problem) }).children(problem === null ? (req.body.trim() === "" ? t(h, "requestBuilder.noBody") : t(h, "requestBuilder.validJson")) : problem),
+							h.button.attrs({ type: "button", ...sx(styles.small) }).disabled(problem !== null || req.body.trim() === "").on("click", RequestBuilderMessage.ClickedFormat()).children(t(h, "requestBuilder.format")),
 						),
 					),
 			),
 			h.div.attrs({ "aria-live": "polite", ...sx(styles.panel) }).children(
 				response === null
-					? h.p.attrs(sx(styles.waiting)).children(sending ? "Sending…" : "Send the request to see its response here.")
-					: h.section.attrs({ "aria-label": "Response", ...sx(styles.response) }).children(
+					? h.p.attrs(sx(styles.waiting)).children(sending ? t(h, "requestBuilder.sending") : t(h, "requestBuilder.sendTheRequestTo"))
+					: h.section.attrs({ "aria-label": t(h, "requestBuilder.response"), ...sx(styles.response) }).children(
 						h.div.attrs(sx(styles.responseHead)).children(
 							h.span.attrs(sx(styles.status, statusStyle)).children(`${response.status}${response.statusText === undefined ? "" : ` ${response.statusText}`}`),
-							h.span.attrs(sx(styles.fact)).children(`${formatNumber(response.timeMs, props.locale, { maximumFractionDigits: 0 })} ms`),
-							response.sizeBytes === undefined ? null : h.span.attrs(sx(styles.fact)).children(bytes(response.sizeBytes, props.locale)),
+							h.span.attrs(sx(styles.fact)).children(t(h, "requestBuilder.formatnumberMs", { formatNumber: formatNumber(response.timeMs, localeOf(h, props.locale), { maximumFractionDigits: 0 }) })),
+							response.sizeBytes === undefined ? null : h.span.attrs(sx(styles.fact)).children(bytes(response.sizeBytes, localeOf(h, props.locale))),
 							h.span.attrs(sx(styles.grow)),
-							CopyButton(h, { key: "curl", props: { value: toCurl(req, vars), label: "Copy as curl" } }),
+							CopyButton(h, { key: "curl", props: { value: toCurl(req, vars), label: t(h, "requestBuilder.copyAsCurl") } }),
 						),
-						h.div.attrs({ role: "group", "aria-label": "Show", ...sx(styles.tabs) }).children(
-							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "body" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "body" })).children("Body"),
-							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "headers" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "headers" })).children("Headers", h.span.attrs(sx(styles.tabCount)).children(formatNumber(response.headers.length, props.locale))),
+						h.div.attrs({ role: "group", "aria-label": t(h, "requestBuilder.show"), ...sx(styles.tabs) }).children(
+							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "body" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "body" })).children(t(h, "requestBuilder.body")),
+							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "headers" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "headers" })).children(t(h, "requestBuilder.headers"), h.span.attrs(sx(styles.tabCount)).children(formatNumber(response.headers.length, localeOf(h, props.locale)))),
 						),
 						model.responseTab === "body"
-							? h.pre.attrs({ tabindex: "0", "aria-label": "Response body", ...sx(styles.pre) }).children(response.body === "" ? "(empty)" : pretty(response.body))
+							? h.pre.attrs({ tabindex: "0", "aria-label": t(h, "requestBuilder.responseBody"), ...sx(styles.pre) }).children(response.body === "" ? "(empty)" : pretty(response.body))
 							: h.dl.attrs(sx(styles.headerList)).children(...responseHeaders),
 					),
 			),

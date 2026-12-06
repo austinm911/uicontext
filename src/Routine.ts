@@ -17,6 +17,7 @@ import { ConfirmDialog } from "./Dialog.ts"
 import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource, t, timeZoneOf, withLocale } from "./Locale.ts"
 
 // Routines: one routine (a schedule or a trigger that starts an agent or automation). Its trigger
 // in plain words with the parsed result, the time zone, the next run in the person's time zone,
@@ -426,6 +427,7 @@ export const RoutineCard = Html.component({
 	model: RoutineCardModel,
 	message: RoutineCardMessage,
 	events: RoutineCardEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({
 		...model,
 		nonce: makeRequestNonce(),
@@ -465,7 +467,7 @@ export const RoutineCard = Html.component({
 			if (!canReschedule($.props)) return $.model
 			// after a refusal, reopen on what the person typed; otherwise on the current schedule
 			const draft = refusalOf($.props.outcome) !== null && $.model.draft !== "" ? $.model.draft : $.props.trigger.text
-			return editSchedule($, draft, $.props.timeZone)
+			return editSchedule($, draft, timeZoneOf($, $.props.timeZone))
 		},
 		UpdatedSchedule: ($, { text }) =>
 			$.model.editing ? editSchedule($, text, $.model.zone) : $.model,
@@ -527,18 +529,14 @@ export const RoutineCard = Html.component({
 								p.trigger.text,
 								p.trigger.parsed !== undefined && h.code.attrs(sx(styles.parsed)).children(p.trigger.parsed),
 							),
-						p.trigger.kind === "schedule" && h.dt.attrs(sx(styles.dt)).children("Time zone"),
+						p.trigger.kind === "schedule" && h.dt.attrs(sx(styles.dt)).children(t(h, "routine.timeZone")),
 						p.trigger.kind === "schedule" && h.dd.attrs(sx(styles.dd, styles.zone)).children(p.timeZone),
-						p.nextRun !== undefined && h.dt.attrs(sx(styles.dt)).children("Next run"),
+						p.nextRun !== undefined && h.dt.attrs(sx(styles.dt)).children(t(h, "routine.nextRun")),
 						p.nextRun !== undefined &&
 							h.dd
 								.attrs(sx(styles.dd))
 								.children(
-									p.nextRun === null
-										? p.state === "paused"
-											? "Not while paused"
-											: "Nothing scheduled"
-										: h.time.attrs({ datetime: p.nextRun }).children(formatDateTime(p.nextRun, where, { ...dateOptions, zone: true })),
+									p.nextRun === null ? (p.state === "paused" ? t(h, "routine.notWhilePaused") : t(h, "routine.nothingScheduled")) : h.time.attrs({ datetime: p.nextRun }).children(formatDateTime(p.nextRun, where, { ...dateOptions, zone: true })),
 								),
 					),
 				p.webhook !== undefined &&
@@ -546,14 +544,14 @@ export const RoutineCard = Html.component({
 						h.label
 							.attrs(sx(field.label))
 							.children(
-								"Address",
+								t(h, "routine.address"),
 								h.input
 									.attrs({ type: "text", readonly: "readonly", ...sx(field.input, styles.secret) })
 									.value(p.webhook.url),
 							),
 						p.webhook.secret !== undefined &&
 							h.label.attrs(sx(field.label)).children(
-								"Key",
+								t(h, "routine.key"),
 								h.input
 									.attrs({
 										type: "text",
@@ -564,7 +562,7 @@ export const RoutineCard = Html.component({
 									.value(Redacted.value(p.webhook.secret)),
 							),
 						p.webhook.secret !== undefined &&
-							h.p.attrs(sx(styles.hint)).children("Copy the key now. It won't be shown again."),
+							h.p.attrs(sx(styles.hint)).children(t(h, "routine.copyTheKeyNow")),
 					),
 				p.state === "paused" &&
 					p.pausedReason !== undefined &&
@@ -573,7 +571,7 @@ export const RoutineCard = Html.component({
 				refusalOf(p.outcome) !== null && Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? ""),
 				p.lastResults !== undefined &&
 					p.lastResults.length > 0 &&
-					h.ul.attrs({ "aria-label": "Recent results", ...sx(styles.results) }).children(
+					h.ul.attrs({ "aria-label": t(h, "routine.recentResults"), ...sx(styles.results) }).children(
 						...p.lastResults.map((r) => {
 							const label = `${resultWords[r.status]} · ${formatDateTime(r.at, where, dateOptions)}${r.reason === undefined ? "" : ` · ${r.reason}`}`
 							return h.li
@@ -591,12 +589,12 @@ export const RoutineCard = Html.component({
 					),
 				model.editing &&
 					h.form
-						.attrs({ "aria-label": `Schedule for ${p.title}`, ...sx(styles.editor) })
+						.attrs({ "aria-label": t(h, "routine.scheduleForTitle", { title: p.title }), ...sx(styles.editor) })
 						.on("submit", RoutineCardMessage.SubmittedSchedule())
 						.children(
 							h.div.attrs(sx(styles.row)).children(
 								h.label.attrs(sx(field.label, styles.grow)).children(
-									"When should it run?",
+									t(h, "routine.whenShouldItRun"),
 									h.input
 										.attrs({
 											type: "text",
@@ -609,30 +607,30 @@ export const RoutineCard = Html.component({
 										.on("input", ({ value }) => RoutineCardMessage.UpdatedSchedule({ text: value })),
 								),
 								h.label.attrs(sx(field.label)).children(
-									"Time zone",
+									t(h, "routine.timeZone"),
 									h.select
 										.attrs({ name: "timeZone", ...sx(field.input, styles.select) })
 										.value(model.zone)
 										.on("change", ({ value }) => RoutineCardMessage.ChoseTimeZone({ timeZone: value }))
-										.children(...zonesOf(p).map((z) => h.option.key(z).attrs({ value: z }).children(z))),
+										.children(...zonesOf(withLocale(h, p)).map((z) => h.option.key(z).attrs({ value: z }).children(z))),
 								),
 							),
 							h.div
 								.attrs({ role: "status", "aria-live": "polite" })
 								.children(
 									p.requirePreview === true && preview === undefined && model.draft.trim() !== "" && canReschedule(p) &&
-										h.p.attrs(sx(styles.hint)).children("Checking schedule…"),
+										h.p.attrs(sx(styles.hint)).children(t(h, "routine.checkingSchedule")),
 									preview?.error !== undefined && h.p.attrs(sx(styles.previewError)).children(preview.error),
 									preview !== undefined &&
 										preview.error === undefined &&
 										h.p
 											.attrs(sx(styles.hint))
-											.children(preview.parsed !== undefined ? `Understood as ${preview.parsed}.` : "Next runs:"),
+											.children(preview.parsed !== undefined ? t(h, "routine.understoodAsParsed", { parsed: preview.parsed }) : t(h, "routine.nextRuns2")),
 									preview !== undefined &&
 										preview.error === undefined &&
 										preview.nextRuns.length > 0 &&
 										h.ol
-											.attrs({ "aria-label": "Next runs", ...sx(styles.previewList) })
+											.attrs({ "aria-label": t(h, "routine.nextRuns"), ...sx(styles.previewList) })
 											.children(
 												...preview.nextRuns.map((at) =>
 													h.li
@@ -652,10 +650,10 @@ export const RoutineCard = Html.component({
 								.children(
 									Button(h, { type: "submit", tone: "primary", size: "sm" })
 										.disabled(!canSubmit(model, p))
-										.children("Save schedule"),
+										.children(t(h, "routine.saveSchedule")),
 									Button(h, { size: "sm", emphasis: "ghost" })
 										.on("click", RoutineCardMessage.ClickedCancelEdit())
-										.children("Cancel"),
+										.children(t(h, "routine.cancel")),
 								),
 						),
 				h.div.attrs(sx(styles.actions)).children(
@@ -730,7 +728,7 @@ export const RoutineList = <M, C extends View.Children<M>>(
 	},
 ) =>
 	options.status === "loading"
-		? SkeletonList(h, { label: "Loading routines", shape: "block" })
+		? SkeletonList(h, { label: t(h, "routine.loadingRoutines"), shape: "block" })
 		: options.children.length === 0
 			? EmptyState(h, options.empty)
-			: h.section.attrs({ "aria-label": options.label ?? "Routines", ...sx(styles.list) }).children(options.children)
+			: h.section.attrs({ "aria-label": options.label ?? t(h, "routine.routines"), ...sx(styles.list) }).children(options.children)

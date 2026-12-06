@@ -5,6 +5,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeOf } from "./Locale.ts"
 
 // GroupHeader: the line above a group of rows: "Overdue 3", "Today", "Done 12". It can stick to the
 // top of its scrolling list while the group's rows pass under it, and with `onToggle` it folds the
@@ -106,7 +107,7 @@ const headings = { 2: "h2", 3: "h3", 4: "h4" } as const
 export const GroupHeader = <M>(h: Html.H<M>, options: GroupHeaderOptions<M>): View.Content<M> => {
 	const words = [
 		h.span.attrs({ dir: "auto", ...sx(styles.title, options.tone !== undefined && styles[options.tone]) }).children(options.title),
-		options.count === undefined ? null : h.span.attrs(sx(styles.count)).children(formatNumber(options.count, options.locale)),
+		options.count === undefined ? null : h.span.attrs(sx(styles.count)).children(formatNumber(options.count, localeOf(h, options.locale))),
 	]
 	const heading = h[headings[options.level ?? 3]].attrs(sx(styles.heading)).children(
 		options.onToggle === undefined

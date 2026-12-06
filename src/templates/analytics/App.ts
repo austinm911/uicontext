@@ -23,6 +23,7 @@ import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { UsersPage } from "./pages/users/UsersPage.ts"
 import { AnalyticsRoute, SIDEBAR } from "./routes.ts"
 import { AnalyticsFixture, AnalyticsLive } from "./services/Analytics.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The analytics app's root: it holds the route, the clock, and what every report is narrowed to
 // (the period, whether to compare it with the one before, and the segment), so moving between
@@ -112,6 +113,7 @@ export const AnalyticsNoDeps = Html.component({
 	}),
 	model: AnalyticsModel,
 	message: AnalyticsMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: ($) => ({ route: $.props.route ?? AnalyticsRoute.Overview(), now: clockStart, range: null, compare: true, segment: [], before: null }),
 	subscriptions: ($) => [

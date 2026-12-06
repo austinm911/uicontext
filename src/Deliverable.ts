@@ -11,6 +11,7 @@ import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Deliverable Viewer: the finished file an agent hands back, and a viewer to read it before you take it.
 //
@@ -355,14 +356,14 @@ export interface DeliverableCardOptions<M> {
 
 /** The finished file in the conversation: kind, name, "Slides · PPTX · 8 slides", Open and Download. */
 export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions<M>) => {
-	const meta = [deliverableKind(options.content), deliverableFormat(options.name), deliverableDetail(options.content, options.locale)].filter((part) => part !== "").join(" · ")
+	const meta = [deliverableKind(options.content), deliverableFormat(options.name), deliverableDetail(options.content, localeOf(h, options.locale))].filter((part) => part !== "").join(" · ")
 	const open = options.open === true
 	return h.div.attrs({ role: "group", "aria-label": options.name, ...sx(card.card, open && card.open, options.style) }).children(
 		KindTile(h, options.name, card.tile),
 		h.span.attrs(sx(card.text)).children(
 			FileName(h, options.name, card.name),
 			options.generating === true
-				? h.span.attrs({ role: "status", ...sx(card.meta, card.generating) }).children("Making it…")
+				? h.span.attrs({ role: "status", ...sx(card.meta, card.generating) }).children(t(h, "deliverable.makingIt"))
 				: h.span.attrs(sx(card.meta)).children(meta),
 		),
 		options.generating !== true && h.div.attrs(sx(card.actions)).children(
@@ -371,7 +372,7 @@ export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions
 				...sx(...buttonStyle({ size: "sm", emphasis: "outline", ...(options.onDownload === undefined ? {} : { style: card.split }) })),
 			}).on("click", options.onOpen).children(...Spoken(h, `Open ${options.name}`, open ? "Opened" : "Open")),
 			options.onDownload !== undefined && h.button.attrs({
-				type: "button", "aria-label": `Download ${options.name}`, title: "Download",
+				type: "button", "aria-label": t(h, "deliverable.downloadName", { name: options.name }), title: t(h, "deliverable.download"),
 				...sx(...buttonStyle({ size: "sm", emphasis: "outline", style: card.splitEnd })),
 			}).on("click", options.onDownload).children(Icon(h, "download", 15)),
 		),
@@ -578,7 +579,7 @@ export const DeliverableViewer = Html.component({
 	model: DeliverableViewerModel,
 	message: DeliverableViewerMessage,
 	events: DeliverableViewerEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ($) => ({ page: clampPage($.props.initialPage ?? 0, $.props.content), zoom: "fit", thumbnails: true, sheet: 0 }),
 	subscriptions: ($) => [DeliverableViewerAgent($)],
@@ -622,13 +623,13 @@ export const DeliverableViewer = Html.component({
 			),
 			paged && pages > 0 && h.div.attrs({ role: "group", "aria-label": `${unit}s`, ...sx(viewer.pager) }).children(
 				iconButton(`Previous ${unit.toLowerCase()}`, "previous", DeliverableViewerMessage.ClickedPrevious(), { disabled: model.page <= 0 }),
-				h.span.attrs({ "aria-live": "polite", "aria-label": `${unit} ${model.page + 1} of ${pages}`, ...sx(viewer.count) }).children(
+				h.span.attrs({ "aria-live": "polite", "aria-label": t(h, "deliverable.unitPageOfPages", { unit, page: model.page + 1, pages }), ...sx(viewer.count) }).children(
 					h.span.attrs(sx(viewer.current)).children(String(model.page + 1)), ` / ${pages}`,
 				),
 				iconButton(`Next ${unit.toLowerCase()}`, "next", DeliverableViewerMessage.ClickedNext(), { disabled: model.page >= pages - 1 }),
 			),
 			h.div.attrs(sx(viewer.tools)).children(
-				h.select.attrs({ "aria-label": "Zoom", title: "Zoom", ...sx(viewer.zoom, viewer.hideNarrowSelect) })
+				h.select.attrs({ "aria-label": t(h, "deliverable.zoom"), title: t(h, "deliverable.zoom"), ...sx(viewer.zoom, viewer.hideNarrowSelect) })
 					.value(model.zoom)
 					.on("change", ({ value }) => (Schema.is(DeliverableZoom)(value) ? DeliverableViewerMessage.ChangedZoom({ zoom: value }) : undefined))
 					.children(zooms.map((z) => h.option.key(z).attrs({ value: z }).children(zoomLabel(z)))),
@@ -644,9 +645,9 @@ export const DeliverableViewer = Html.component({
 				head,
 				h.div.attrs(sx(viewer.sheetBody)).children(
 					sheet === undefined
-						? h.p.attrs(sx(viewer.empty)).children("This spreadsheet is empty.")
+						? h.p.attrs(sx(viewer.empty)).children(t(h, "deliverable.thisSpreadsheetIsEmpty"))
 						: SheetGrid(h, sheet, { scale: model.zoom === "fit" ? 1 : Number(model.zoom) / 100 }),
-					c.sheets.length > 1 && h.div.attrs({ role: "tablist", "aria-label": "Sheets", ...sx(viewer.tabs) }).children(c.sheets.map((s, i) =>
+					c.sheets.length > 1 && h.div.attrs({ role: "tablist", "aria-label": t(h, "deliverable.sheets"), ...sx(viewer.tabs) }).children(c.sheets.map((s, i) =>
 						h.button.key(`s${i}`).attrs({ type: "button", role: "tab", "aria-selected": `${i === model.sheet}`, ...sx(viewer.tab, i === model.sheet && viewer.tabOn) })
 							.on("click", DeliverableViewerMessage.PickedSheet({ sheet: i })).children(s.name))),
 				),
@@ -663,18 +664,18 @@ export const DeliverableViewer = Html.component({
 						h.span.attrs(sx(viewer.thumbNumber, on && viewer.thumbOnNumber)).children(String(i + 1)),
 						h.span.attrs(sx(viewer.thumbPage, on && viewer.thumbOn)).children(
 							pageOf(h, c, i),
-							changed.has(i) && h.span.attrs(sx(viewer.fresh)).children("New"),
+							changed.has(i) && h.span.attrs(sx(viewer.fresh)).children(t(h, "deliverable.new")),
 						),
 					)))
 				})),
 				h.div.attrs({
-					tabindex: "0", role: "region", "aria-roledescription": c._tag === "Slides" ? "slide viewer" : "page viewer",
-					"aria-label": `${title}, ${unit.toLowerCase()} ${model.page + 1} of ${pages}`, ...sx(viewer.stage),
+					tabindex: "0", role: "region", "aria-roledescription": c._tag === "Slides" ? t(h, "deliverable.slideViewer") : t(h, "deliverable.pageViewer"),
+					"aria-label": t(h, "deliverable.titleUnitPageOf", { title, unit: unit.toLowerCase(), page: model.page + 1, pages }), ...sx(viewer.stage),
 				}).on("keydown", ({ key, ctrl, meta, alt }) => ctrl || meta || alt || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(key)
 					? undefined
 					: DeliverableViewerMessage.PressedPageKey({ key }), { preventDefault: true }).children(
 					pages === 0
-						? h.p.attrs(sx(viewer.empty)).children("This file has no pages.")
+						? h.p.attrs(sx(viewer.empty)).children(t(h, "deliverable.thisFileHasNo"))
 						: h.div.attrs({ ...sx(viewer.page), style: `width:${pageWidth(c, model.zoom)};box-sizing:content-box` }).children(
 							h.div.attrs(sx(viewer.pageInner)).children(pageOf(h, c, model.page)),
 						),

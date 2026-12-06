@@ -8,6 +8,7 @@ import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Autocomplete: a text field that suggests as you type, and keeps whatever you write: a city, a
 // job title, an address, a search. Unlike a Combobox, the text is the value; a suggestion only fills
@@ -154,6 +155,7 @@ export const Autocomplete = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean }),
 	message: Message,
 	events: AutocompleteEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false }),
 	update: {
@@ -188,7 +190,7 @@ export const Autocomplete = Html.component({
 					auto.label(h.div).attrs(sx(props.hideLabel === true ? styles.hidden : styles.label)).children(props.label),
 					auto.inputGroup(h.div).attrs(sx(styles.group)).children(
 						auto.input(h.input).attrs({ placeholder: props.placeholder, autocomplete: props.autocomplete ?? "off", spellcheck: "false", ...sx(styles.input) }),
-						auto.clear({ element: h.button.attrs({ type: "button", "aria-label": `Clear ${props.label.toLowerCase()}`, ...sx(styles.clear) }) })?.children(
+						auto.clear({ element: h.button.attrs({ type: "button", "aria-label": t(h, "autocomplete.clearLabel", { label: props.label.toLowerCase() }), ...sx(styles.clear) }) })?.children(
 							h.svg.attrs({ width: "12", height: "12", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" }).children(
 								h.path.attrs({ d: "M3 3l6 6M9 3l-6 6", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round" }),
 							),
@@ -196,8 +198,8 @@ export const Autocomplete = Html.component({
 					),
 					auto.positioner(h.div).attrs(sx(styles.positioner)).children(
 						auto.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(
-							props.loading === true ? h.div.attrs(sx(styles.note)).children("Looking…") : null,
-							auto.empty(h.div).children(props.loading === true ? null : h.div.attrs(sx(styles.note)).children(props.empty ?? "No suggestions")),
+							props.loading === true ? h.div.attrs(sx(styles.note)).children(t(h, "autocomplete.looking")) : null,
+							auto.empty(h.div).children(props.loading === true ? null : h.div.attrs(sx(styles.note)).children(props.empty ?? t(h, "autocomplete.noSuggestions"))),
 							auto.list(h.div).children(
 								shown.map(({ value, label }) => {
 									const suggestion = props.suggestions.find((s) => s.value === value)
@@ -209,7 +211,7 @@ export const Autocomplete = Html.component({
 								}),
 							),
 							auto.status(h.div).attrs(sx(styles.hidden)).children(
-								props.loading === true ? "Looking for suggestions" : shown.length === 0 ? "" : formatCount(shown.length, "suggestion"),
+								props.loading === true ? t(h, "autocomplete.lookingForSuggestions") : (shown.length === 0 ? "" : formatCount(shown.length, "suggestion")),
 							),
 						),
 					),

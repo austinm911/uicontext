@@ -19,6 +19,7 @@ import { GetVersions } from "../queries/GetVersions.ts"
 import { DocsLive } from "../services/Docs.ts"
 import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The page's side panels besides comments: its history (saved versions, newest first; pick one to
 // read it as it was, then restore it) and its analytics (views per day over four weeks, and who
@@ -100,6 +101,7 @@ export const PageHistoryNoDeps = Html.component({
 	model: PageHistoryModel,
 	message: PageHistoryMessage,
 	events: PageHistoryEvents,
+	reads: { locale: localeSource },
 	queries: { versions: { query: GetVersions, args: ({ props }) => ({ id: props.page }) } },
 }).make({
 	init: () => ({ picked: null }),
@@ -159,6 +161,7 @@ export const PageAnalyticsPanelNoDeps = Html.component({
 	props: Schema.Struct({ page: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
+	reads: { locale: localeSource },
 	queries: { analytics: { query: GetAnalytics, args: ({ props }) => ({ id: props.page }) } },
 }).make({
 	init: () => ({}),

@@ -12,6 +12,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { direction, inlineKey } from "./Direction.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Sidebar: the sidebar's navigation. Sections ("Favorites", "Teams", "Channels"), each with a title
 // that collapses it and an optional add button, holding a tree of items: teams and sub-teams, pages
@@ -761,7 +762,7 @@ export const Nav = Html.component({
 	props: NavProps,
 	model: NavModel,
 	message: NavMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	events: NavEvents,
 }).make({
 	init: ($) => ({
@@ -995,7 +996,7 @@ export const Nav = Html.component({
 							GlyphView(h, item.glyph).attr("aria-hidden", item.glyph._tag === "Text" ? "true" : undefined),
 						h.span.attrs(sx(styles.label)).children(item.label),
 						item.attention === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
-						item.attention && h.span.attrs(sx(styles.sr)).children(", needs you"),
+						item.attention && h.span.attrs(sx(styles.sr)).children(t(h, "nav.needsYou")),
 						item.badge !== undefined && h.span.attrs(sx(styles.badge)).children(item.badge),
 						item.count !== undefined &&
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.count) }).children(formatNumber(item.count)),
@@ -1090,7 +1091,7 @@ export const Nav = Html.component({
 										// a tree holds only its items: the row's Shift+F10 opens this same menu for the
 										// keyboard and screen readers, so the button is for the pointer alone
 										"aria-hidden": "true",
-										"aria-label": `Actions for ${item.label}`,
+										"aria-label": t(h, "nav.actionsForLabel", { label: item.label }),
 										...sx(styles.icon, styles.more, menuOpen && model.menu === item.id && styles.moreOpen),
 									})
 									.children("…"),
@@ -1103,7 +1104,7 @@ export const Nav = Html.component({
 											childRows.length === 0 &&
 											h.li
 												.attrs({ role: "none", ...sx(styles.loading, levels[Math.min(row.level + 1, levels.length) - 1]) })
-												.children("Loading…"),
+												.children(t(h, "nav.loading")),
 									),
 						)
 				}
@@ -1196,9 +1197,7 @@ export const Nav = Html.component({
 									h.span
 										.attrs({ id: h.id("move-hint", section.id), hidden: "", ...sx(styles.sr) })
 										.children(
-											section.reorderable === true
-												? "Alt+Up or Alt+Down moves it among its siblings, Alt+Right into the item above, Alt+Left out of its parent."
-												: "Alt+Right moves it into the item above, Alt+Left out of its parent.",
+											section.reorderable === true ? t(h, "nav.altUpOrAlt") : t(h, "nav.altRightMovesIt"),
 										),
 							)
 					}),

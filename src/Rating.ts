@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
+import { localeOf } from "./Locale.ts"
 
 // Rating: stars to give a score, and stars that show one. A review form, a support chat's "How did
 // we do?", a product card's 4.6 from 1,284 reviews.
@@ -151,8 +152,8 @@ export interface RatingDisplayOptions {
 export const RatingDisplay = <M>(h: Html.H<M>, options: RatingDisplayOptions) => {
 	const max = options.max ?? 5
 	const value = Math.max(0, Math.min(max, options.value))
-	const score = new Intl.NumberFormat(options.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value)
-	const count = options.count === undefined ? undefined : new Intl.NumberFormat(options.locale).format(options.count)
+	const score = new Intl.NumberFormat(localeOf(h, options.locale), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value)
+	const count = options.count === undefined ? undefined : new Intl.NumberFormat(localeOf(h, options.locale)).format(options.count)
 	const label = `${score} out of ${max}${count === undefined ? "" : `, from ${count} ${options.count === 1 ? "rating" : "ratings"}`}`
 	return h.span.attrs({ role: "img", "aria-label": label, ...sx(styles.display, options.style) }).children(
 		h.span.attrs(sx(styles.stars)).children(

@@ -22,6 +22,7 @@ import { GetSettings } from "./queries/GetSettings.ts"
 import { AiChatRoute, homeHref } from "./routes.ts"
 import { Chats, ChatsFixture, ChatsLive } from "./services/Chats.ts"
 import { me } from "./services/seed.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The chat app's root: the sidebar of chats and projects beside the open chat, the settings sheet, and the toasts
 // that offer Undo. It holds the route, the clock and which dialogs are open, and it owns the `Chats`
@@ -106,6 +107,7 @@ export const AiChatNoDeps = Html.component({
 	props: AiChatProps,
 	model: AiChatModel,
 	message: AiChatMessage,
+	reads: { locale: localeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) } },
 	restore: (model) => ({ ...model, settings: false, sharing: null }),
 }).make({

@@ -10,6 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Item, Property, readValue, ValueView } from "./Property.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { anchorName } from "./Anchor.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // PageTitle: the top of a document. A large title the person types into, with "Untitled" until
 // they do; an icon (an emoji) and a cover that "Add icon" and "Add cover" put there, showing as
@@ -490,7 +491,7 @@ export const PageTitle = Html.component({
 	model: PageTitleModel,
 	message: PageTitleMessage,
 	events: PageTitleEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	restore: (model) => ({ ...model, picker: null, reposition: null }),
 }).make({
 	init: () => ({ picker: null, iconQuery: "", coverLink: "", coverLinkRefused: false, reposition: null }),
@@ -623,11 +624,11 @@ export const PageTitle = Html.component({
 								.attrs({
 									role: "slider",
 									tabindex: "0",
-									"aria-label": "Cover position",
+									"aria-label": t(h, "pageTitle.coverPosition"),
 									"aria-valuemin": "0",
 									"aria-valuemax": "100",
 									"aria-valuenow": String(position),
-									"aria-valuetext": `${position}% from the top`,
+									"aria-valuetext": t(h, "pageTitle.positionFromTheTop", { position }),
 									...sx(styles.coverFill, styles.coverMoving),
 								})
 								.onMount(FocusOnMount())
@@ -645,17 +646,17 @@ export const PageTitle = Html.component({
 								)
 								.children(
 									CoverView(h, cover, position),
-									h.span.attrs({ "aria-hidden": "true", ...sx(styles.moveHint) }).children("Drag the image, or use the arrow keys"),
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.moveHint) }).children(t(h, "pageTitle.dragTheImageOr")),
 								),
 							h.div.attrs(sx(styles.coverActions, styles.coverActionsOn)).children(
 								h.button
 									.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
 									.on("click", PageTitleMessage.ClickedSavePosition())
-									.children("Save position"),
+									.children(t(h, "pageTitle.savePosition")),
 								h.button
 									.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
 									.on("click", PageTitleMessage.ClickedCancelPosition())
-									.children("Cancel"),
+									.children(t(h, "pageTitle.cancel")),
 							),
 						)
 					: h.div.attrs(sx(styles.cover)).children(
@@ -664,16 +665,16 @@ export const PageTitle = Html.component({
 								h.div.attrs(sx(styles.coverActions, styles.coverActionsShown)).children(
 									h.button
 										.attrs({ type: "button", popovertarget: coverPicker, ...sx(styles.tool, styles.onCover, anchorName(coverPicker)) })
-										.children("Change cover"),
+										.children(t(h, "pageTitle.changeCover")),
 									image &&
 										h.button
 											.attrs({ id: `${p.id}-reposition`, type: "button", ...sx(styles.tool, styles.onCover) })
 											.on("click", PageTitleMessage.ClickedReposition())
-											.children("Reposition"),
+											.children(t(h, "pageTitle.reposition")),
 									h.button
 										.attrs({ type: "button", ...sx(styles.tool, styles.onCover) })
 										.on("click", PageTitleMessage.PickedCover({ cover: null }))
-										.children("Remove cover"),
+										.children(t(h, "pageTitle.removeCover")),
 								),
 						)),
 			h.div.attrs(sx(styles.column, width)).children(
@@ -688,12 +689,12 @@ export const PageTitle = Html.component({
 								h.button
 									.attrs({ type: "button", ...sx(styles.tool) })
 									.on("click", PageTitleMessage.ClickedAddIcon())
-									.children(Glyph(h, SMILE), "Add icon"),
+									.children(Glyph(h, SMILE), t(h, "pageTitle.addIcon")),
 							cover === null &&
 								h.button
 									.attrs({ type: "button", ...sx(styles.tool) })
 									.on("click", PageTitleMessage.ClickedAddCover())
-									.children(Glyph(h, IMAGE), "Add cover"),
+									.children(Glyph(h, IMAGE), t(h, "pageTitle.addCover")),
 						)
 					: h.div.attrs(sx(icon === null && cover === null ? styles.iconSpacer : styles.titleGap)),
 				edit
@@ -702,8 +703,8 @@ export const PageTitle = Html.component({
 								rows: "1",
 								// the body's editor finds the title by this, for ArrowUp from its first line
 								"data-page-title": p.id,
-								"aria-label": "Page title",
-								placeholder: p.placeholder ?? "Untitled",
+								"aria-label": t(h, "pageTitle.pageTitle"),
+								placeholder: p.placeholder ?? t(h, "pageTitle.untitled"),
 								spellcheck: "true",
 								...sx(styles.title),
 							})
@@ -727,9 +728,9 @@ export const PageTitle = Html.component({
 							)
 					: h.h1
 							.attrs(sx(styles.title, styles.titleRead, p.title === "" && styles.titleEmpty))
-							.children(p.title === "" ? (p.placeholder ?? "Untitled") : p.title),
+							.children(p.title === "" ? (p.placeholder ?? t(h, "pageTitle.untitled")) : p.title),
 				p.record !== undefined &&
-					h.dl.attrs({ "aria-label": "Properties", ...sx(styles.properties) }).children(
+					h.dl.attrs({ "aria-label": t(h, "pageTitle.properties"), ...sx(styles.properties) }).children(
 						...p.record.fields.flatMap((field) => [
 							h.dt.key(`n:${field.key}`).attrs(sx(styles.propertyName)).children(field.label),
 							h.dd
@@ -751,33 +752,33 @@ export const PageTitle = Html.component({
 					id: iconPicker,
 					open: model.picker === "icon",
 					onOpenChange: (open) => PageTitleMessage.ToggledPicker({ picker: "icon", open }),
-					label: "Choose an icon",
+					label: t(h, "pageTitle.chooseAnIcon"),
 					style: styles.picker,
 					children: [
 						h.div.attrs(sx(styles.pickerHead)).children(
-							"Icon",
+							t(h, "pageTitle.icon"),
 							h.span.attrs(sx(styles.pickerActions)).children(
 								h.button
 									.attrs({ type: "button", ...sx(styles.remove) })
 									.on("click", PageTitleMessage.ClickedRandomIcon())
-									.children("Random"),
+									.children(t(h, "pageTitle.random")),
 								icon !== null &&
 									h.button
 										.attrs({ type: "button", ...sx(styles.remove) })
 										.on("click", PageTitleMessage.PickedIcon({ icon: null }))
-										.children("Remove"),
+										.children(t(h, "pageTitle.remove")),
 							),
 						),
 						h.input
-							.attrs({ id: `${p.id}-icon-filter`, type: "search", "aria-label": "Filter icons", placeholder: "Filter…", autocomplete: "off", ...sx(styles.filter) })
+							.attrs({ id: `${p.id}-icon-filter`, type: "search", "aria-label": t(h, "pageTitle.filterIcons"), placeholder: t(h, "pageTitle.filter"), autocomplete: "off", ...sx(styles.filter) })
 							.value(model.iconQuery)
 							.on("input", ({ value }) => PageTitleMessage.UpdatedIconQuery({ value }))
 							.on("keydown", ({ key }) => (key === "Enter" || key === "ArrowDown" ? PageTitleMessage.PressedIconQueryKey({ key }) : undefined), {
 								preventDefault: true,
 							}),
 						icons.length === 0
-							? h.p.attrs(sx(styles.noMatch)).children(`No icon matches “${model.iconQuery.trim()}”`)
-							: h.div.attrs({ id: `${p.id}-icon-grid`, role: "group", "aria-label": "Icons", ...sx(styles.icons) }).children(
+							? h.p.attrs(sx(styles.noMatch)).children(t(h, "pageTitle.noIconMatchesIconquery", { iconQuery: model.iconQuery.trim() }))
+							: h.div.attrs({ id: `${p.id}-icon-grid`, role: "group", "aria-label": t(h, "pageTitle.icons"), ...sx(styles.icons) }).children(
 									...icons.map((emoji) =>
 										h.button
 											.key(emoji)
@@ -807,11 +808,11 @@ export const PageTitle = Html.component({
 					id: coverPicker,
 					open: model.picker === "cover",
 					onOpenChange: (open) => PageTitleMessage.ToggledPicker({ picker: "cover", open }),
-					label: "Choose a cover",
+					label: t(h, "pageTitle.chooseACover"),
 					placement: "bottom-end",
 					style: styles.picker,
 					children: [
-						h.div.attrs(sx(styles.pickerHead)).children("Cover"),
+						h.div.attrs(sx(styles.pickerHead)).children(t(h, "pageTitle.cover")),
 						h.div.attrs({ id: `${p.id}-cover-grid`, ...sx(styles.covers) }).children(
 							...covers.map((c) => {
 								const look = coverOf(c)
@@ -819,7 +820,7 @@ export const PageTitle = Html.component({
 									.key(c)
 									.attrs({
 										type: "button",
-										"aria-label": look !== null && "gradient" in look ? `${look.gradient} gradient` : "Image",
+										"aria-label": look !== null && "gradient" in look ? t(h, "pageTitle.gradientGradient", { gradient: look.gradient }) : t(h, "pageTitle.image"),
 										"aria-pressed": c === cover ? "true" : "false",
 										...sx(styles.swatch, look !== null && "gradient" in look && gradients[look.gradient], c === cover && styles.swatchOn),
 									})
@@ -834,8 +835,8 @@ export const PageTitle = Html.component({
 								h.input
 									.attrs({
 										type: "url",
-										"aria-label": "Image link",
-										placeholder: "Paste an image link…",
+										"aria-label": t(h, "pageTitle.imageLink"),
+										placeholder: t(h, "pageTitle.pasteAnImageLink"),
 										autocomplete: "off",
 										"aria-invalid": model.coverLinkRefused ? "true" : undefined,
 										"aria-describedby": model.coverLinkRefused ? linkError : undefined,
@@ -843,12 +844,12 @@ export const PageTitle = Html.component({
 									})
 									.value(model.coverLink)
 									.on("input", ({ value }) => PageTitleMessage.UpdatedCoverLink({ value })),
-								h.button.attrs({ type: "submit", ...sx(styles.use) }).children("Use"),
+								h.button.attrs({ type: "submit", ...sx(styles.use) }).children(t(h, "pageTitle.use")),
 							),
 						model.coverLinkRefused &&
 							h.p
 								.attrs({ id: linkError, role: "alert", ...sx(styles.linkError) })
-								.children("Use a link that starts with https:// and points to an image."),
+								.children(t(h, "pageTitle.useALinkThat")),
 					],
 				}),
 		)
@@ -858,6 +859,6 @@ export const PageTitle = Html.component({
 const IconButton = <M>(h: Html.H<M>, icon: string, edit: boolean, picker: string, place: Style) =>
 	edit
 		? h.button
-				.attrs({ type: "button", popovertarget: picker, "aria-label": `Change icon (${iconNames.get(icon)?.split(" ")[0] ?? icon})`, ...sx(styles.icon, place, anchorName(picker)) })
+				.attrs({ type: "button", popovertarget: picker, "aria-label": t(h, "pageTitle.changeIconValue", { value: (iconNames.get(icon)?.split(" ")[0] ?? icon) }), ...sx(styles.icon, place, anchorName(picker)) })
 				.children(icon)
-		: h.span.attrs({ role: "img", "aria-label": `Page icon: ${iconNames.get(icon)?.split(" ")[0] ?? icon}`, ...sx(styles.icon, place) }).children(icon)
+		: h.span.attrs({ role: "img", "aria-label": t(h, "pageTitle.pageIconValue", { value: (iconNames.get(icon)?.split(" ")[0] ?? icon) }), ...sx(styles.icon, place) }).children(icon)

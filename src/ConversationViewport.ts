@@ -6,6 +6,7 @@ import { Button } from "./Button.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, density } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // A conversation's scrolling region, anchored to the bottom: it follows new messages until the reader
 // scrolls back, then offers "Jump to latest". Older messages loading above keep the reader's place
@@ -382,6 +383,7 @@ export const ConversationViewport = Html.component({
 	model: Schema.Struct({ following: Schema.Boolean, jump: Schema.Number, toUnread: Schema.Number, unreadAbove: Schema.Boolean }),
 	message: Message,
 	events: ConversationViewportEvents,
+	reads: { locale: localeSource },
 	slots: ["content"],
 	restore: false,
 }).make({
@@ -404,11 +406,11 @@ export const ConversationViewport = Html.component({
 			unread !== undefined && model.unreadAbove && h.div.key("unread").attrs(sx(styles.actions, styles.top)).children(
 				h.button.attrs({ type: "button", ...sx(styles.unread) }).on("click", Message.ClickedJumpToUnread()).children(
 					ArrowIcon(h, true),
-					unreadLabel ?? "Jump to unread",
+					unreadLabel ?? t(h, "conversationViewport.jumpToUnread"),
 				),
 			),
 			!model.following && h.div.key("actions").attrs(sx(styles.actions)).children(
-				Button(h, { style: styles.jump }).on("click", Message.ClickedJump()).children(ArrowIcon(h, false), "Jump to latest"),
+				Button(h, { style: styles.jump }).on("click", Message.ClickedJump()).children(ArrowIcon(h, false), t(h, "conversationViewport.jumpToLatest")),
 			),
 		)
 	},

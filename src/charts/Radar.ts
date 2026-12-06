@@ -8,6 +8,7 @@ import { chart, series as seriesVar } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { Announce, DataTable, frameStyles, Legend, slotOf } from "./Frame.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // RadarChart: a few things scored on the same handful of measures, each a shape around one center:
 // two plans by price, speed, support and storage; a candidate against the role; a model's evals this
@@ -112,6 +113,7 @@ export const RadarChart = Html.component({
 	props: RadarChartProps,
 	model: Schema.Struct({ active: Schema.NullOr(Schema.Number), keyed: Schema.Boolean, hidden: Schema.Array(Schema.String), table: Schema.Boolean }),
 	message: RadarChartMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ active: null, keyed: false, hidden: [], table: false }),
 	update: {
@@ -142,7 +144,7 @@ export const RadarChart = Html.component({
 		const base = props.id ?? "radar"
 		const axes = props.axes
 		const n = axes.length
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const all = Math.max(0, ...props.series.flatMap((s) => axes.map((a) => s.values[a.id] ?? 0)))
 		const maxOf = (a: RadarAxis) => a.max ?? props.max ?? all
 		const rings = Math.max(1, props.rings ?? 4)
@@ -172,8 +174,8 @@ export const RadarChart = Html.component({
 						.attrs({
 							tabindex: n === 0 ? undefined : "0",
 							role: "group",
-							"aria-roledescription": "radar chart",
-							"aria-label": `${props.label}. Use the arrow keys to read each measure.`,
+							"aria-roledescription": t(h, "radar.radarChart"),
+							"aria-label": t(h, "radar.labelUseTheArrow", { label: props.label }),
 							...sx(frameStyles.plot, styles.plot),
 						})
 						.on("keydown", ({ key }) => (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "Home", "End"].includes(key) ? RadarChartMessage.PressedKey({ key }) : undefined), { preventDefault: true })
@@ -210,7 +212,7 @@ export const RadarChart = Html.component({
 					h.div.attrs(sx(styles.detail)).children(
 						h.p.attrs({ "aria-hidden": "true", ...sx(styles.detailTitle) }).children(active === undefined ? "" : active.label),
 						active === undefined
-							? h.p.attrs(sx(styles.hint)).children("Point at a measure, or Tab here and use the arrows, to compare them on it.")
+							? h.p.attrs(sx(styles.hint)).children(t(h, "radar.pointAtAMeasure"))
 							: h.ul.attrs({ "aria-hidden": "true", ...sx(styles.rows) }).children(
 								rows.map(({ s, i, v }) =>
 									h.li.key(s.id).attrs(sx(styles.row)).children(
@@ -224,11 +226,11 @@ export const RadarChart = Html.component({
 				),
 			h.div.attrs(sx(styles.foot)).children(
 				Legend(h, {
-					label: "Shapes",
+					label: t(h, "radar.shapes"),
 					entries: props.series.map((s, i) => ({ id: s.id, label: s.label, color: s.color, index: i, shape: s.dashed === true ? "dashed" : "box", hidden: model.hidden.includes(s.id) })),
 					toggle: props.series.length > 1 ? (id) => RadarChartMessage.ToggledSeries({ id }) : undefined,
 				}),
-				h.button.attrs({ type: "button", "aria-pressed": model.table ? "true" : "false", ...sx(frameStyles.tableToggle) }).on("click", RadarChartMessage.ToggledTable()).children(model.table ? "Show as chart" : "Show as table"),
+				h.button.attrs({ type: "button", "aria-pressed": model.table ? "true" : "false", ...sx(frameStyles.tableToggle) }).on("click", RadarChartMessage.ToggledTable()).children(model.table ? t(h, "radar.showAsChart") : t(h, "radar.showAsTable")),
 			),
 		)
 	},

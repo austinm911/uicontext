@@ -24,6 +24,7 @@ import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { CrmRoute, SIDEBAR } from "../../routes.ts"
 import { CrmLive } from "../../services/Crm.ts"
 import { formatTime } from "../../../../domain/Time.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/reports`: how sales is doing over a period. Won and lost by month, the open pipeline by stage,
 // the win rate and how long a deal takes to win, against the period before, and each teammate's
@@ -83,6 +84,7 @@ export const ReportsPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ range: Schema.NullOr(DateRange), measure: Measure }),
 	message: ReportsPageMessage,
+	reads: { locale: localeSource },
 	queries: { deals: { query: ListDeals, args: () => ({}) } },
 }).make({
 	init: () => ({ range: null, measure: "amount" }),

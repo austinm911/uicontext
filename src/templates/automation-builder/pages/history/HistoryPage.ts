@@ -34,6 +34,7 @@ import { Callout } from "../../../../Callout.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/history`: every workflow's runs, newest first, filtered by outcome, workflow and how far back,
 // with the filters in the URL so a link shows the same runs. The open run sits beside the list with
@@ -245,6 +246,7 @@ export const HistoryPageNoDeps = Html.component({
 	props: HistoryPageProps,
 	model: HistoryPageModel,
 	message: HistoryPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		history: { query: ListHistory, args: () => ({}) },
 		workflows: { query: ListWorkflows, args: () => ({}) },

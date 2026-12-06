@@ -96,6 +96,8 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		],
 		"app-bootstrap": ["App Bootstrap", "Starts an app from its routes, with sign-in in front and the shell and pages behind it.", "src/app/createApp.ts", "src/app/AuthGate.ts", "src/app/Ids.ts", "src/app/Connection.ts"],
 		themes: ["Themes", "Color, type and spacing tokens, with light, dark and app themes you can nest.", "src/themes.stylex.ts", "src/themeValues.ts", "src/AppTheme.ts"],
+		locale: ["Locale", "One language for the app: its labels, number, date and currency formats, and reading direction.", "src/Locale.ts"],
+		"german-labels": ["German Labels", "Every piece's screen-reader labels and tooltips in German.", "src/locale/de.ts"],
 		"theme-spec": ["Theme Spec", "A design language on one sheet, drawn from its tokens, from type and color to motion.", "src/ThemeSpec.ts", "src/ThemeSignature.ts", "src/themeSpec.stylex.ts"],
 		"app-frame": [
 			"App Frame",
@@ -430,6 +432,8 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"app-bootstrap": ["app-setup", "you only need the build and the page set up, and will write the app's start yourself"],
 	themes: ["theme-spec", "you want one sheet that shows a theme, not the tokens themselves"],
 	"theme-spec": ["themes", "you want the tokens themselves, not a sheet that shows them"],
+	locale: ["german-labels", "you also want the German labels to pass it"],
+	"german-labels": ["locale", "you only need the provider, with your own labels"],
 	"app-frame": ["app-shell", "you lay out the regions yourself, without the sidebar's links and header row"],
 	button: ["toggle", "the button stays pressed until pressed again"],
 	toggle: ["toggle-group", "several pressed buttons share one value"],

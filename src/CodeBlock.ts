@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { CopyButton } from "./CopyButton.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, space, stroke, typography } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // CodeBlock: code to read and copy: an install command, an API example, a config file, the snippet
 // an agent wrote. It colors TypeScript, JavaScript, JSON and shell, numbers the lines of a whole
@@ -188,6 +189,7 @@ export const CodeBlock = Html.component({
 	props: CodeBlockProps,
 	model: Schema.Struct({ expanded: Schema.Boolean }),
 	message: Message,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ expanded: false }),
 	update: {
@@ -204,7 +206,7 @@ export const CodeBlock = Html.component({
 		const shown = long && !model.expanded ? lines.slice(0, fold) : lines
 		const marked = new Set(props.highlight ?? [])
 		const name = props.filename ?? (language === "sh" ? "Command" : "Code")
-		const copy = CopyButton(h, { key: "copy", props: { value: props.code, label: "Copy", accessibleName: `Copy ${props.filename ?? name.toLowerCase()}` } })
+		const copy = CopyButton(h, { key: "copy", props: { value: props.code, label: t(h, "codeBlock.copy"), accessibleName: `Copy ${props.filename ?? name.toLowerCase()}` } })
 		return h.div.attrs({ dir: "ltr", ...sx(styles.root) }).children(
 			props.filename === undefined
 				? h.div.attrs(sx(styles.floatingCopy)).children(copy)
@@ -229,7 +231,7 @@ export const CodeBlock = Html.component({
 						h.button
 							.attrs({ type: "button", "aria-expanded": model.expanded ? "true" : "false", ...sx(styles.foldButton) })
 							.on("click", model.expanded ? Message.ClickedShowLess() : Message.ClickedShowAll())
-							.children(model.expanded ? "Show less" : `Show all ${new Intl.NumberFormat().format(lines.length)} lines`),
+							.children(model.expanded ? t(h, "codeBlock.showLess") : t(h, "codeBlock.showAllFormatLines", { format: new Intl.NumberFormat().format(lines.length) })),
 					)
 				: null,
 		)

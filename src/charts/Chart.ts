@@ -27,6 +27,7 @@ import {
 	TrackPlot,
 } from "./Frame.ts"
 import { bands, decimate, linear, monotonePath, niceStep, niceTicks, round, stack, type Ticks, timeTicks, unitFor } from "./Scale.ts"
+import { localeSource, t, withLocale } from "../Locale.ts"
 
 // Charts: line, area, bar and combo charts on one set of axes. The app owns the data and, if it
 // wants, which series are hidden; the chart owns the reading: where the pointer or the keyboard is,
@@ -617,6 +618,7 @@ export const Chart = Html.component({
 	model: ChartModel,
 	message: ChartMessage,
 	events: ChartEvents,
+	reads: { locale: localeSource },
 	// a measurement and a reading belong to the page as it was drawn, not to history
 	restore: (model) => ({ ...model, width: 0, active: null, keyboard: false }),
 }).make({
@@ -627,7 +629,7 @@ export const Chart = Html.component({
 			// the browser reports a resting pointer again when the page moves under it; that isn't the
 			// reader taking over from the keyboard
 			if ($.model.keyboard && x === $.model.pointerX && y === $.model.pointerY) return $.model
-			const layout = chartLayout($.props, $.model.width || fallbackWidth, hiddenOf($.props, $.model))
+			const layout = chartLayout(withLocale($, $.props), $.model.width || fallbackWidth, hiddenOf($.props, $.model))
 			const inside = x >= layout.left - 8 && x <= layout.right + 8 && y >= 0 && y <= layout.height
 			const active = inside ? indexAt(layout, $.props.horizontal === true && $.props.type === "bar", x, y) : null
 			const step = $.evolve({ active, keyboard: false, pointerX: x, pointerY: y })
@@ -636,7 +638,7 @@ export const Chart = Html.component({
 		LeftPlot: ($) => ($.model.active === null || $.model.keyboard ? $.model : $.evolve({ active: null }).emit(ChartEvents.Highlighted({ x: null }))),
 		BlurredPlot: ($) => ($.model.active === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(ChartEvents.Highlighted({ x: null }))),
 		PressedKey: ($, { key }) => {
-			const layout = chartLayout($.props, $.model.width || fallbackWidth, hiddenOf($.props, $.model))
+			const layout = chartLayout(withLocale($, $.props), $.model.width || fallbackWidth, hiddenOf($.props, $.model))
 			const n = layout.keys.length
 			if (key === "Escape") return $.model.active === null ? $.model : $.evolve({ active: null, keyboard: false }).emit(ChartEvents.Highlighted({ x: null }))
 			if (key === "Enter" || key === " ") {
@@ -649,7 +651,7 @@ export const Chart = Html.component({
 			return $.evolve({ active: next, keyboard: true }).emit(ChartEvents.Highlighted({ x: layout.keys[next] ?? null }))
 		},
 		ClickedPlot: ($) => {
-			const layout = chartLayout($.props, $.model.width || fallbackWidth, hiddenOf($.props, $.model))
+			const layout = chartLayout(withLocale($, $.props), $.model.width || fallbackWidth, hiddenOf($.props, $.model))
 			const x = $.model.active === null ? undefined : layout.keys[$.model.active]
 			return x === undefined ? $.model : $.emit(ChartEvents.RequestedSelect({ x }))
 		},
@@ -684,34 +686,34 @@ export const Chart = Html.component({
 			status,
 			height,
 			empty,
-			emptyText: props.empty ?? "No data for this period.",
+			emptyText: props.empty ?? t(h, "chart.noDataForThis"),
 			error: props.error,
 			retry: ChartMessage.ClickedRetry(),
 			allHidden: allHidden ? ChartMessage.ClickedShowAll() : undefined,
 		})
 		const ready = state === undefined
-		const layout = ready ? chartLayout(props, width, hidden) : undefined
+		const layout = ready ? chartLayout(withLocale(h, props), width, hidden) : undefined
 		const legendEntries: ReadonlyArray<LegendEntry> = props.series.map((s, index) => ({
 			id: s.id, label: s.label, color: s.color, index, shape: shapeOf(props, s), hidden: hidden.includes(s.id),
 		}))
 		const canToggle = props.tableToggle !== false && status !== "loading" && status !== "error" && !empty
 		const top = (showLegend || canToggle) && h.div.attrs(sx(frameStyles.top, styles.top)).children(
-			showLegend ? Legend(h, { label: `${props.label}: series`, entries: legendEntries, toggle: (id) => ChartMessage.ClickedLegend({ id }), style: styles.legendRow }) : h.span,
+			showLegend ? Legend(h, { label: t(h, "chart.labelSeries", { label: props.label }), entries: legendEntries, toggle: (id) => ChartMessage.ClickedLegend({ id }), style: styles.legendRow }) : h.span,
 			canToggle && h.button
 				.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 				.on("click", ChartMessage.ClickedTableToggle())
-				.children(model.table ? "View as chart" : "View as table"),
+				.children(model.table ? t(h, "chart.viewAsChart") : t(h, "chart.viewAsTable")),
 		)
 		if (layout === undefined || state !== undefined) {
 			return h.figure.attrs({ "aria-label": props.label, "aria-busy": `${status === "loading"}`, ...sx(frameStyles.root) }).children(top, state)
 		}
-		const reading = model.active === null || model.active >= layout.keys.length ? undefined : readingAt(props, layout, model.active)
+		const reading = model.active === null || model.active >= layout.keys.length ? undefined : readingAt(withLocale(h, props), layout, model.active)
 		const active = reading === undefined ? null : model.active
 		const announcement = reading !== undefined && model.keyboard
 			? `${reading.title}: ${reading.rows.map((r) => `${r.label} ${r.value}`).join(", ")}${reading.total === undefined ? "" : `, total ${reading.total}`}. ${(active ?? 0) + 1} of ${layout.keys.length}.`
 			: ""
 		if (model.table) {
-			return h.figure.attrs({ "aria-label": props.label, ...sx(frameStyles.root) }).children(top, DataTable(h, tableOf(props, layout, true), true))
+			return h.figure.attrs({ "aria-label": props.label, ...sx(frameStyles.root) }).children(top, DataTable(h, tableOf(withLocale(h, props), layout, true), true))
 		}
 
 		const svg = drawPlot(h, props, layout, active, horizontal)
@@ -731,7 +733,7 @@ export const Chart = Html.component({
 				.attrs({
 					tabindex: "0",
 					role: "application",
-					"aria-roledescription": "chart",
+					"aria-roledescription": t(h, "chart.chart"),
 					"aria-label": `${props.label}. ${keyHelp}`,
 					...sx(frameStyles.plot, placeStyles.box(`${height}px`), status === "refreshing" && frameStyles.busy),
 				})
@@ -743,7 +745,7 @@ export const Chart = Html.component({
 				.on("blur", ChartMessage.BlurredPlot())
 				.children(svg, tip),
 			Announce(h, announcement),
-			DataTable(h, tableOf(props, layout, false), false),
+			DataTable(h, tableOf(withLocale(h, props), layout, false), false),
 		)
 	},
 })

@@ -25,6 +25,7 @@ import {
 	Sort,
 	Value,
 } from "./domain/Record.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // The schemas live in the domain; these names stay for code written against this module.
 export { CellState, Item, OptionTone, Outcome, Property, PropertyKind, PropertyOption, Provenance, Sort, Value }
@@ -814,17 +815,18 @@ export const ValueView = <M>(
 		readonly labelEmpty?: boolean
 	},
 ): View.Content<M, never> => {
-	const { property, value, compact, locale } = options
+	const { property, value, compact } = options
+	const locale = localeOf(h, options.locale)
 	if (isComputedKind(property.kind) && property.error !== undefined) {
 		return h.span
-			.attrs({ title: property.error, "aria-label": `Error: ${property.error}`, ...sx(styles.value, styles.failed) })
-			.children("#ERROR")
+			.attrs({ title: property.error, "aria-label": t(h, "property.errorError", { error: property.error }), ...sx(styles.value, styles.failed) })
+			.children(t(h, "property.error"))
 	}
 	if (property.kind === "rating") {
 		const max = ratingMax(property)
 		const n = typeof value === "number" ? Math.max(0, Math.min(max, Math.round(value))) : 0
 		return h.span
-			.attrs({ role: "img", "aria-label": formatValue(property, value, locale) || "No rating", ...sx(styles.stars) })
+			.attrs({ role: "img", "aria-label": formatValue(property, value, locale) || t(h, "property.noRating"), ...sx(styles.stars) })
 			.children(
 				...Array.from({ length: max }, (_, i) =>
 					h.span.key(String(i)).attrs(sx(styles.star, i < n && styles.starOn)).children("★"),
@@ -957,20 +959,20 @@ export const CellMarks = <M>(h: Html.H<M>, state: CellState | undefined) =>
 		? null
 		: [
 				state.status === "generating" &&
-					h.span.attrs({ role: "img", "aria-label": "Being filled", ...sx(styles.shimmer) }),
+					h.span.attrs({ role: "img", "aria-label": t(h, "property.beingFilled"), ...sx(styles.shimmer) }),
 				state.status === "outdated" &&
 					h.span.attrs({
 						role: "img",
-						"aria-label": state.note ?? "Inputs changed",
+						"aria-label": state.note ?? t(h, "property.inputsChanged"),
 						title: state.note,
 						...sx(styles.outdated),
 					}),
 				state.status === "error" &&
-					h.span.attrs({ title: state.note, ...sx(styles.error) }).children(state.note ?? "Failed"),
+					h.span.attrs({ title: state.note, ...sx(styles.error) }).children(state.note ?? t(h, "property.failed")),
 				state.setBy?.agent === false &&
 					h.span.attrs({
 						role: "img",
-						"aria-label": `Set by ${state.setBy.label}`,
+						"aria-label": t(h, "property.setByLabel", { label: state.setBy.label }),
 						title: state.setBy.label,
 						...sx(styles.writer),
 					}),
@@ -978,7 +980,7 @@ export const CellMarks = <M>(h: Html.H<M>, state: CellState | undefined) =>
 					h.span
 						.attrs({
 							role: "img",
-							"aria-label": `Filled by ${state.setBy.label}`,
+							"aria-label": t(h, "property.filledByLabel", { label: state.setBy.label }),
 							title: state.setBy.label,
 							...sx(styles.agent),
 						})

@@ -22,6 +22,7 @@ import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/events` and `/events/:name`: every event the product sends, with its count and trend in the
 // period; pick one to see it by day against the period before, who sends it, and its latest
@@ -102,6 +103,7 @@ export const EventsPageNoDeps = Html.component({
 	model: Schema.Struct({ query: Schema.String }),
 	message: EventsPageMessage,
 	events: EventsPageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		events: { query: ListEvents, args: ({ props }) => ({ range: props.range, segment: props.segment }) },
 		event: { query: GetEvent, args: ({ props, queries }) => {

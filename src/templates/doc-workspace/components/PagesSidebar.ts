@@ -13,6 +13,7 @@ import { GetWorkspace } from "../queries/GetWorkspace.ts"
 import { DocWorkspaceRoute } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The sidebar's page tree: favorites, the teamspaces (each a top-level page) and private pages. Every row is a link to its
 // page; the tree's own menus create, rename, move, star, duplicate and trash pages through the
@@ -133,6 +134,7 @@ export const PagesSidebarNoDeps = Html.component({
 	props: Schema.Struct({ current: Schema.NullOr(Schema.String) }),
 	model: Schema.Struct({}),
 	message: PagesSidebarMessage,
+	reads: { locale: localeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: () => ({}),

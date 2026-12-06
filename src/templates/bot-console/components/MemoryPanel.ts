@@ -10,6 +10,7 @@ import { Bot, type MemoryEntry, timeZone } from "../domain/Bot.ts"
 import { ListMemory, MemoryTag } from "../queries/ListMemory.ts"
 import { Bots, BotsLive, type MemoryChange } from "../services/Bots.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // What a bot remembers, in its side panel: correct a memory in place, forget it, approve what the
 // bot proposes to remember, or start it over. Teach it new things in the conversation.
@@ -55,6 +56,7 @@ export const MemoryPanelNoDeps = Html.component({
 	props: Schema.Struct({ bot: Bot }),
 	model: MemoryPanelModel,
 	message: MemoryPanelMessage,
+	reads: { locale: localeSource },
 	queries: { memory: { query: ListMemory, args: ({ props }) => ({ bot: props.bot.id }) } },
 	restore: () => ({ pending: null, refusal: null, outcome: null }),
 }).make({

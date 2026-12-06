@@ -25,6 +25,7 @@ import { ReloadTeam } from "../../queries/ReloadTeam.ts"
 import { homeHref, SIDEBAR, TeamAssistantRoute } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/`, `/channels/:channel` and `/channels/:channel/threads/:thread`: a channel where the team and
 // Scout work together. Mention @Scout and its message appears at once with its run status, then
@@ -200,6 +201,7 @@ export const ChannelPageNoDeps = Html.component({
 	props: ChannelPageProps,
 	model: ChannelPageModel,
 	message: ChannelPageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		detail: { query: GetChannel, args: ({ props }) => ({ id: props.channel }) },
 		settings: { query: GetSettings, args: () => ({}) },

@@ -24,6 +24,7 @@ import { TaskPage } from "./pages/tasks/TaskPage.ts"
 import { WatchOverview } from "./queries/WatchOverview.ts"
 import { homeHref, WorkRoute } from "./routes.ts"
 import { Work, WorkFixture, WorkLive } from "./services/Work.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Work's root: the sidebar of tasks beside the page, and the permissions sheet. It holds the route,
 // the clock and whether the sheet is open, and it owns the `Work` service's lifetime. On a phone the
@@ -111,6 +112,7 @@ export const WorkAppNoDeps = Html.component({
 	props: WorkAppProps,
 	model: WorkAppModel,
 	message: WorkAppMessage,
+	reads: { locale: localeSource },
 	queries: { overview: { query: WatchOverview, args: () => ({}) } },
 	restore: (model) => ({ ...model, permissions: false, notice: null, access: {} }),
 }).make({

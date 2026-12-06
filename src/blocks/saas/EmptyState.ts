@@ -6,6 +6,7 @@ import { Button, buttonStyle } from "../../Button.ts"
 import { sx } from "../../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../../tokens.stylex.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // An empty state with a next step: what isn't here, why, and the one or two things to do about it.
 // Four shapes cover most screens: a first run (nothing made yet), no search results (with a
@@ -74,6 +75,7 @@ export const EmptyState = Html.component({
 	model: Schema.Null,
 	message: EmptyStateMessage,
 	events: EmptyStateEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	update: {

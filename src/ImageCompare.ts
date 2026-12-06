@@ -6,6 +6,7 @@ import { direction, inlineKey } from "./Direction.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // ImageCompare: two pictures of the same thing, one over the other, with a line to drag between
 // them: a photo before and after editing, a page before and after a redesign, a screenshot from the
@@ -185,7 +186,7 @@ export const ImageCompare = Html.component({
 	props: ImageCompareProps,
 	model: Schema.Struct({ at: Schema.Number, mode: Schema.Literals(["slide", "side"]) }),
 	message: ImageCompareMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => ({ at: clamp(props.start ?? 50), mode: "slide" }),
 	update: {
@@ -221,10 +222,10 @@ export const ImageCompare = Html.component({
 				props.modes === true
 					? SegmentedControl(h, {
 						key: `${base}-mode`,
-						label: "Compare by",
+						label: t(h, "imageCompare.compareBy"),
 						size: "sm",
 						value: model.mode,
-						options: [{ value: "slide", label: "Slider" }, { value: "side", label: "Side by side" }],
+						options: [{ value: "slide", label: t(h, "imageCompare.slider") }, { value: "side", label: t(h, "imageCompare.sideBySide") }],
 						onChange: (v) => ImageCompareMessage.PickedMode({ mode: v === "side" ? "side" : "slide" }),
 					})
 					: null,
@@ -250,7 +251,7 @@ export const ImageCompare = Html.component({
 							.attrs({
 								role: "slider",
 								tabindex: "0",
-								"aria-label": `${props.label}: how much of ${beforeLabel} shows`,
+								"aria-label": t(h, "imageCompare.labelHowMuchOf", { label: props.label, beforeLabel }),
 								"aria-orientation": vertical ? "vertical" : "horizontal",
 								"aria-valuemin": "0",
 								"aria-valuemax": "100",

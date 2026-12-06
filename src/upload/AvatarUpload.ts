@@ -14,6 +14,7 @@ import { CropArea } from "./crop.ts"
 import { cropImage, ImageCrop } from "./ImageCrop.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Avatar Upload: a person's photo or a workspace's logo, with Upload, Change and Remove beside it.
 // Choosing, dropping or pasting a picture opens a cropper (a circle for a person, a rounded square
@@ -174,6 +175,7 @@ export const AvatarUpload = Html.component({
 	model: AvatarUploadModel,
 	message: AvatarUploadMessage,
 	events: AvatarUploadEvents,
+	reads: { locale: localeSource },
 	// object URLs don't outlive the page, and a half-done crop doesn't outlive a visit
 	restore: () => ({ editing: null, cropping: false, rendering: false, optimistic: null, refused: [], error: null, over: false }),
 }).make({
@@ -188,7 +190,7 @@ export const AvatarUpload = Html.component({
 	update: {
 		ReceivedFiles: ($, { files }) => {
 			if ($.props.disabledReason != null || $.model.rendering || files.length === 0) return $.evolve({ over: false })
-			const { accepted, refused } = checkFiles(files.slice(0, 1), $.props.accept ?? defaultAccept, 0, $.props.locale)
+			const { accepted, refused } = checkFiles(files.slice(0, 1), $.props.accept ?? defaultAccept, 0, localeOf($, $.props.locale))
 			const file = accepted[0]
 			const step = $.evolve({ over: false, refused, error: null })
 			return file === undefined ? step : step.run(OpenImage.make({ file }))
@@ -242,24 +244,24 @@ export const AvatarUpload = Html.component({
 				shown !== null && shown === optimistic
 					? h.img
 						.key(shown)
-						.attrs({ src: shown, alt: `${props.label} of ${props.name}`, width: String(size), height: String(size), ...sx(styles.photo, saving && styles.faded) })
+						.attrs({ src: shown, alt: t(h, "avatarUpload.labelOfName", { label: props.label, name: props.name }), width: String(size), height: String(size), ...sx(styles.photo, saving && styles.faded) })
 						.onMount(HoldObjectUrl({ url: shown }).pipe(Mount.map(() => Component.noop)))
 					: shown !== null
 					? h.img
 						.key(shown)
-						.attrs({ src: shown, alt: `${props.label} of ${props.name}`, width: String(size), height: String(size), ...sx(styles.photo) })
+						.attrs({ src: shown, alt: t(h, "avatarUpload.labelOfName", { label: props.label, name: props.name }), width: String(size), height: String(size), ...sx(styles.photo) })
 					: circle
 						? Avatar(h, { id: props.id ?? props.name, name: props.name }, size)
 						: h.span.attrs({ role: "img", "aria-label": props.name }).children(initials(props.name)),
 				(saving || removing) &&
-					h.span.key("spinner").attrs({ role: "status", "aria-label": saving ? "Saving" : "Removing", ...sx(styles.spinner) }).children(
+					h.span.key("spinner").attrs({ role: "status", "aria-label": saving ? t(h, "avatarUpload.saving") : t(h, "avatarUpload.removing"), ...sx(styles.spinner) }).children(
 						h.svg.attrs({ width: "20", height: "20", viewBox: "0 0 20 20", fill: "none", "aria-hidden": "true", ...sx(styles.spin) }).children(
 							h.circle.attrs({ cx: "10", cy: "10", r: "8", stroke: "currentColor", "stroke-opacity": "0.3", "stroke-width": "2.5", ...sx(iconStroke.w250) }),
 							h.path.attrs({ d: "M10 2a8 8 0 0 1 8 8", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", ...sx(iconStroke.w250) }),
 						),
 					),
 			)
-		const hint = model.refused[0]?.message ?? refusal ?? props.disabledReason ?? describeAccept(accept, props.locale)
+		const hint = model.refused[0]?.message ?? refusal ?? props.disabledReason ?? describeAccept(accept, localeOf(h, props.locale))
 		const failing = model.refused.length > 0 || refusal !== null
 		return h.div.attrs(sx(styles.root)).children(
 			picture,
@@ -270,12 +272,12 @@ export const AvatarUpload = Html.component({
 							.key("upload")
 							.attrs(sx(...buttonStyle({ size: "sm" }), styles.upload, styles.focusRing))
 							.children(
-								shown === null ? "Upload" : "Change",
+								shown === null ? t(h, "avatarUpload.upload") : t(h, "avatarUpload.change"),
 								h.input
 									.attrs({
 										type: "file",
 										accept: acceptAttribute(accept),
-										"aria-label": `${shown === null ? "Upload" : "Change"} ${props.label.toLowerCase()}`,
+										"aria-label": `${(shown === null ? t(h, "avatarUpload.upload") : t(h, "avatarUpload.change"))} ${props.label.toLowerCase()}`,
 										"aria-describedby": hintId,
 										...sx(styles.input),
 									})
@@ -285,10 +287,10 @@ export const AvatarUpload = Html.component({
 							),
 						shown !== null &&
 							Button(h, { size: "sm", emphasis: "ghost" })
-								.attrs({ "aria-label": `Remove ${props.label.toLowerCase()}` })
+								.attrs({ "aria-label": t(h, "avatarUpload.removeLabel", { label: props.label.toLowerCase() }) })
 								.disabled(saving || removing)
 								.on("click", AvatarUploadMessage.ClickedRemove())
-								.children("Remove"),
+								.children(t(h, "avatarUpload.remove")),
 					),
 				h.p.key("hint").attrs({ id: hintId, role: failing ? "alert" : undefined, ...sx(failing ? styles.error : styles.hint) }).children(hint),
 			),
@@ -296,7 +298,7 @@ export const AvatarUpload = Html.component({
 				key: "crop",
 				open: model.cropping,
 				onOpenChange: () => AvatarUploadMessage.ClickedCancelCrop(),
-				title: circle ? "Crop your photo" : "Crop the logo",
+				title: circle ? t(h, "avatarUpload.cropYourPhoto") : t(h, "avatarUpload.cropTheLogo"),
 				size: "sm",
 				children: [
 					DialogBody(h, [h.div.attrs(sx(styles.crop)).children(
@@ -312,11 +314,11 @@ export const AvatarUpload = Html.component({
 					)]),
 				],
 				footer: [
-					Button(h).on("click", AvatarUploadMessage.ClickedCancelCrop()).disabled(model.rendering).children("Cancel"),
+					Button(h).on("click", AvatarUploadMessage.ClickedCancelCrop()).disabled(model.rendering).children(t(h, "avatarUpload.cancel")),
 					Button(h, { tone: "primary" })
 						.on("click", AvatarUploadMessage.ClickedSaveCrop())
 						.disabled(model.rendering || !model.cropping || editing?.area == null)
-						.children(model.rendering ? "Saving…" : "Save"),
+						.children(model.rendering ? t(h, "avatarUpload.saving2") : t(h, "avatarUpload.save")),
 				],
 			}),
 		)

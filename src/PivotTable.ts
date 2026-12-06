@@ -6,6 +6,7 @@ import { formatNumber } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, font, space, stroke, corner } from "./tokens.stylex.ts"
+import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
 
 // PivotTable: records summed up two ways at once: revenue by region and quarter, tickets by team
 // and priority, hours by person and project. Pick what goes down the side, what goes across, and
@@ -187,6 +188,7 @@ export const PivotTable = Html.component({
 		sort: Schema.NullOr(Schema.Struct({ column: Schema.String, descending: Schema.Boolean })),
 	}),
 	message: PivotTableMessage,
+	reads: { locale: localeSource },
 }).make({
 	// null until changed: the props decide until then
 	init: () => ({ rows: null, columns: null, value: null, aggregate: null, sort: null }),
@@ -217,12 +219,12 @@ export const PivotTable = Html.component({
 		const result = pivot(props.records, { rows: rowField, columns: columnField === rowField ? null : columnField, value: valueField, aggregate })
 		const format = (n: number) =>
 			aggregate === "count" || valueField === null
-				? formatNumber(n, props.locale)
+				? formatNumber(n, localeOf(h, props.locale))
 				: valueField.format === "currency"
-				? formatNumber(n, props.locale, { style: "currency", currency: props.currency ?? "USD", maximumFractionDigits: 0 })
+				? formatNumber(n, localeOf(h, props.locale), { style: "currency", currency: currencyOf(h, props.currency) ?? "USD", maximumFractionDigits: 0 })
 				: valueField.format === "percent"
-				? formatNumber(n, props.locale, { style: "percent", maximumFractionDigits: 1 })
-				: formatNumber(n, props.locale, { maximumFractionDigits: 2 })
+				? formatNumber(n, localeOf(h, props.locale), { style: "percent", maximumFractionDigits: 1 })
+				: formatNumber(n, localeOf(h, props.locale), { maximumFractionDigits: 2 })
 		const sort = model.sort
 		const valueOf = (row: string) => (sort === null ? 0 : sort.column === "\u0000total" ? (result.rowTotals.get(row) ?? 0) : (result.cells.get(cellKey(row, sort.column)) ?? -Infinity))
 		const rowKeys = sort === null ? result.rowKeys : [...result.rowKeys].sort((a, b) => (sort.descending ? valueOf(b) - valueOf(a) : valueOf(a) - valueOf(b)))
@@ -247,17 +249,17 @@ export const PivotTable = Html.component({
 		return h.div.attrs(sx(styles.root)).children(
 			props.fixed === true
 				? null
-				: h.div.attrs({ role: "group", "aria-label": `${props.label}: how it's grouped`, ...sx(styles.controls) }).children(
+				: h.div.attrs({ role: "group", "aria-label": t(h, "pivotTable.labelHowItS", { label: props.label }), ...sx(styles.controls) }).children(
 					picker("rows", "Rows", rowField.key, dimensions.map((f) => ({ value: f.key, label: f.label })), (key) => PivotTableMessage.ChoseRows({ key })),
-					picker("columns", "Columns", hasColumns ? columnField.key : NONE, [{ value: NONE, label: "None" }, ...dimensions.filter((f) => f.key !== rowField.key).map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseColumns({ key })),
-					picker("value", "Values", valueField?.key ?? NONE, [{ value: NONE, label: "Count of records" }, ...measures.map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseValue({ key })),
+					picker("columns", "Columns", hasColumns ? columnField.key : NONE, [{ value: NONE, label: t(h, "pivotTable.none") }, ...dimensions.filter((f) => f.key !== rowField.key).map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseColumns({ key })),
+					picker("value", "Values", valueField?.key ?? NONE, [{ value: NONE, label: t(h, "pivotTable.countOfRecords") }, ...measures.map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseValue({ key })),
 					valueField === null
 						? null
-						: picker("aggregate", "Summed as", aggregate, [{ value: "sum", label: "Sum" }, { value: "average", label: "Average" }, { value: "count", label: "Count" }], (v) => PivotTableMessage.ChoseAggregate({ aggregate: v === "average" ? "average" : v === "count" ? "count" : "sum" })),
+						: picker("aggregate", "Summed as", aggregate, [{ value: "sum", label: t(h, "pivotTable.sum") }, { value: "average", label: t(h, "pivotTable.average") }, { value: "count", label: t(h, "pivotTable.count") }], (v) => PivotTableMessage.ChoseAggregate({ aggregate: v === "average" ? "average" : v === "count" ? "count" : "sum" })),
 				),
 			h.div.attrs({ tabindex: "0", role: "region", "aria-labelledby": `${base}-caption`, ...sx(styles.frame) }).children(
 				h.table.attrs(sx(styles.table)).children(
-					h.caption.attrs({ id: `${base}-caption`, ...sx(styles.caption) }).children(`${props.label}: ${measureWord} by ${rowField.label.toLowerCase()}${hasColumns ? ` and ${columnField.label.toLowerCase()}` : ""}`),
+					h.caption.attrs({ id: `${base}-caption`, ...sx(styles.caption) }).children(t(h, "pivotTable.labelMeasurewordByLabel", { label: props.label, measureWord, label2: rowField.label.toLowerCase(), value: (hasColumns ? t(h, "pivotTable.andLabel", { label: columnField.label.toLowerCase() }) : "") })),
 					h.thead.children(h.tr.children(
 						h.th.attrs({ scope: "col", ...sx(styles.corner) }).children(hasColumns ? `${rowField.label} / ${columnField.label}` : rowField.label),
 						...(hasColumns
@@ -281,7 +283,7 @@ export const PivotTable = Html.component({
 							)),
 					),
 					h.tfoot.children(h.tr.children(
-						h.th.attrs({ scope: "row", ...sx(styles.rowHead, styles.totalRow) }).children("Total"),
+						h.th.attrs({ scope: "row", ...sx(styles.rowHead, styles.totalRow) }).children(t(h, "pivotTable.total")),
 						...(hasColumns ? result.columnKeys.map((c) => h.td.key(c).attrs(sx(styles.cell, styles.totalRow)).children(format(result.columnTotals.get(c) ?? 0))) : []),
 						h.td.key("total").attrs(sx(styles.cell, styles.totalRow, hasColumns && styles.totalCol)).children(format(result.total)),
 					)),

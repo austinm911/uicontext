@@ -9,6 +9,7 @@ import { formatShort, formatValue } from "./Format.ts"
 import { series } from "./chart.stylex.ts"
 import { Announce, ChartState, DataTable, frameStyles, Legend, type LegendEntry, navigationKeys, slotOf, stepFor } from "./Frame.ts"
 import { round } from "./Scale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Donut Chart: shares of one total as a donut, the total in the middle. Hover, tap or arrow to a slice and
 // the middle reads it instead: its value and its share. Past eight slices, the smallest fold into
@@ -140,6 +141,7 @@ export const PieChart = Html.component({
 	model: PieChartModel,
 	message: PieChartMessage,
 	events: PieChartEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, active: null, keyboard: false }),
 }).make({
 	init: () => ({ active: null, keyboard: false, pointer: "", hidden: [], table: false }),
@@ -182,13 +184,13 @@ export const PieChart = Html.component({
 		const all = slices.reduce((sum, d) => sum + d.value, 0)
 		const size = props.size ?? 200
 		const status = props.status ?? "ready"
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const share = (v: number) => formatValue(total === 0 ? 0 : v / total, { style: "percent", digits: v / total < 0.01 ? 1 : 0 }, locale)
 		const state = ChartState(h, {
 			status,
 			height: size,
 			empty: all === 0,
-			emptyText: props.empty ?? "Nothing to show yet.",
+			emptyText: props.empty ?? t(h, "pieChart.nothingToShowYet"),
 			error: props.error,
 			retry: PieChartMessage.ClickedRetry(),
 			allHidden: all > 0 && total === 0 ? PieChartMessage.ClickedShowAll() : undefined,
@@ -197,11 +199,11 @@ export const PieChart = Html.component({
 			id: d.id, label: d.label, color: d.color, index: d.index, shape: "box", hidden: hidden.includes(d.id),
 			value: hidden.includes(d.id) ? undefined : share(d.value),
 		}))
-		const legend = Legend(h, { label: `${props.label}: slices`, entries, toggle: (id) => PieChartMessage.ClickedLegend({ id }), style: styles.legend })
+		const legend = Legend(h, { label: t(h, "pieChart.labelSlices", { label: props.label }), entries, toggle: (id) => PieChartMessage.ClickedLegend({ id }), style: styles.legend })
 		const toggle = props.tableToggle !== false && state === undefined && h.button
 			.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 			.on("click", PieChartMessage.ClickedTableToggle())
-			.children(model.table ? "View as chart" : "View as table")
+			.children(model.table ? t(h, "pieChart.viewAsChart") : t(h, "pieChart.viewAsTable"))
 		const table = {
 			caption: `${props.label}.`,
 			columns: ["Slice", "Value", "Share"],
@@ -228,7 +230,7 @@ export const PieChart = Html.component({
 		})
 		const reading = active === undefined ? undefined : `${active.label}: ${formatValue(active.value, props.format, locale)}, ${share(active.value)} of ${formatValue(total, props.format, locale)}.`
 		const center = active === undefined
-			? [h.span.key("v").attrs(sx(styles.value)).children(formatShort(total, props.format, locale)), h.span.key("c").attrs(sx(styles.caption)).children(props.center ?? "Total")]
+			? [h.span.key("v").attrs(sx(styles.value)).children(formatShort(total, props.format, locale)), h.span.key("c").attrs(sx(styles.caption)).children(props.center ?? t(h, "pieChart.total"))]
 			: [h.span.key("v").attrs(sx(styles.value)).children(formatShort(active.value, props.format, locale)), h.span.key("c").attrs(sx(styles.caption)).children(`${active.label} · ${share(active.value)}`)]
 		return h.figure.attrs({ "aria-label": props.label, "aria-busy": `${status === "refreshing"}`, ...sx(frameStyles.root) }).children(
 			h.div.attrs(sx(frameStyles.top)).children(h.span, toggle),
@@ -237,8 +239,8 @@ export const PieChart = Html.component({
 					.attrs({
 						tabindex: "0",
 						role: "application",
-						"aria-roledescription": "donut chart",
-						"aria-label": `${props.label}. Total ${formatValue(total, props.format, locale)}. Use the arrow keys to read each slice.`,
+						"aria-roledescription": t(h, "pieChart.donutChart"),
+						"aria-label": t(h, "pieChart.labelTotalFormatvalueUse", { label: props.label, formatValue: formatValue(total, props.format, locale) }),
 						...sx(styles.figure, styles.size(`${size}px`)),
 					})
 					.on("keydown", ({ key }) => (navigationKeys.has(key) || key === "Enter" || key === " " || (key === "Escape" && model.active !== null) ? PieChartMessage.PressedKey({ key }) : undefined), { preventDefault: true })

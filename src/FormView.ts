@@ -26,6 +26,7 @@ import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Form View: a public form over a collection. Each response asks to create one record. It's the
 // `form` layout of a View: `view.form` (a FormConfig) says which fields it asks, in what order, with
@@ -1175,7 +1176,7 @@ const Control = (
 								type: "button",
 								role: "radio",
 								"aria-checked": n === value ? "true" : "false",
-								"aria-label": n === 1 ? "1 star" : `${n} stars`,
+								"aria-label": n === 1 ? t(h, "formView.star") : t(h, "formView.nStars", { n }),
 								"aria-disabled": locked ? "true" : undefined,
 								tabindex: tabbable ? "0" : "-1",
 								...sx(styles.starButton, on && styles.starOn, invalid && !on && styles.starInvalid),
@@ -1185,7 +1186,7 @@ const Control = (
 							.children(StarIcon(h, on))
 					}),
 				),
-				h.span.attrs({ "aria-hidden": "true", ...sx(styles.starCaption) }).children(value === 0 ? "" : `${value} of ${max}`),
+				h.span.attrs({ "aria-hidden": "true", ...sx(styles.starCaption) }).children(value === 0 ? "" : t(h, "formView.valueOfMax", { value, max })),
 			)
 		}
 		case "checkbox":
@@ -1194,12 +1195,12 @@ const Control = (
 			const links = Array.isArray(held) ? held : []
 			return h.div.attrs({ ...sx(styles.field) }).children(
 				links.length > 0 &&
-					h.ul.attrs({ "aria-label": `${asked.label}: ${links.length} added`, ...sx(styles.links) }).children(
+					h.ul.attrs({ "aria-label": t(h, "formView.labelLengthAdded", { label: asked.label, length: links.length }), ...sx(styles.links) }).children(
 						...links.map((url) =>
 							h.li.key(url).attrs({ title: url, ...sx(styles.link) }).children(
 								h.span.attrs(sx(styles.linkName)).children(fileName(url)),
 								h.button
-									.attrs({ type: "button", "aria-label": `Remove ${fileName(url)}`, ...sx(styles.remove) })
+									.attrs({ type: "button", "aria-label": t(h, "formView.removeFilename", { fileName: fileName(url) }), ...sx(styles.remove) })
 									.on("click", FormViewMessage.RemovedLink({ field: asked.key, url }))
 									.children("×"),
 							),
@@ -1208,7 +1209,7 @@ const Control = (
 				h.div.attrs(sx(styles.row)).children(
 					Input(h, { invalid, style: [styles.control, styles.grow] })
 						.ref(InputRef.at(asked.key))
-						.attrs({ ...common, type: "url", inputmode: "url", autocomplete: "url", placeholder: "https://…" })
+						.attrs({ ...common, type: "url", inputmode: "url", autocomplete: "url", placeholder: t(h, "formView.https") })
 						.value(draft)
 						.on("input", ({ value }) => FormViewMessage.ChangedDraft({ field: asked.key, text: value }))
 						.on(
@@ -1217,9 +1218,9 @@ const Control = (
 							{ preventDefault: true },
 						),
 					Button(h, { emphasis: "outline", style: styles.control })
-						.attrs({ "aria-label": `Add link to ${asked.label}` })
+						.attrs({ "aria-label": t(h, "formView.addLinkToLabel", { label: asked.label }) })
 						.on("click", FormViewMessage.AddedLink({ field: asked.key }))
-						.children("Add link"),
+						.children(t(h, "formView.addLink")),
 				),
 			)
 		}
@@ -1236,7 +1237,7 @@ const Control = (
 						id: ids.id,
 						type: "search",
 						autocomplete: "off",
-						placeholder: `Search ${(field.relation?.target ?? asked.label).toLocaleLowerCase()}…`,
+						placeholder: t(h, "formView.searchTolocalelowercase", { toLocaleLowerCase: (field.relation?.target ?? asked.label).toLocaleLowerCase() }),
 						"aria-controls": listId,
 						// named by the question it answers, not only its placeholder
 						"aria-labelledby": ids.labelId,
@@ -1247,7 +1248,7 @@ const Control = (
 					.value(draft)
 					.on("input", ({ value }) => FormViewMessage.ChangedDraft({ field: asked.key, text: value })),
 				options.length === 0
-					? h.p.attrs({ role: "status", ...sx(styles.noMatch) }).children(`No ${field.relation?.target?.toLowerCase() ?? "records"} match “${draft.trim()}”.`)
+					? h.p.attrs({ role: "status", ...sx(styles.noMatch) }).children(t(h, "formView.noValueMatchDraft", { value: (field.relation?.target?.toLowerCase() ?? t(h, "formView.records")), draft: draft.trim() }))
 					: h.ul.attrs({ ...group(single ? "radiogroup" : "group"), id: listId, ...sx(styles.options) }).children(
 							...options.map((option, index) => {
 								const on = picked.includes(option.value)
@@ -1334,7 +1335,7 @@ const NativeSelect = (
 		.on("change", ({ value }) => change(value))
 		.children(
 			h.option.attrs({ value: "", disabled: asked.required ? "" : undefined }).children(
-				asked.field.kind === "person" ? "Choose someone…" : "Choose…",
+				asked.field.kind === "person" ? t(h, "formView.chooseSomeone") : t(h, "formView.choose"),
 			),
 			...(asked.field.options ?? []).map((o) => h.option.key(o.value).attrs({ value: o.value }).children(o.label)),
 		)
@@ -1364,11 +1365,11 @@ const Question = (
 	const grouped = (asked.field.kind === "select" && choiceCards(asked.field)) || ["multiSelect", "rating", "relation"].includes(asked.field.kind)
 	const mark = asked.required && [
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.star) }).children("*"),
-		h.span.attrs(sx(styles.srOnly)).children(" (required)"),
+		h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.required")),
 	]
 	const count =
 		(asked.field.kind === "multiSelect" || asked.field.kind === "relation") && Array.isArray(held) && held.length > 0
-			? h.span.attrs(sx(styles.count)).children(`${held.length} selected`)
+			? h.span.attrs(sx(styles.count)).children(t(h, "formView.lengthSelected", { length: held.length }))
 			: null
 	const errorLine = h.p.attrs({ id: errorId, ...sx(error === undefined ? styles.hiddenError : styles.error) }).children(
 		error !== undefined && ErrorMark(h),
@@ -1436,7 +1437,7 @@ const Panel = (
 			Button(h, { emphasis: "outline" })
 				.attrs({ "data-action": "submit-another" })
 				.on("click", FormViewMessage.ClickedSubmitAnother())
-				.children("Submit another response"),
+				.children(t(h, "formView.submitAnotherResponse")),
 	)
 
 // --- update helpers ------------------------------------------------------------------------------
@@ -1455,7 +1456,7 @@ export const FormView = Html.component({
 	props: FormViewProps,
 	model: FormViewModel,
 	message: FormViewMessage,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	events: FormViewEvents,
 	slots: ["share"],
 }).make({
@@ -1611,13 +1612,13 @@ export const FormView = Html.component({
 							.children(
 								refusal !== null &&
 									h.div.key(`refusal-${model.request ?? ""}`).attrs({ role: "alert", ...sx(styles.alert) }).children(
-										h.p.attrs(sx(styles.alertTitle)).children("We couldn't take this response"),
+										h.p.attrs(sx(styles.alertTitle)).children(t(h, "formView.weCouldnTTake")),
 										h.p.attrs(sx(styles.alertText)).children(refusal),
 									),
 								model.attempt > 0 && errors.length > 0 &&
 									h.div.key(`summary-${model.attempt}`).attrs({ role: "alert", ...sx(styles.alert) }).children(
 										h.p.attrs(sx(styles.alertTitle)).children(
-											errors.length === 1 ? "Fix 1 field to submit" : `Fix ${errors.length} fields to submit`,
+											errors.length === 1 ? t(h, "formView.fixFieldToSubmit") : t(h, "formView.fixLengthFieldsTo", { length: errors.length }),
 										),
 										h.ul.attrs(sx(styles.alertList)).children(
 											...errors.map(({ asked, message }) =>
@@ -1640,20 +1641,18 @@ export const FormView = Html.component({
 										r?._tag === "Invalid" ? r.errors[0] : undefined,
 										model.drafts[asked.key] ?? "",
 										submitting,
-										props.locale,
+										localeOf(h, props.locale),
 									)
 								}),
 								h.div.attrs(sx(styles.footer)).children(
-									h.p.attrs(sx(styles.footerNote)).children("Never submit passwords or payment details through this form."),
+									h.p.attrs(sx(styles.footerNote)).children(t(h, "formView.neverSubmitPasswordsOr")),
 									Button(h, { tone: "primary", type: "submit", style: styles.submit })
 										.attrs({ "aria-disabled": submitting ? "true" : undefined, "data-action": "submit" })
 										.children(
-											submitting
-												? h.span.attrs(sx(styles.busy)).children(
+											submitting ? h.span.attrs(sx(styles.busy)).children(
 														h.span.attrs({ "aria-hidden": "true", ...sx(styles.spinner) }),
-														"Submitting…",
-													)
-												: (config.submitLabel ?? "Submit"),
+														t(h, "formView.submitting"),
+													) : (config.submitLabel ?? t(h, "formView.submit")),
 										),
 								),
 							)
@@ -1666,10 +1665,10 @@ export const FormView = Html.component({
 						h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(config.title),
 						config.description !== undefined && phase !== "submitted" && h.p.attrs(sx(styles.description)).children(config.description),
 						anyRequired && fillable(phase) && h.p.attrs(sx(styles.requiredNote)).children(
-							"Fields marked ",
+							t(h, "formView.fieldsMarked"),
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.star, styles.starInline) }).children("*"),
-							h.span.attrs(sx(styles.srOnly)).children("with an asterisk"),
-							" are required.",
+							h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.withAnAsterisk")),
+							t(h, "formView.areRequired"),
 						),
 					),
 					body,

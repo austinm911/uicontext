@@ -16,6 +16,7 @@ import { GetBudget } from "../../queries/GetBudget.ts"
 import { ListModels } from "../../queries/ListModels.ts"
 import { WorkspacesLive } from "../../services/Workspaces.ts"
 import { workspaceHref } from "../../routes.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/usage`: what the agents cost. Spend against the runner's budget (when it sets one), tokens and
 // spend by model and by repository, and the workspaces that cost the most, sorted by cost or tokens.
@@ -69,6 +70,7 @@ export const UsagePageNoDeps = Html.component({
 	props: UsagePageProps,
 	model: Schema.Struct({ by: Schema.Literals(["cost", "tokens"]) }),
 	message: UsagePageMessage,
+	reads: { locale: localeSource },
 	queries: { budget: { query: GetBudget, args: () => ({}) }, models: { query: ListModels, args: () => ({}) } },
 }).make({
 	init: () => ({ by: "cost" as const }),

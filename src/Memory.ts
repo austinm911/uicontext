@@ -17,6 +17,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Memory: what an agent remembers in one scope. Each entry says what it is, where it came from and
 // when. A person corrects it in place, forgets it (after a confirmation that quotes it), approves or
@@ -405,6 +406,7 @@ export const MemoryViewer = Html.component({
 	model: MemoryViewerModel,
 	message: MemoryViewerMessage,
 	events: MemoryViewerEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce() }),
 }).make({
 	init: () => ({ nonce: makeRequestNonce(), seq: 0, editing: null, forgetting: null, resetting: 0, query: "" }),
@@ -536,13 +538,13 @@ export const MemoryViewer = Html.component({
 					editing === null
 						? h.p.attrs(sx(styles.text)).children(e.text)
 						: h.form
-								.attrs({ "aria-label": "Correct this memory", "aria-busy": saving ? "true" : undefined, ...sx(field.label) })
+								.attrs({ "aria-label": t(h, "memory.correctThisMemory"), "aria-busy": saving ? "true" : undefined, ...sx(field.label) })
 								.on("submit", MemoryViewerMessage.SubmittedCorrection())
 								.children(
 									h.textarea
 										.key("draft")
 										.attrs({
-											"aria-label": "What it should remember",
+											"aria-label": t(h, "memory.whatItShouldRemember"),
 											readonly: saving ? "" : undefined,
 											...sx(field.input, styles.textarea),
 										})
@@ -556,11 +558,11 @@ export const MemoryViewer = Html.component({
 											Button(h, { size: "sm", tone: "primary", type: "submit" })
 												.attrs({ "aria-disabled": saving ? "true" : undefined })
 												.disabled(!saving && !canSubmit(model, p))
-												.children(saving ? "Saving…" : "Save"),
+												.children(saving ? t(h, "memory.saving") : t(h, "memory.save")),
 											Button(h, { size: "sm", emphasis: "ghost" })
 												.disabled(saving)
 												.on("click", MemoryViewerMessage.ClickedCancelCorrection())
-												.children("Cancel"),
+												.children(t(h, "memory.cancel")),
 										),
 								),
 					e.error !== undefined && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(e.error),
@@ -581,34 +583,34 @@ export const MemoryViewer = Html.component({
 						e.state === "proposed" &&
 							p.can.includes("approve") &&
 							Button(h, { size: "sm", tone: "primary" })
-								.attrs({ "aria-label": `Approve: ${e.text}` })
+								.attrs({ "aria-label": t(h, "memory.approveText", { text: e.text }) })
 								.disabled(!may(p, "approve", e.id))
 								.on("click", MemoryViewerMessage.ClickedApprove({ entry: e.id }))
-								.children(busy("approve", e.id) ? "Approving…" : "Approve"),
+								.children(busy("approve", e.id) ? t(h, "memory.approving") : t(h, "memory.approve")),
 						e.state === "proposed" &&
 							p.can.includes("approve") &&
 							Button(h, { size: "sm" })
-								.attrs({ "aria-label": `Reject: ${e.text}` })
+								.attrs({ "aria-label": t(h, "memory.rejectText", { text: e.text }) })
 								.disabled(!may(p, "approve", e.id))
 								.on("click", MemoryViewerMessage.ClickedReject({ entry: e.id }))
-								.children("Reject"),
+								.children(t(h, "memory.reject")),
 						e.state === "remembered" &&
 							e.readOnly === undefined &&
 							editing === null &&
 							p.can.includes("correct") &&
 							Button(h, { size: "sm", emphasis: "ghost" })
-								.attrs({ "aria-label": `Correct: ${e.text}` })
+								.attrs({ "aria-label": t(h, "memory.correctText", { text: e.text }) })
 								.disabled(!canStartCorrection(model, p, e.id))
 								.on("click", MemoryViewerMessage.ClickedCorrect({ entry: e.id }))
-								.children(busy("correct", e.id) ? "Saving…" : "Correct"),
+								.children(busy("correct", e.id) ? t(h, "memory.saving") : t(h, "memory.correct")),
 						e.state === "remembered" &&
 							e.readOnly === undefined &&
 							p.can.includes("forget") &&
 							Button(h, { size: "sm", emphasis: "ghost", tone: "danger" })
-								.attrs({ "aria-label": `Forget: ${e.text}` })
+								.attrs({ "aria-label": t(h, "memory.forgetText", { text: e.text }) })
 								.disabled(!may(p, "forget", e.id))
 								.on("click", MemoryViewerMessage.ClickedForget({ entry: e.id }))
-								.children(busy("forget", e.id) ? "Forgetting…" : "Forget"),
+								.children(busy("forget", e.id) ? t(h, "memory.forgetting") : t(h, "memory.forget")),
 						),
 					),
 				)
@@ -616,27 +618,27 @@ export const MemoryViewer = Html.component({
 
 		const body =
 			p.status === "loading"
-				? SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 4 })
+				? SkeletonList(h, { label: t(h, "memory.loadingLabel", { label: p.label.toLowerCase() }), shape: "rows", count: 4 })
 				: p.entries.length === 0
-					? EmptyState(h, p.empty ?? { title: "Nothing remembered yet" })
+					? EmptyState(h, p.empty ?? { title: t(h, "memory.nothingRememberedYet") })
 					: shown.length === 0
 						? h.div.attrs(sx(styles.row)).children(
-								h.p.attrs({ role: "status", ...sx(styles.sub) }).children(`Nothing remembered matches “${model.query.trim()}”.`),
-								Button(h, { size: "sm", emphasis: "ghost" }).on("click", MemoryViewerMessage.ClickedClearQuery()).children("Clear search"),
+								h.p.attrs({ role: "status", ...sx(styles.sub) }).children(t(h, "memory.nothingRememberedMatchesQuery", { query: model.query.trim() })),
+								Button(h, { size: "sm", emphasis: "ghost" }).on("click", MemoryViewerMessage.ClickedClearQuery()).children(t(h, "memory.clearSearch")),
 							)
 						: h.div.attrs(sx(styles.wrap)).children(
 							proposed.length > 0 &&
 								h.section
 									.key("review")
-									.attrs({ "aria-label": "To review", ...sx(styles.group) })
+									.attrs({ "aria-label": t(h, "memory.toReview"), ...sx(styles.group) })
 									.children(
-										h.h4.attrs(sx(styles.groupHead)).children(`To review (${proposed.length})`),
+										h.h4.attrs(sx(styles.groupHead)).children(t(h, "memory.toReviewLength", { length: proposed.length })),
 										h.ul.attrs(sx(styles.list)).children(...proposed.map(entryView)),
 									),
 							...groups.map((g, i) =>
 								h.section
 									.key(g.name ?? `group-${i}`)
-									.attrs({ "aria-label": g.name ?? "Remembered", ...sx(styles.group) })
+									.attrs({ "aria-label": g.name ?? t(h, "memory.remembered"), ...sx(styles.group) })
 									.children(
 										g.name !== undefined && h.h4.attrs(sx(styles.groupHead)).children(g.name),
 										h.ul.attrs(sx(styles.list)).children(...g.entries.map(entryView)),
@@ -662,8 +664,8 @@ export const MemoryViewer = Html.component({
 							.checked(p.memory.state === "on")
 							.disabled(!canSwitch(p))
 							.on("change", ({ checked }) => MemoryViewerMessage.ToggledMemory({ on: checked })),
-						p.memory.label ?? "Use memory",
-						p.memory.state === "locked" && StatusBadge(h, { tone: "neutral", label: "Locked" }),
+						p.memory.label ?? t(h, "memory.useMemory"),
+						p.memory.state === "locked" && StatusBadge(h, { tone: "neutral", label: t(h, "memory.locked") }),
 					),
 			),
 			p.notice !== undefined && h.div.key("notice").children(Callout(h, p.notice, p.notice.text)),
@@ -671,12 +673,12 @@ export const MemoryViewer = Html.component({
 			correctionHidden(model, p) &&
 				h.div.key("hidden-correction").attrs(sx(styles.row)).children(
 					h.p.attrs({ role: "status", ...sx(styles.sub) }).children(
-						saving ? "Saving correction…" : "Return to the original entry to continue editing your draft.",
+						saving ? t(h, "memory.savingCorrection") : t(h, "memory.returnToTheOriginal"),
 					),
 					Button(h, { size: "sm", emphasis: "ghost" })
 						.disabled(saving)
 						.on("click", MemoryViewerMessage.ClickedCancelCorrection())
-						.children("Cancel correction"),
+						.children(t(h, "memory.cancelCorrection")),
 				),
 			(p.entries.length > 0 || p.can.includes("import")) &&
 				p.status !== "loading" &&
@@ -686,8 +688,8 @@ export const MemoryViewer = Html.component({
 							.ref(Search)
 							.attrs({
 								type: "search",
-								placeholder: "Search memory",
-								"aria-label": "Search memory",
+								placeholder: t(h, "memory.searchMemory"),
+								"aria-label": t(h, "memory.searchMemory"),
 								...sx(field.input, styles.search),
 							})
 							.value(model.query)
@@ -696,7 +698,7 @@ export const MemoryViewer = Html.component({
 					p.can.includes("import") &&
 						// a label styled as a button: the native file picker, reachable by keyboard
 						h.label.attrs(sx(...buttonStyle({ size: "sm", emphasis: "outline" }), styles.importLabel)).children(
-							pending?.action === "import" ? "Importing…" : "Import notes",
+							pending?.action === "import" ? t(h, "memory.importing") : t(h, "memory.importNotes"),
 							h.input
 								.key(`import-${p.entries.length}`)
 								.attrs({ type: "file", multiple: "", accept: ".md,.txt,.json,text/markdown,text/plain,application/json", ...sx(styles.fileInput) })
@@ -711,20 +713,16 @@ export const MemoryViewer = Html.component({
 					.key("reset")
 					.attrs(sx(styles.danger))
 					.children(
-						h.p.attrs(sx(styles.meta)).children(p.resetText ?? "Reset removes everything remembered here."),
+						h.p.attrs(sx(styles.meta)).children(p.resetText ?? t(h, "memory.resetRemovesEverythingRemembered")),
 						Button(h, { size: "sm", tone: "danger", emphasis: "outline" })
 							.disabled(!canReset(p))
 							.on("click", MemoryViewerMessage.ClickedReset())
-							.children(pending?.action === "reset" ? "Resetting…" : "Reset memory"),
+							.children(pending?.action === "reset" ? t(h, "memory.resetting") : t(h, "memory.resetMemory")),
 					),
 			ConfirmDialog(h, {
 				open: forgetting !== undefined || model.resetting > 0,
 				title:
-					forgetting !== undefined
-						? "Forget this?"
-						: model.resetting === 1
-							? "Reset all memory?"
-							: "Are you sure? This can't be undone.",
+					forgetting !== undefined ? t(h, "memory.forgetThis") : (model.resetting === 1 ? t(h, "memory.resetAllMemory") : t(h, "memory.areYouSureThis")),
 				description:
 					forgetting !== undefined
 						? `“${forgetting.text}” The agent won't use it again.`
@@ -732,7 +730,7 @@ export const MemoryViewer = Html.component({
 							? (p.resetText ?? "Everything remembered here is removed.")
 							: resetDescription(p),
 				confirmDisabled: forgetting === undefined && hasResetScope(p) && !canReset(p),
-				confirmLabel: forgetting !== undefined ? "Forget" : model.resetting === 1 ? "Continue" : "Reset memory",
+				confirmLabel: forgetting !== undefined ? t(h, "memory.forget") : (model.resetting === 1 ? t(h, "memory.continue") : t(h, "memory.resetMemory")),
 				onCancel: MemoryViewerMessage.ClickedCancel(),
 				onConfirm:
 					forgetting !== undefined

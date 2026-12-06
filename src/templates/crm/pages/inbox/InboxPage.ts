@@ -26,6 +26,7 @@ import { ListPeople } from "../../queries/ListPeople.ts"
 import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { companyHref, CrmRoute, dealHref, emailHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/inbox` and `/inbox/:id`: the emails logged against deals and people, newest first, beside the
 // one being read. Each email links to who sent it, their company and the deal, and turns into a
@@ -117,7 +118,7 @@ export const InboxPageNoDeps = Html.component({
 		companies: { query: ListCompanies, args: () => ({}) },
 		deals: { query: ListDeals, args: () => ({}) },
 	},
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
 	init: () => ({ query: "", folder: "all" }),
 	subscriptions: ($) => [InboxAgent($)],

@@ -9,6 +9,7 @@ import { type Style, sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { fieldId, type FormError } from "./Form.ts"
 import { safeArea } from "../safeArea.stylex.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // The frame around a form's fields: sections with a heading beside or above them, rows of two
 // fields that stack in a narrow container, the error summary at the top of a long form, the actions
@@ -275,7 +276,7 @@ export const SaveBar = <M>(
 						? "Unsaved changes"
 						: formatCount(options.changes, "unsaved change")
 	const busy = options.state === "saving"
-	return h.div.attrs({ role: "region", "aria-label": "Unsaved changes", ...sx(styles.bar) }).children(
+	return h.div.attrs({ role: "region", "aria-label": t(h, "formLayout.unsavedChanges"), ...sx(styles.bar) }).children(
 		h.p.attrs({ role: options.state === "failed" ? "alert" : "status", "aria-live": "polite", ...sx(styles.barText, options.state === "failed" && styles.barError) }).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.barDot, options.state === "saved" && styles.barDotSaved, options.state === "failed" && styles.barDotFailed) }),
 			text,
@@ -283,10 +284,10 @@ export const SaveBar = <M>(
 		options.state === "saved"
 			? null
 			: h.div.attrs(sx(styles.barActions)).children(
-					Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy).on("click", options.onDiscard).children("Discard"),
+					Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy).on("click", options.onDiscard).children(t(h, "formLayout.discard")),
 					Button(h, { size: "sm", tone: "primary", type: "submit" })
 						.attrs({ "aria-disabled": busy ? "true" : undefined })
-						.children(busy ? "Saving…" : options.state === "failed" ? "Try again" : (options.saveLabel ?? "Save changes")),
+						.children(busy ? t(h, "formLayout.saving") : (options.state === "failed" ? t(h, "formLayout.tryAgain") : (options.saveLabel ?? t(h, "formLayout.saveChanges")))),
 				),
 	)
 }
@@ -364,12 +365,12 @@ export const LeaveDialog = <M>(
 		open: options.open,
 		alert: true,
 		size: "sm",
-		title: "Discard unsaved changes?",
+		title: t(h, "formLayout.discardUnsavedChanges"),
 		description: `Your changes${options.subject === undefined ? "" : ` to ${options.subject}`} haven't been saved. If you leave, they'll be lost.`,
 		onOpenChange: () => options.onStay,
 		children: [],
 		footer: [
-			Button(h, {}).on("click", options.onStay).children("Keep editing"),
-			Button(h, { tone: "danger" }).on("click", options.onLeave).children("Discard and leave"),
+			Button(h, {}).on("click", options.onStay).children(t(h, "formLayout.keepEditing")),
+			Button(h, { tone: "danger" }).on("click", options.onLeave).children(t(h, "formLayout.discardAndLeave")),
 		],
 	})

@@ -35,6 +35,7 @@ import {
 	startOfMonth,
 	UnavailableDates,
 } from "./dates/DateMath.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // DatePicker: a DateField with a calendar beside it. The calendar opens from its button or with
 // Alt+ArrowDown: the arrow keys move by day and week, PageUp and PageDown by month (with Shift, by
@@ -163,6 +164,7 @@ export const DatePicker = Html.component({
 	model: DatePickerModel,
 	message: DatePickerMessage,
 	events: DatePickerEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, open: false }),
 }).make({
 	init: () => ({ open: false, month: null, text: "" }),
@@ -237,10 +239,10 @@ export const DatePicker = Html.component({
 			.attrs({
 				type: "button",
 				popovertarget: popoverId,
-				"aria-label": `Choose ${p.label.toLowerCase()}`,
+				"aria-label": t(h, "datePicker.chooseLabel", { label: p.label.toLowerCase() }),
 				"aria-haspopup": "dialog",
 				"aria-expanded": model.open ? "true" : "false",
-				title: "Open calendar (Alt+↓)",
+				title: t(h, "datePicker.openCalendarAlt"),
 				...sx(pickerStyles.trigger),
 			})
 			.disabled(p.disabled === true)
@@ -280,15 +282,15 @@ export const DatePicker = Html.component({
 				.children(
 					h.div.attrs(sx(pickerStyles.sheetHeader)).children(
 						h.h2.attrs(sx(pickerStyles.sheetTitle)).children(p.label),
-						h.button.attrs({ type: "button", ...sx(pickerStyles.text) }).on("click", DatePickerMessage.ClickedDone()).children("Done"),
+						h.button.attrs({ type: "button", ...sx(pickerStyles.text) }).on("click", DatePickerMessage.ClickedDone()).children(t(h, "datePicker.done")),
 					),
 					h.div.attrs(sx(pickerStyles.body)).children(
 						p.typing !== false && p.readOnly !== true && h.div.children(
 							h.input
 								.attrs({
 									type: "text",
-									placeholder: "Type a date, like “next fri”",
-									"aria-label": "Type a date",
+									placeholder: t(h, "datePicker.typeADateLike"),
+									"aria-label": t(h, "datePicker.typeADate"),
 									"aria-describedby": `${id}-typed`,
 									enterkeyhint: "done",
 									autocomplete: "off",
@@ -299,11 +301,7 @@ export const DatePicker = Html.component({
 								.on("input", ({ value }) => DatePickerMessage.UpdatedText({ text: value }))
 								.on("keydown", ({ key, composing }) => (key === "Enter" && !composing ? DatePickerMessage.SubmittedText() : undefined), { preventDefault: true }),
 							h.p.attrs({ id: `${id}-typed`, "aria-live": "polite", ...sx(pickerStyles.naturalHint, model.text.trim() !== "" && (typed === null || typedProblem !== null) && pickerStyles.naturalWrong) }).children(
-								model.text.trim() === ""
-									? ""
-									: typed === null
-										? "Not a date yet. Try “tomorrow”, “in 2 weeks” or “Mar 5”."
-										: typedProblem ?? `${formatDate(typed, p.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}. Press Enter to pick it.`,
+								model.text.trim() === "" ? "" : (typed === null ? t(h, "datePicker.notADateYet") : (typedProblem ?? t(h, "datePicker.formatdatePressEnterTo", { formatDate: formatDate(typed, p.locale, { weekday: "long", year: "numeric", month: "long", day: "numeric" }) }))),
 							),
 						),
 						KitCalendar(h, {
@@ -328,11 +326,11 @@ export const DatePicker = Html.component({
 									h.div.attrs(sx(pickerStyles.header)).children(
 										h.div.attrs(sx(pickerStyles.jump)).children(
 											h.select
-												.attrs({ "aria-label": "Month", ...sx(pickerStyles.jumpSelect) })
+												.attrs({ "aria-label": t(h, "datePicker.month"), ...sx(pickerStyles.jumpSelect) })
 												.on("change", ({ value }) => DatePickerMessage.PickedMonthOption({ month: value }))
 												.children(months.map((name, i) => h.option.key(String(i)).attrs({ value: String(i + 1) }).selected(partsOf(month)!.month === i + 1).children(name))),
 											h.select
-												.attrs({ "aria-label": "Year", ...sx(pickerStyles.jumpSelect) })
+												.attrs({ "aria-label": t(h, "datePicker.year"), ...sx(pickerStyles.jumpSelect) })
 												.on("change", ({ value }) => DatePickerMessage.PickedYearOption({ year: value }))
 												.children(
 													Array.from({ length: lastYear - firstYear + 1 }, (_, i) => lastYear - i).map((y) =>
@@ -340,8 +338,8 @@ export const DatePicker = Html.component({
 													),
 												),
 										),
-										calendar.previous(h.button.attrs({ "aria-label": "Previous month", "aria-keyshortcuts": "PageUp", ...sx(pickerStyles.nav) })).children(icon(chevronPath.previous, true)),
-										calendar.next(h.button.attrs({ "aria-label": "Next month", "aria-keyshortcuts": "PageDown", ...sx(pickerStyles.nav) })).children(icon(chevronPath.next, true)),
+										calendar.previous(h.button.attrs({ "aria-label": t(h, "datePicker.previousMonth"), "aria-keyshortcuts": "PageUp", ...sx(pickerStyles.nav) })).children(icon(chevronPath.previous, true)),
+										calendar.next(h.button.attrs({ "aria-label": t(h, "datePicker.nextMonth"), "aria-keyshortcuts": "PageDown", ...sx(pickerStyles.nav) })).children(icon(chevronPath.next, true)),
 									),
 									shown.heading(h.h2.attrs(sx(styles.hidden))).children(shown.title),
 									shown.grid(h.table.attrs(sx(pickerStyles.grid))).children(
@@ -365,12 +363,12 @@ export const DatePicker = Html.component({
 							},
 						}),
 						h.div.attrs(sx(pickerStyles.footer)).children(
-							h.span.children(p.value === null ? "No date" : formatDate(p.value, p.locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" })),
+							h.span.children(p.value === null ? t(h, "datePicker.noDate") : formatDate(p.value, p.locale, { weekday: "short", month: "short", day: "numeric", year: "numeric" })),
 							h.button
 								.attrs({ type: "button", ...sx(pickerStyles.text) })
 								.disabled(!todayAllowed || p.readOnly === true || p.disabled === true)
 								.on("click", DatePickerMessage.ClickedToday())
-								.children("Today"),
+								.children(t(h, "datePicker.today")),
 						),
 					),
 				),

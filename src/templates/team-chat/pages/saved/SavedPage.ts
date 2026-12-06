@@ -18,6 +18,7 @@ import { GetSaved } from "../../queries/GetSaved.ts"
 import { conversationHref, threadHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/saved`: messages the reader saved for later. Each can get a reminder (in 20 minutes, tomorrow
 // morning…), be marked done, or be unsaved. A reminder whose time has come is marked Due and sorts to
@@ -77,6 +78,7 @@ export const SavedPageNoDeps = Html.component({
 		unsaved: Schema.Array(Schema.String),
 	}),
 	message: SavedPageMessage,
+	reads: { locale: localeSource },
 	queries: { saved: { query: GetSaved, args: () => ({}) } },
 }).make({
 	init: () => ({ filter: "open" as const, done: [], reminders: [], unsaved: [] }),

@@ -8,6 +8,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { Citation } from "./Cite.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Tool Call: what an assistant's tools did, as calm one-line rows in its answer. A finished call
 // reads in the past tense with what it found ("Searched the web · 8 sources"); a running one reads
@@ -235,7 +236,7 @@ export const callLabel = (call: ToolCall) => (running(call) ? (call.active ?? ca
 const Payload = <M>(h: Html.H<M>, key: string, label: string, value: string) => [
 	h.div.attrs(sx(styles.payloadHead)).children(
 		h.span.attrs(sx(styles.label)).children(label),
-		CopyButton(h, { key, props: { value, label: "Copy", accessibleName: `Copy ${label.toLowerCase()}` } }),
+		CopyButton(h, { key, props: { value, label: t(h, "toolCall.copy"), accessibleName: `Copy ${label.toLowerCase()}` } }),
 	),
 	h.pre.attrs(sx(styles.code)).children(value),
 ]
@@ -277,7 +278,7 @@ export const ToolCallRow = <M>(h: Html.H<M>, call: ToolCall, options: { readonly
 	return h.details.key(call.id).attrs(sx(styles.call, stylex.defaultMarker())).children(
 		h.summary.attrs(sx(styles.summary)).children(...head, icon(h, "M4 6l4 4 4-4", styles.chevron, 12)),
 		h.div.attrs(sx(styles.body)).children(
-			sources.length > 0 && h.ul.attrs({ "aria-label": "Sources", ...sx(styles.sources) }).children(...sources.map((s) => SourceRow(h, s))),
+			sources.length > 0 && h.ul.attrs({ "aria-label": t(h, "toolCall.sources"), ...sx(styles.sources) }).children(...sources.map((s) => SourceRow(h, s))),
 			sources.length === 0 && call.input !== undefined && Payload(h, `${prefix}:input`, "Input", call.input),
 			sources.length === 0 && call.result !== undefined && Payload(h, `${prefix}:result`, "Result", call.result),
 		),

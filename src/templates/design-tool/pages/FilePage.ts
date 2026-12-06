@@ -36,6 +36,7 @@ import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../servic
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { formatNumber } from "../../../domain/Format.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The design editor for one file: pages, layers, assets and the agent on the left, the canvas with
 // its toolbar and the agent's prompt bar in the middle, and the properties panel on the right, which
@@ -607,6 +608,7 @@ export const FilePageNoDeps = Html.component({
 	props: FilePageProps,
 	model: FilePageModel,
 	message: FilePageMessage,
+	reads: { locale: localeSource },
 	restore: (model) => ({
 		...model, openPaint: null, presenting: null, trail: [], naming: null, draftPin: null, save: "saved" as const, tick: 0, moved: 0, nonce: makeRequestNonce(),
 		runs: model.runs.map((r) => (r.status === "working" ? { ...r, status: "stopped" as const, building: null, cursor: null, ended: r.started } : r)),

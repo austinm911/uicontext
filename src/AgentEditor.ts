@@ -15,6 +15,7 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Agent Settings: one agent's identity and settings. `AgentAvatar` and `AgentCard` show who an agent is in
 // lists, galleries and headers; `AgentEditor` is its settings form: name, description and
@@ -270,6 +271,7 @@ export const AgentCard = Html.component({
 	model: Schema.Null,
 	message: AgentCardMessage,
 	events: AgentCardEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [AgentCardAgent($)],
@@ -312,10 +314,10 @@ export const AgentCard = Html.component({
 						Button(h, { size: "sm" })
 							.disabled(!canAsk(p))
 							.on("click", AgentCardMessage.ClickedRequestAccess())
-							.children(pendingOf(p.outcome) === "access" ? "Asking…" : "Request access"),
+							.children(pendingOf(p.outcome) === "access" ? t(h, "agentEditor.asking") : t(h, "agentEditor.requestAccess")),
 					),
 				p.access === "requested" &&
-					h.p.attrs({ role: "status", ...sx(cardStyles.asked) }).children("Access requested"),
+					h.p.attrs({ role: "status", ...sx(cardStyles.asked) }).children(t(h, "agentEditor.accessRequested")),
 				// why the star is off, in view: a disabled button takes no focus and a title never showed on touch
 				p.primary?.disabled !== undefined &&
 					h.p.attrs({ id: reasonId, ...sx(cardStyles.reason) }).children(p.primary.disabled),
@@ -885,6 +887,7 @@ export const AgentEditor = Html.component({
 	model: AgentEditorModel,
 	message: AgentEditorMessage,
 	events: AgentEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ drafts: noTexts, base: noTexts, sent: false, caret: -1, confirming: false, typedName: "" }),
 	subscriptions: ($) => [AgentEditorAgent($)],
@@ -1026,14 +1029,14 @@ export const AgentEditor = Html.component({
 						p.can.includes("publish") &&
 							(version?.state === "draft" || version?.state === "changed") &&
 							dirty.length > 0 &&
-							h.span.attrs({ id: `${base}-publish-why`, ...sx(styles.publishReason) }).children("Save your changes first"),
+							h.span.attrs({ id: `${base}-publish-why`, ...sx(styles.publishReason) }).children(t(h, "agentEditor.saveYourChangesFirst")),
 						p.can.includes("publish") &&
 							(version?.state === "draft" || version?.state === "changed") &&
 							Button(h, { size: "sm", tone: "primary" })
 								.disabled(!canPublish(model, p))
 								.attrs({ "aria-describedby": dirty.length > 0 ? `${base}-publish-why` : undefined })
 								.on("click", AgentEditorMessage.ClickedPublish())
-								.children(pending === "publish" ? "Publishing…" : "Publish"),
+								.children(pending === "publish" ? t(h, "agentEditor.publishing") : t(h, "agentEditor.publish")),
 					),
 			),
 			locked(p) &&
@@ -1043,12 +1046,12 @@ export const AgentEditor = Html.component({
 					.children(
 						h.p
 							.attrs(sx(styles.footerText))
-							.children("This is the live version. Changes go into a draft that you publish when it's ready."),
+							.children(t(h, "agentEditor.thisIsTheLive")),
 						p.can.includes("edit") &&
 							Button(h, { size: "sm", tone: "primary", emphasis: "soft" })
 								.disabled(!canOpenDraft(p))
 								.on("click", AgentEditorMessage.ClickedEdit())
-								.children(pending === "edit" ? "Opening…" : "Edit"),
+								.children(pending === "edit" ? t(h, "agentEditor.opening") : t(h, "agentEditor.edit")),
 					),
 			p.readOnly !== undefined && h.div.key("readonly").children(Callout(h, p.readOnly, p.readOnly.text)),
 			refusalOf(p.outcome) !== null &&
@@ -1059,12 +1062,12 @@ export const AgentEditor = Html.component({
 				),
 			h.form
 				.key("form")
-				.attrs({ "aria-label": `Settings for ${p.name}`, novalidate: "" })
+				.attrs({ "aria-label": t(h, "agentEditor.settingsForName", { name: p.name }), novalidate: "" })
 				.on("submit", AgentEditorMessage.SubmittedSave())
 				.children(
 					h.fieldset.attrs(sx(styles.fieldset)).disabled(!canEdit).children(
 						h.label.attrs(sx(field.label)).children(
-							h.span.attrs(sx(styles.labelText)).children("Name"),
+							h.span.attrs(sx(styles.labelText)).children(t(h, "agentEditor.name")),
 							h.input
 								.attrs({
 									type: "text",
@@ -1079,7 +1082,7 @@ export const AgentEditor = Html.component({
 						),
 						p.description !== undefined &&
 							h.label.attrs(sx(field.label)).children(
-								h.span.attrs(sx(styles.labelText)).children("Description"),
+								h.span.attrs(sx(styles.labelText)).children(t(h, "agentEditor.description")),
 								h.input
 									.attrs({ type: "text", name: "description", autocomplete: "off", ...sx(field.input) })
 									.value(shown(model, p, "description"))
@@ -1089,14 +1092,14 @@ export const AgentEditor = Html.component({
 							h.div.attrs(sx(styles.labelRow)).children(
 								h.label
 									.attrs({ for: `${base}-instructions`, ...sx(styles.labelText) })
-									.children(p.instructions.label ?? "Instructions"),
+									.children(p.instructions.label ?? t(h, "agentEditor.instructions")),
 								(p.instructions.tokens ?? []).length > 0 &&
 									h.select
-										.attrs({ "aria-label": "Insert a field at the caret", ...sx(field.input, styles.insert) })
+										.attrs({ "aria-label": t(h, "agentEditor.insertAFieldAt"), ...sx(field.input, styles.insert) })
 										.value("")
 										.on("change", ({ value }) => AgentEditorMessage.ChoseToken({ insert: value }))
 										.children(
-											h.option.key("").attrs({ value: "" }).children("Insert field…"),
+											h.option.key("").attrs({ value: "" }).children(t(h, "agentEditor.insertField")),
 											...(p.instructions.tokens ?? []).map((t) =>
 												h.option.key(t.insert).attrs({ value: t.insert }).children(t.label),
 											),
@@ -1130,12 +1133,12 @@ export const AgentEditor = Html.component({
 						),
 						p.model !== undefined &&
 							h.fieldset.key("model").attrs(sx(styles.group)).children(
-								h.legend.attrs(sx(styles.legend)).children(p.model.label ?? "Model"),
+								h.legend.attrs(sx(styles.legend)).children(p.model.label ?? t(h, "agentEditor.model")),
 								p.model.hint !== undefined && h.p.attrs(sx(styles.groupHint)).children(p.model.hint),
 								h.select
 									.attrs({
 										name: "model",
-										"aria-label": p.model.label ?? "Model",
+										"aria-label": p.model.label ?? t(h, "agentEditor.model"),
 										"aria-describedby": `${base}-model-note`,
 										...sx(field.input, styles.select),
 									})
@@ -1156,9 +1159,7 @@ export const AgentEditor = Html.component({
 								h.p
 									.attrs({ id: `${base}-model-note`, ...sx(styles.groupHint) })
 									.children(
-										pending === "model"
-											? "Changing…"
-											: (selectedModel?.description ?? selectedModel?.note ?? ""),
+										pending === "model" ? t(h, "agentEditor.changing") : ((selectedModel?.description ?? selectedModel?.note) ?? ""),
 									),
 							),
 						...(p.choices ?? []).map((c) =>
@@ -1183,10 +1184,10 @@ export const AgentEditor = Html.component({
 						),
 						p.tools !== undefined &&
 							h.fieldset.key("tools").attrs(sx(styles.group)).children(
-								h.legend.attrs(sx(styles.legend)).children(p.tools.label ?? "Tools"),
+								h.legend.attrs(sx(styles.legend)).children(p.tools.label ?? t(h, "agentEditor.tools")),
 								p.tools.hint !== undefined && h.p.attrs(sx(styles.groupHint)).children(p.tools.hint),
 								p.tools.items.length === 0
-									? h.p.attrs(sx(styles.none)).children("No tools are available.")
+									? h.p.attrs(sx(styles.none)).children(t(h, "agentEditor.noToolsAreAvailable"))
 									: h.ul.attrs(sx(styles.options)).children(
 											...p.tools.items.map((t) =>
 												optionRow(
@@ -1204,10 +1205,10 @@ export const AgentEditor = Html.component({
 							),
 						p.knowledge !== undefined &&
 							h.fieldset.key("knowledge").attrs(sx(styles.group)).children(
-								h.legend.attrs(sx(styles.legend)).children(p.knowledge.label ?? "Knowledge"),
+								h.legend.attrs(sx(styles.legend)).children(p.knowledge.label ?? t(h, "agentEditor.knowledge")),
 								p.knowledge.hint !== undefined && h.p.attrs(sx(styles.groupHint)).children(p.knowledge.hint),
 								p.knowledge.items.length === 0
-									? h.p.attrs(sx(styles.none)).children("Nothing added yet.")
+									? h.p.attrs(sx(styles.none)).children(t(h, "agentEditor.nothingAddedYet"))
 									: h.ul.attrs(sx(styles.sources)).children(
 											...p.knowledge.items.map((s) =>
 												h.li.key(s.id).attrs(sx(styles.source)).children(
@@ -1220,10 +1221,10 @@ export const AgentEditor = Html.component({
 															s.detail !== undefined && h.span.attrs(sx(styles.sourceDetail)).children(s.detail),
 														),
 													Button(h, { size: "sm", emphasis: "ghost" })
-														.attrs({ "aria-label": `Remove ${s.label}` })
+														.attrs({ "aria-label": t(h, "agentEditor.removeLabel", { label: s.label }) })
 														.disabled(busy)
 														.on("click", AgentEditorMessage.ClickedRemoveKnowledge({ source: s.id }))
-														.children("Remove"),
+														.children(t(h, "agentEditor.remove")),
 												),
 											),
 										),
@@ -1232,7 +1233,7 @@ export const AgentEditor = Html.component({
 										Button(h, { size: "sm" })
 											.disabled(busy)
 											.on("click", AgentEditorMessage.ClickedAddKnowledge())
-											.children(pending === "knowledge" ? "Adding…" : p.knowledge.addLabel),
+											.children(pending === "knowledge" ? t(h, "agentEditor.adding") : p.knowledge.addLabel),
 									),
 							),
 					),
@@ -1241,19 +1242,13 @@ export const AgentEditor = Html.component({
 							h.p
 								.attrs({ role: "status", ...sx(styles.footerText, dirty.length > 0 && styles.dirtyText) })
 								.children(
-									pending === "save"
-										? "Saving…"
-										: dirty.length > 0
-											? "Unsaved changes"
-											: pending === "tool" || pending === "choice"
-												? "Saving…"
-												: "",
+									pending === "save" ? t(h, "agentEditor.saving") : (dirty.length > 0 ? t(h, "agentEditor.unsavedChanges") : (pending === "tool" || pending === "choice" ? t(h, "agentEditor.saving") : "")),
 								),
 							Button(h, { size: "sm", emphasis: "ghost" })
 								.disabled(dirty.length === 0)
 								.on("click", AgentEditorMessage.ClickedDiscard())
-								.children("Discard"),
-							Button(h, { size: "sm", tone: "primary", type: "submit" }).disabled(!canSave(model, p)).children("Save"),
+								.children(t(h, "agentEditor.discard")),
+							Button(h, { size: "sm", tone: "primary", type: "submit" }).disabled(!canSave(model, p)).children(t(h, "agentEditor.save")),
 						),
 				),
 			p.can.includes("delete") &&
@@ -1264,11 +1259,11 @@ export const AgentEditor = Html.component({
 						h.div
 							.attrs(sx(styles.labelRow))
 							.children(
-								h.span.attrs(sx(styles.groupHint)).children(p.deletion?.consequences ?? "Deleting can't be undone."),
+								h.span.attrs(sx(styles.groupHint)).children(p.deletion?.consequences ?? t(h, "agentEditor.deletingCanTBe")),
 								Button(h, { size: "sm", tone: "danger", emphasis: "outline" })
 									.disabled(!canDelete(p))
 									.on("click", AgentEditorMessage.ClickedDelete())
-									.children(pending === "delete" ? "Deleting…" : deleteLabel),
+									.children(pending === "delete" ? t(h, "agentEditor.deleting") : deleteLabel),
 							),
 					),
 			ConfirmDialog(h, {
@@ -1284,7 +1279,7 @@ export const AgentEditor = Html.component({
 						? [
 								DialogBody(h, [
 									h.label.attrs(sx(field.label)).children(
-										h.span.children("Type ", h.strong.children(p.name), " to confirm"),
+										h.span.children(t(h, "agentEditor.type"), h.strong.children(p.name), t(h, "agentEditor.toConfirm")),
 										h.input
 											.attrs({ type: "text", autocomplete: "off", spellcheck: "false", ...sx(field.input) })
 											.value(model.typedName)

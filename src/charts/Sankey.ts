@@ -8,6 +8,7 @@ import { series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { frameStyles, slotOf } from "./Frame.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // SankeyChart: where things go from one stage to the next, as bands as wide as how many went: visits
 // from each source to signup and on to paid, a budget from income to spending, tickets from channel to
@@ -222,6 +223,7 @@ export const SankeyChart = Html.component({
 	model: Schema.Struct({ active: Schema.NullOr(Schema.String), table: Schema.Boolean }),
 	message: SankeyChartMessage,
 	events: SankeyChartEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ active: null, table: false }),
 	update: {
@@ -233,8 +235,8 @@ export const SankeyChart = Html.component({
 		const props = h.props
 		const base = props.id ?? "sankey"
 		const layout = sankeyLayout(props.nodes, props.links)
-		const fmt = (n: number) => formatValue(n, props.format, props.locale)
-		const share = (n: number, of: number) => formatValue(of <= 0 ? 0 : n / of, { style: "percent", digits: 0 }, props.locale)
+		const fmt = (n: number) => formatValue(n, props.format, localeOf(h, props.locale))
+		const share = (n: number, of: number) => formatValue(of <= 0 ? 0 : n / of, { style: "percent", digits: 0 }, localeOf(h, props.locale))
 		const x = (column: number) => (layout.columns <= 1 ? 0 : (column / (layout.columns - 1)) * (W - BAR))
 		const placed = new Map(layout.nodes.map((p) => [p.node.id, p]))
 		const active = model.active === null ? undefined : placed.get(model.active)
@@ -307,17 +309,17 @@ export const SankeyChart = Html.component({
 				h.button
 					.attrs({ type: "button", "aria-expanded": model.table ? "true" : "false", "aria-controls": `${base}-table`, ...sx(styles.toggle) })
 					.on("click", SankeyChartMessage.ToggledTable())
-					.children(model.table ? "Hide table" : "Show as table"),
+					.children(model.table ? t(h, "sankey.hideTable") : t(h, "sankey.showAsTable")),
 			),
 			model.table
 				? h.table.attrs({ id: `${base}-table`, ...sx(styles.table) }).children(
-					h.caption.attrs(sx(frameStyles.srOnly)).children(`${props.label}, every flow`),
+					h.caption.attrs(sx(frameStyles.srOnly)).children(t(h, "sankey.labelEveryFlow", { label: props.label })),
 					h.thead.children(
 						h.tr.children(
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("From"),
-							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("To"),
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Amount"),
-							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children("Share of from"),
+							h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "sankey.from")),
+							h.th.attrs({ scope: "col", ...sx(styles.th) }).children(t(h, "sankey.to")),
+							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children(t(h, "sankey.amount")),
+							h.th.attrs({ scope: "col", ...sx(styles.th, styles.num) }).children(t(h, "sankey.shareOfFrom")),
 						),
 					),
 					h.tbody.children(

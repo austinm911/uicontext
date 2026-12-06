@@ -8,6 +8,7 @@ import { Ring } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Agent Plan and Checklist: what an agent did and what it plans to do.
 //
@@ -191,14 +192,14 @@ export interface AgentPlanOptions<M, R = never> {
 const Payload = <M>(h: Html.H<M>, key: string, label: string, value: string) => [
 	h.div.attrs(sx(styles.codeHead)).children(
 		h.span.attrs(sx(styles.label)).children(label),
-		CopyButton(h, { key, props: { value, label: "Copy", accessibleName: `Copy ${label.toLowerCase()}` } }),
+		CopyButton(h, { key, props: { value, label: t(h, "agentPlan.copy"), accessibleName: `Copy ${label.toLowerCase()}` } }),
 	),
 	h.pre.attrs({ dir: "ltr", ...sx(styles.code) }).children(value),
 ]
 
 export const AgentPlan = <M, R = never>(h: Html.H<M>, options: AgentPlanOptions<M, R>) =>
 	h.ol
-		.attrs({ "aria-label": options.label ?? "Steps", ...sx(styles.timeline) })
+		.attrs({ "aria-label": options.label ?? t(h, "agentPlan.steps"), ...sx(styles.timeline) })
 		.children(
 			...options.steps.map((step, i) => {
 				const retry = step.status === "failed" ? options.onRetry?.(step) : undefined
@@ -242,7 +243,7 @@ export const AgentPlan = <M, R = never>(h: Html.H<M>, options: AgentPlanOptions<
 								(showsError || retry !== undefined) &&
 									h.div.attrs(sx(styles.errorRow)).children(
 										showsError && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(step.error),
-										retry !== undefined && Button(h, { size: "sm", emphasis: "outline" }).on("click", retry).children("Retry"),
+										retry !== undefined && Button(h, { size: "sm", emphasis: "outline" }).on("click", retry).children(t(h, "agentPlan.retry")),
 									),
 								detail,
 							),
@@ -265,7 +266,7 @@ export const Checklist = <M>(
 	},
 ) => {
 	const plan = options.look === "plan"
-	return h.ul.attrs({ "aria-label": options.label ?? "Plan", "aria-live": "polite", ...sx(styles.list, plan && styles.planList) }).children(
+	return h.ul.attrs({ "aria-label": options.label ?? t(h, "agentPlan.plan"), "aria-live": "polite", ...sx(styles.list, plan && styles.planList) }).children(
 		...options.items.map((item) =>
 			h.li
 				.key(item.id)
@@ -274,12 +275,12 @@ export const Checklist = <M>(
 					Ring(
 						h,
 						item.status === "done"
-							? { _tag: "Ring", color: plan ? color.success : color.done, progress: 1, mark: "check", label: "Done" }
+							? { _tag: "Ring", color: plan ? color.success : color.done, progress: 1, mark: "check", label: t(h, "agentPlan.done") }
 							: item.status === "in-progress"
 								? plan
-									? { _tag: "Ring", color: color.info, progress: 0, label: "Now" }
-									: { _tag: "Ring", color: color.caution, progress: 0.5, label: "In progress" }
-								: { _tag: "Ring", color: plan ? color.lineStrong : color.faint, progress: 0, label: "Not started" },
+									? { _tag: "Ring", color: color.info, progress: 0, label: t(h, "agentPlan.now") }
+									: { _tag: "Ring", color: color.caution, progress: 0.5, label: t(h, "agentPlan.inProgress") }
+								: { _tag: "Ring", color: plan ? color.lineStrong : color.faint, progress: 0, label: t(h, "agentPlan.notStarted") },
 					),
 					h.span.attrs(sx(
 						item.status === "done" && (plan ? styles.planDone : styles.done),

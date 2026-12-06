@@ -13,6 +13,7 @@ import { Prose } from "../Prose.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 import { only } from "../Emit.ts"
+import { localeSource } from "../Locale.ts"
 
 const Message = UiSchema.TaggedEnum({
 	Searched: { query: Schema.String },
@@ -57,6 +58,7 @@ export const IssueWorkspace = Html.component({
 	model: Schema.Struct({ query: Schema.String, status: Schema.String, selected: Schema.NullOr(Schema.String) }),
 	message: Message,
 	events: DetailEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ query: "", status: "", selected: null }),
 	update: {

@@ -7,6 +7,7 @@ import { chart, series } from "./chart.stylex.ts"
 import type { ChartColor, ChartDatum, ChartFormat } from "./Data.ts"
 import { formatValue } from "./Format.ts"
 import { slotOf } from "./Frame.ts"
+import { localeOf, t } from "../Locale.ts"
 
 // Funnel: how many reach each step, as bars against the first step, with the share that made it
 // and the drop from the step before. Every number is written out, so the list reads the same to
@@ -94,7 +95,7 @@ export const funnelRates = (steps: ReadonlyArray<ChartDatum>) => {
 
 /** Steps toward a goal as bars against the first, with the share that made it and the drop between. */
 export const Funnel = <M>(h: Html.H<M>, options: FunnelOptions<M>) => {
-	const locale = options.locale
+	const locale = localeOf(h, options.locale)
 	const percent = (v: number) => formatValue(v, { style: "percent", digits: v > 0 && v < 0.1 ? 1 : 0 }, locale)
 	const rates = funnelRates(options.steps)
 	return h.ol.attrs({ "aria-label": options.label, ...sx(slotOf(options.color, 0), styles.root, options.style) }).children(
@@ -107,7 +108,7 @@ export const Funnel = <M>(h: Html.H<M>, options: FunnelOptions<M>) => {
 				h.span.key("figures").attrs(sx(styles.figures)).children(
 					h.span.attrs(sx(styles.value)).children(formatValue(step.value, options.format, locale)),
 					i > 0 && h.span.attrs(sx(styles.share)).children(percent(step.ofFirst)),
-					i > 0 && h.span.attrs(sx(styles.srOnly)).children(` of ${rates[0]?.label ?? "the first step"}`),
+					i > 0 && h.span.attrs(sx(styles.srOnly)).children(t(h, "funnel.ofValue", { value: (rates[0]?.label ?? t(h, "funnel.theFirstStep")) })),
 				),
 			]
 			const select = options.select
@@ -116,10 +117,10 @@ export const Funnel = <M>(h: Html.H<M>, options: FunnelOptions<M>) => {
 				: h.button.attrs({ type: "button", "aria-pressed": `${options.selected === step.id}`, ...sx(styles.row, styles.button, options.selected === step.id && styles.pressed) }).on("click", select(step.id)).children(...content)
 			return h.li.key(step.id).attrs(sx(styles.step)).children(
 				i > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.drop) }).children(
-					`${percent(step.fromBefore)} continued · ${formatValue(Math.max(0, (rates[i - 1]?.value ?? 0) - step.value), options.format, locale)} dropped`,
+					t(h, "funnel.percentContinuedFormatvalueDropped", { percent: percent(step.fromBefore), formatValue: formatValue(Math.max(0, (rates[i - 1]?.value ?? 0) - step.value), options.format, locale) }),
 				),
 				row,
-				i > 0 && h.span.attrs(sx(styles.srOnly)).children(`, ${percent(step.fromBefore)} of the step before`),
+				i > 0 && h.span.attrs(sx(styles.srOnly)).children(t(h, "funnel.percentOfTheStep", { percent: percent(step.fromBefore) })),
 			)
 		}),
 	)

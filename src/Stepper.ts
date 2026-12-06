@@ -6,6 +6,7 @@ import { Schema } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Stepper: where someone is in a flow of several steps, such as a sign-up wizard, an import or
 // workspace setup. Each step is complete, current, upcoming, or has an error to fix; optional steps
@@ -162,7 +163,7 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 	const vertical = options.orientation === "vertical"
 	const statuses = stepStatus(options.steps, options.current, options.errors, options.completed)
 	const total = options.steps.length
-	return h.nav.attrs({ "aria-label": options.label ?? "Progress", ...sx(styles.root, options.style) }).children(
+	return h.nav.attrs({ "aria-label": options.label ?? t(h, "stepper.progress"), ...sx(styles.root, options.style) }).children(
 		h.ol.attrs(sx(styles.list, vertical ? styles.vertical : styles.horizontal)).children(
 			options.steps.map((step, index) => {
 				const status = statuses[index]!
@@ -176,7 +177,7 @@ export const Stepper = <M, S extends Step>(h: Html.H<M>, options: StepperOptions
 				const text = h.span.attrs({ "aria-hidden": "true", ...sx(styles.text, !vertical && styles.textNarrow) }).children(
 					h.span.attrs(sx(styles.title, status === "upcoming" && styles.titleMuted, status === "error" && styles.titleError)).children(
 						step.title,
-						step.optional === true ? h.span.attrs(sx(styles.optional)).children(" · Optional") : null,
+						step.optional === true ? h.span.attrs(sx(styles.optional)).children(t(h, "stepper.optional")) : null,
 					),
 					// a word break between title and description; the grid drops it
 					step.description === undefined ? null : " ",
@@ -210,8 +211,8 @@ const Caption = <M>(h: Html.H<M>, steps: ReadonlyArray<Step>, statuses: Readonly
 	const step = steps[index]
 	if (step === undefined) return null
 	return h.div.attrs({ "aria-hidden": "true", ...sx(styles.caption) }).children(
-		h.span.attrs(sx(styles.captionStep)).children(`Step ${index + 1} of ${total}`),
-		h.span.attrs(sx(styles.title)).children(step.title, step.optional === true ? h.span.attrs(sx(styles.optional)).children(" · Optional") : null),
+		h.span.attrs(sx(styles.captionStep)).children(t(h, "stepper.stepNOfTotal", { n: index + 1, total })),
+		h.span.attrs(sx(styles.title)).children(step.title, step.optional === true ? h.span.attrs(sx(styles.optional)).children(t(h, "stepper.optional")) : null),
 		step.description === undefined ? null : h.span.attrs(sx(styles.description)).children(step.description),
 	)
 }

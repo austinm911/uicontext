@@ -6,6 +6,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { mirrorInRtl } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Pagination: move through a long list a page at a time. It shows where you are ("21–40 of 1,284"),
 // the pages around the current one with the first and last always in reach, previous and next, and
@@ -167,14 +168,14 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 			: total === null
 				? [span, noun]
 				: [span, ` of ${formatNumber(total)}${noun}`]
-	return h.nav.attrs({ "aria-label": options.label ?? "Pagination", ...sx(styles.root, options.style) }).children(
+	return h.nav.attrs({ "aria-label": options.label ?? t(h, "pagination.pagination"), ...sx(styles.root, options.style) }).children(
 		h.div.attrs(sx(styles.bar)).children(
 			h.span.attrs({ role: "status", ...sx(styles.range) }).children(...range),
 			h.div.attrs(sx(styles.end)).children(
 				options.pageSizes === undefined || options.onPageSize === undefined
 					? null
 					: h.label.attrs(sx(styles.size)).children(
-							"Rows per page",
+							t(h, "pagination.rowsPerPage"),
 							Select(h, { style: styles.select })
 								.attrs({ disabled: disabled ? "" : undefined })
 								.on("change", ({ value }) => {
@@ -188,7 +189,7 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 					h.li.children(
 						goTo(page - 1, { "aria-label": "Previous page", ...sx(styles.page, styles.step) }, disabled || page <= 1).children(
 							Arrow(h, "M10 4L6 8l4 4"),
-							h.span.attrs(sx(styles.stepLabel)).children("Previous"),
+							h.span.attrs(sx(styles.stepLabel)).children(t(h, "pagination.previous")),
 						),
 					),
 					...(pages === null
@@ -204,10 +205,10 @@ export const Pagination = <M>(h: Html.H<M>, options: PaginationOptions<M>) => {
 											}, disabled).children(formatNumber(item)),
 								)
 							)),
-					pages === null ? null : h.li.attrs(sx(styles.compact)).children(`Page ${formatNumber(page)} of ${formatNumber(pages)}`),
+					pages === null ? null : h.li.attrs(sx(styles.compact)).children(t(h, "pagination.pageFormatnumberOfFormatnumber", { formatNumber: formatNumber(page), formatNumber2: formatNumber(pages) })),
 					h.li.children(
 						goTo(page + 1, { "aria-label": "Next page", ...sx(styles.page, styles.step) }, disabled || !hasNext).children(
-							h.span.attrs(sx(styles.stepLabel)).children("Next"),
+							h.span.attrs(sx(styles.stepLabel)).children(t(h, "pagination.next")),
 							Arrow(h, "M6 4l4 4-4 4"),
 						),
 					),

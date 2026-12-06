@@ -16,6 +16,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/teamspaces/:id`: a teamspace's members and permissions. Who may find and join it (open, closed
 // or private), what members may do with its pages by default, and its members with their roles.
@@ -103,6 +104,7 @@ export const TeamspacePageNoDeps = Html.component({
 	props: TeamspacePageProps,
 	model: Schema.Struct({}),
 	message: TeamspacePageMessage,
+	reads: { locale: localeSource },
 	queries: { workspace: { query: GetWorkspace, args: () => ({}) } },
 }).make({
 	init: () => ({}),

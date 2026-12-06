@@ -14,6 +14,7 @@ import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { Callout } from "./Callout.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Shell Pane: a session's workspace as panes: the shell's output (`Terminal`), the files
 // (`FileTree`), one file (`FileEditor`), and a switcher between panes (`PaneSwitcher`).
@@ -364,9 +365,9 @@ export const Terminal = <M>(
 	},
 ) =>
 	options.status === "loading"
-		? SkeletonList(h, { label: `Loading ${options.label.toLowerCase()}`, shape: "rows", count: 6 })
+		? SkeletonList(h, { label: t(h, "shell.loadingLabel", { label: options.label.toLowerCase() }), shape: "rows", count: 6 })
 		: options.entries.length === 0 && options.streaming !== true
-			? EmptyState(h, options.empty ?? { title: "Nothing has run yet" })
+			? EmptyState(h, options.empty ?? { title: t(h, "shell.nothingHasRunYet") })
 			: h.div
 					.attrs({
 						role: "log",
@@ -388,7 +389,7 @@ export const Terminal = <M>(
 											key: `copy-${e.id}`,
 											props: {
 												value: terminalText([e]),
-												label: "Copy",
+												label: t(h, "shell.copy"),
 												accessibleName: e.command === undefined ? "Copy output" : `Copy ${e.command} and its output`,
 											},
 										}),
@@ -417,7 +418,7 @@ export const Terminal = <M>(
 										e.exitCode !== 0 &&
 										h.div
 											.attrs(sx(termStyles.exit))
-											.children(StatusBadge(h, { tone: "danger", label: `Exited with ${e.exitCode}` })),
+											.children(StatusBadge(h, { tone: "danger", label: t(h, "shell.exitedWithExitcode", { exitCode: e.exitCode }) })),
 								)
 							}),
 						),
@@ -572,6 +573,7 @@ export const FileTree = Html.component({
 	model: FileTreeModel,
 	message: FileTreeMessage,
 	events: FileTreeEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({
 		open: props.defaultOpen ?? props.nodes.flatMap((n) => (n.kind === "dir" ? [n.path] : [])),
@@ -585,8 +587,8 @@ export const FileTree = Html.component({
 	},
 	view: (h, model) => {
 		const p = h.props
-		if (p.status === "loading") return SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 6 })
-		if (p.nodes.length === 0) return EmptyState(h, { title: "No files yet" })
+		if (p.status === "loading") return SkeletonList(h, { label: t(h, "shell.loadingLabel", { label: p.label.toLowerCase() }), shape: "rows", count: 6 })
+		if (p.nodes.length === 0) return EmptyState(h, { title: t(h, "shell.noFilesYet") })
 		const mark = (n: FileNode) =>
 			n.status === undefined
 				? h.span.attrs({ "aria-hidden": "true", ...sx(treeStyles.mark) })
@@ -846,6 +848,7 @@ export const FileEditor = Html.component({
 	model: FileEditorModel,
 	message: FileEditorMessage,
 	events: FileEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ draft: null, base: null, sent: false, line: 1, column: 1 }),
 	subscriptions: ($) => [FileEditorAgent($)],
@@ -881,16 +884,16 @@ export const FileEditor = Html.component({
 		return h.section.attrs({ "aria-label": p.path, ...sx(editorStyles.wrap) }).children(
 			h.header.key("head").attrs(sx(editorStyles.head)).children(
 				h.p.attrs({ title: p.path, ...sx(editorStyles.path) }).children(h.bdi.children(p.path)),
-				dirty && h.span.attrs({ role: "img", "aria-label": "Unsaved changes", ...sx(editorStyles.dot) }),
+				dirty && h.span.attrs({ role: "img", "aria-label": t(h, "shell.unsavedChanges"), ...sx(editorStyles.dot) }),
 				dirty &&
-					Button(h, { size: "sm", emphasis: "ghost" }).on("click", FileEditorMessage.ClickedDiscard()).children("Discard"),
+					Button(h, { size: "sm", emphasis: "ghost" }).on("click", FileEditorMessage.ClickedDiscard()).children(t(h, "shell.discard")),
 				editable(p) &&
 					p.can.includes("save") &&
 					Button(h, { size: "sm", tone: "primary" })
 						.attrs({ "aria-keyshortcuts": "Meta+S Control+S" })
 						.disabled(!canSave(model, p))
 						.on("click", FileEditorMessage.SubmittedSave())
-						.children(pendingOf(p.outcome) === "save" ? "Saving…" : (p.saveLabel ?? "Save")),
+						.children(pendingOf(p.outcome) === "save" ? t(h, "shell.saving") : (p.saveLabel ?? t(h, "shell.save"))),
 			),
 			refusalOf(p.outcome) !== null &&
 				h.div.key("refusal").attrs(sx(editorStyles.notice)).children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),
@@ -904,7 +907,7 @@ export const FileEditor = Html.component({
 				? h.textarea
 						.key("text")
 						.attrs({
-							"aria-label": `Contents of ${p.path}`,
+							"aria-label": t(h, "shell.contentsOfPath", { path: p.path }),
 							spellcheck: "false",
 							autocapitalize: "off",
 							autocomplete: "off",
@@ -924,14 +927,14 @@ export const FileEditor = Html.component({
 						)
 				: h.pre
 						.key("text")
-						.attrs({ dir: "ltr", role: "region", "aria-label": `Contents of ${p.path}`, tabindex: "0", ...sx(editorStyles.pre, mono.block) })
+						.attrs({ dir: "ltr", role: "region", "aria-label": t(h, "shell.contentsOfPath", { path: p.path }), tabindex: "0", ...sx(editorStyles.pre, mono.block) })
 						.children(...value.split("\n").map((l, i) => h.span.key(`${i}`).attrs(sx(editorStyles.line)).children(l))),
 			h.footer
 				.key("foot")
 				.attrs(sx(editorStyles.foot))
 				.children(
 					h.span.attrs(sx(editorStyles.grow)).children(p.language ?? ""),
-					editable(p) && h.span.children(`Ln ${model.line}, Col ${model.column}`),
+					editable(p) && h.span.children(t(h, "shell.lnLineColColumn", { line: model.line, column: model.column })),
 					h.span.children(formatCount(value.split("\n").length, "line")),
 				),
 		)

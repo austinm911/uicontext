@@ -9,6 +9,7 @@ import { color, font, space } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, TextButton } from "./AuthFrame.ts"
 import { CodeField, CodeInputRef } from "./CodeField.ts"
 import { clock, isPending, outcomeOf, WaitOneSecond } from "./form.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Verify an email: the code from the email (or its link, which the app handles on its own route),
 // typed here and checked as soon as six digits are in. "Send a new code" waits out a countdown that
@@ -65,6 +66,7 @@ export const VerifyEmail = Html.component({
 	model: VerifyEmailModel,
 	message: VerifyEmailMessage,
 	events: VerifyEmailEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, code: "", tried: false }),
 }).make({
 	init: ($) => {

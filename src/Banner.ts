@@ -5,6 +5,7 @@ import { type Style, sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Banner: one line across the top of an app or a page about the whole product: scheduled
 // maintenance, a trial that ends Friday, a payment that failed, read-only mode during an incident.
@@ -124,7 +125,7 @@ const icons = {
 export const Banner = <M>(h: Html.H<M>, options: BannerOptions<M>) => {
 	const tone = options.tone ?? "neutral"
 	const action = options.action
-	return h.section.attrs({ "aria-label": options.label ?? "Announcement", ...sx(styles.root, styles[tone], options.inset && styles.inset, options.style) }).children(
+	return h.section.attrs({ "aria-label": options.label ?? t(h, "banner.announcement"), ...sx(styles.root, styles[tone], options.inset && styles.inset, options.style) }).children(
 		tone === "neutral"
 			? null
 			: h.svg
@@ -145,7 +146,7 @@ export const Banner = <M>(h: Html.H<M>, options: BannerOptions<M>) => {
 		options.onDismiss === undefined
 			? null
 			: h.button
-					.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+					.attrs({ type: "button", "aria-label": t(h, "banner.dismiss"), ...sx(styles.dismiss) })
 					.on("click", options.onDismiss)
 					.children(
 						h.svg.attrs({ width: "14", height: "14", viewBox: "0 0 12 12", fill: "none", "aria-hidden": "true" }).children(

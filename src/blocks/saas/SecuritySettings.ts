@@ -13,6 +13,7 @@ import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
 import { isPending } from "./form.ts"
 import { Icon } from "./Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Account security: the password, two-step verification, passkeys, and every device signed in.
 // Signing out one session, or all but this one, and removing a passkey each ask first, inline or in
@@ -108,6 +109,7 @@ export const SecuritySettings = Html.component({
 	model: SecuritySettingsModel,
 	message: SecuritySettingsMessage,
 	events: SecuritySettingsEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, confirming: null, dialog: "none" as const }),
 }).make({
 	init: () => ({ confirming: null, dialog: "none", showAll: false }),

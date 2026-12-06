@@ -5,6 +5,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Option } from "effect"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Prose: Markdown from people and agents, rendered as elements (never as HTML). Text the parser
 // doesn't accept (raw HTML, unknown syntax) shows as plain text, so nothing an agent writes can
@@ -150,7 +151,7 @@ export const proseViews = <M>(): Partial<Markdown.Views<M>> => ({
 		}),
 	Table: (h, _table, head, rows) =>
 		h.div
-			.attrs({ role: "region", "aria-label": "Table", tabindex: "0", ...sx(styles.tableFrame) })
+			.attrs({ role: "region", "aria-label": t(h, "prose.table"), tabindex: "0", ...sx(styles.tableFrame) })
 			.children(h.table.attrs(sx(styles.table)).children(h.thead.children(head), h.tbody.children(...rows))),
 	TableCell: (h, _cell, content, alignment, isHeader) =>
 		(isHeader ? h.th.attrs({ scope: "col" }) : h.td).attrs(

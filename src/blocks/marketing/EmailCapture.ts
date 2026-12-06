@@ -9,6 +9,7 @@ import { sx } from "../../Sx.ts"
 import { color, corner, density, font, motion, space } from "../../tokens.stylex.ts"
 import { emailProblem, isPending, outcomeOf } from "../saas/form.ts"
 import { Icon } from "../saas/Icons.ts"
+import { localeSource } from "../../Locale.ts"
 
 // One email and a button: a hero's sign-up, a newsletter, a waitlist. The field checks the address
 // once a send was tried, and the app answers the `RequestedSubscribe` it emits with an Outcome: while
@@ -107,6 +108,7 @@ export const EmailCapture = Html.component({
 	model: Schema.Struct({ email: Schema.String, tried: Schema.Boolean, attempt: Schema.Number }),
 	message: EmailCaptureMessage,
 	events: EmailCaptureEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, tried: false }),
 }).make({
 	init: () => ({ email: "", tried: false, attempt: 0 }),

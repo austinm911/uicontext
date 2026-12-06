@@ -7,6 +7,7 @@ import { motionStyles } from "./Motion.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource } from "./Locale.ts"
 
 // NavigationMenu: an app's or a docs site's top links, where some open a panel of links: Products,
 // Reports, Docs. Each panel link can say what's there in a line. It's for moving between pages,
@@ -156,6 +157,7 @@ export const NavigationMenu = Html.component({
 	props: NavigationMenuProps,
 	model: Schema.Struct({ open: Schema.NullOr(Schema.String) }),
 	message: Message,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: () => ({ open: null }),

@@ -100,6 +100,7 @@ const guideBlock = (block: GuideBlock, depth: number): string => {
 	if ("steps" in block) {
 		return block.steps.map((step, i) => [`${"#".repeat(depth + 1)} ${i + 1}. ${step.title}`, ...step.blocks.map((inner) => guideBlock(inner, depth + 1))].join("\n\n")).join("\n\n")
 	}
+	if ("demo" in block) return ""
 	if ("terms" in block) return block.terms.map(([term, description]) => `- **${term}**: ${description}`).join("\n")
 	return `Read next: ${block.links.map(({ href, label }) => mdLink(label, href)).join(", ")}.`
 }
@@ -107,7 +108,7 @@ const guideBlock = (block: GuideBlock, depth: number): string => {
 const guideTwin = (guide: Guide) =>
 	doc(
 		header(guide.title, guide.description, guide.path),
-		...guide.sections.map((section) => [`## ${section.title}`, ...section.blocks.map((block) => guideBlock(block, 2))].join("\n\n")),
+		...guide.sections.map((section) => [`## ${section.title}`, ...section.blocks.map((block) => guideBlock(block, 2)).filter((text) => text !== "")].join("\n\n")),
 	)
 
 const aiInterfacesTwin = () => {

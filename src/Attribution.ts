@@ -6,6 +6,7 @@ import { formatTime } from "./domain/Time.ts"
 import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Attribution: who did this, for whom, and who approved it, under any outward action or AI-made change:
 // "Sent by Scout on behalf of Ana · approved by Ben", "Ana via the API", "Routine: Monday
@@ -188,7 +189,7 @@ export const Attribution = <M>(h: Html.H<M>, options: AttributionOptions) => {
 			options.at !== undefined && h.time.attrs({ datetime: options.at }).children(formatTime(options.at, options)),
 			options.href !== undefined && dot(),
 			options.href !== undefined &&
-				h.a.attrs({ href: options.href, ...sx(styles.link) }).children(options.hrefLabel ?? "Open source"),
+				h.a.attrs({ href: options.href, ...sx(styles.link) }).children(options.hrefLabel ?? t(h, "attribution.openSource")),
 		)
 }
 
@@ -200,5 +201,5 @@ export const AiMark = <M>(h: Html.H<M>, options: {
 	readonly title?: string
 } = {}) =>
 	h.span
-		.attrs({ title: options.title ?? "Written by AI", ...sx(styles.ai) })
-		.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"), options.label ?? "AI")
+		.attrs({ title: options.title ?? t(h, "attribution.writtenByAi"), ...sx(styles.ai) })
+		.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"), options.label ?? t(h, "attribution.ai"))

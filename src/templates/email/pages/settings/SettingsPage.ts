@@ -26,6 +26,7 @@ import { ListThreads } from "../../queries/ListThreads.ts"
 import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { href, MailRoute, SIDEBAR } from "../../routes.ts"
 import { Mail, MailLive } from "../../services/Mail.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/settings/:tab`: signatures, filters and the vacation reply. Each tab is a form saved together:
 // edits wait in the page until Save, the bar counts them, and leaving with unsaved edits asks first.
@@ -127,7 +128,7 @@ const SettingsPageDef = Html.component({
 		labels: { query: ListLabels, args: () => ({}) },
 		threads: { query: ListThreads, args: () => ({}) },
 	},
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, saving: false }),
 })
 

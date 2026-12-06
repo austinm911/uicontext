@@ -27,6 +27,7 @@ import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { formatCount } from "../../../../domain/Format.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/checkout`: contact, then where it goes (the fields follow the country: a state and ZIP code in
 // the US, a prefecture and postal code in Japan, no region in the UK), then how fast, then payment,
@@ -142,6 +143,7 @@ export const CheckoutPageNoDeps = Html.component({
 	model: CheckoutModel,
 	message: CheckoutPageMessage,
 	events: ShopPageEvents,
+	reads: { locale: localeSource },
 	queries: { addresses: { query: ListAddresses, args: () => ({}) } },
 	restore: (model) => ({ ...model, placing: false }),
 }).make({

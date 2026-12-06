@@ -12,6 +12,7 @@ import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
 import { AiMark, Attribution, AttributionData } from "./Attribution.ts"
 import { Citation, CitedProse, CiteList } from "./Cite.ts"
 import { Stream } from "./Stream.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // AI Summary: a summary a model wrote, with the sources it used, a regenerate control, and a stale
 // mark once its inputs changed. Text streams in as it's written (through Stream, with Stop), and
@@ -232,6 +233,7 @@ export const Summary = Html.component({
 	model: SummaryModel,
 	message: SummaryMessage,
 	events: SummaryEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ expanded: false }),
 	subscriptions: ($) => [SummaryAgent($)],
@@ -284,7 +286,7 @@ export const Summary = Html.component({
 					),
 				})
 				.on("click", SummaryMessage.ClickedRegenerate())
-				.children(p.status === "failed" || p.status === "stopped" ? "Try again" : "Regenerate")
+				.children(p.status === "failed" || p.status === "stopped" ? t(h, "summary.tryAgain") : t(h, "summary.regenerate"))
 		return h.section
 			.attrs({
 				"aria-label": p.title,
@@ -300,19 +302,19 @@ export const Summary = Html.component({
 						stale &&
 							h.span
 								.attrs(sx(styles.staleMark))
-								.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.staleDot) }), "Out of date"),
+								.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.staleDot) }), t(h, "summary.outOfDate")),
 						regenerate,
 					),
 				// why it's out of date, in view: a title on the mark never showed on touch or focus
-				stale && h.p.attrs(sx(styles.staleReason)).children(p.staleReason ?? "Its inputs changed since it was written."),
+				stale && h.p.attrs(sx(styles.staleReason)).children(p.staleReason ?? t(h, "summary.itsInputsChangedSince")),
 				p.status === "idle" &&
 					h.div.attrs(sx(styles.footer)).children(
-						h.p.attrs(sx(styles.idle)).children(p.usage ?? "Not generated yet."),
+						h.p.attrs(sx(styles.idle)).children(p.usage ?? t(h, "summary.notGeneratedYet")),
 						allowed(p, "regenerate") &&
 							h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" }), styles.touch) })
 								.on("click", SummaryMessage.ClickedGenerate())
-								.children("Generate"),
+								.children(t(h, "summary.generate")),
 					),
 				running(p.status) &&
 					Stream(h, mayStop(p) ? { ...stream, onStop: SummaryMessage.ClickedStop() } : stream),
@@ -325,16 +327,16 @@ export const Summary = Html.component({
 					h.button
 						.attrs({ type: "button", "aria-expanded": model.expanded ? "true" : "false", ...sx(styles.more) })
 						.on("click", SummaryMessage.ToggledExpanded())
-						.children(model.expanded ? "Show less" : "Show more"),
+						.children(model.expanded ? t(h, "summary.showLess") : t(h, "summary.showMore")),
 				p.status === "empty" &&
-					h.p.attrs({ role: "status", ...sx(styles.idle) }).children(p.notice ?? "Nothing to summarize yet."),
+					h.p.attrs({ role: "status", ...sx(styles.idle) }).children(p.notice ?? t(h, "summary.nothingToSummarizeYet")),
 				p.status === "stopped" &&
-					h.p.attrs({ role: "status", ...sx(styles.idle) }).children("Stopped before it finished."),
+					h.p.attrs({ role: "status", ...sx(styles.idle) }).children(t(h, "summary.stoppedBeforeItFinished")),
 				(p.status === "failed" || p.status === "refused") &&
 					h.p
 						.attrs({ role: "alert", ...sx(styles.notice, p.status === "refused" && styles.refused) })
 						.children(
-							p.notice ?? (p.status === "failed" ? "Couldn't write the summary." : "A summary isn't available here."),
+							p.notice ?? (p.status === "failed" ? t(h, "summary.couldnTWriteThe") : t(h, "summary.aSummaryIsnT")),
 						),
 				p.sources.length > 0 &&
 					!running(p.status) &&
@@ -352,7 +354,7 @@ export const Summary = Html.component({
 						p.generatedAt !== undefined &&
 							h.time
 								.attrs({ datetime: p.generatedAt, title: formatTime(p.generatedAt, p) })
-								.children(`Generated ${generatedText(p.generatedAt, p)}`),
+								.children(t(h, "summary.generatedGeneratedtext", { generatedText: generatedText(p.generatedAt, p) })),
 					),
 			)
 	},

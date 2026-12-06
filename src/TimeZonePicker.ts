@@ -10,6 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { describeZone, describeZones, instantMillis, isTimeZone, searchZones, TimeZoneId, type ZoneOption } from "./dates/DateMath.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t, withLocale } from "./Locale.ts"
 
 // TimeZonePicker: every IANA time zone, found by what people know: a city ("berlin", "são paulo"),
 // a region, a zone's name ("pacific"), its abbreviation ("CET") or its offset ("+5:30", "utc-3").
@@ -189,6 +190,7 @@ export const TimeZonePicker = Html.component({
 	model: TimeZonePickerModel,
 	message: TimeZonePickerMessage,
 	events: TimeZonePickerEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ open: false, query: "", instant: false }),
 }).make({
 	init: () => ({ open: false, query: "", instant: false }),
@@ -211,7 +213,7 @@ export const TimeZonePicker = Html.component({
 		const p = h.props
 		const id = idOf(p)
 		const local = localZoneOf(p)
-		const options = optionsOf(p)
+		const options = optionsOf(withLocale(h, p))
 		const current = options.find((o) => o.zone === p.value) ?? describeZone(p.value, momentOf(p.now), p.locale)
 		const item = (o: ZoneOption) => ({ value: o.zone, label: o.city, group: o.zone === local ? "local" : "all" })
 		// only what matches, the reader's zone first; without a query, every zone
@@ -254,12 +256,12 @@ export const TimeZonePicker = Html.component({
 					p.description === undefined ? null : h.p.attrs(sx(styles.description)).children(p.description),
 					combobox.positioner(h.div.attrs(sx(styles.positioner))).children(
 						combobox.popup(h.div.attrs({ "aria-label": p.label, "data-instant": model.instant ? "" : undefined, ...sx(motionStyles.popup, styles.popup) })).children(
-							combobox.input(h.input.attrs({ placeholder: "City, zone or offset", "aria-label": `Find a ${p.label.toLowerCase()}`, autocomplete: "off", spellcheck: "false", ...sx(styles.search) })),
-							combobox.empty(h.div.attrs(sx(styles.empty))).children(`No time zone matches “${model.query.trim()}”. Try a city or an offset like +5:30.`),
+							combobox.input(h.input.attrs({ placeholder: t(h, "timeZonePicker.cityZoneOrOffset"), "aria-label": t(h, "timeZonePicker.findALabel", { label: p.label.toLowerCase() }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })),
+							combobox.empty(h.div.attrs(sx(styles.empty))).children(t(h, "timeZonePicker.noTimeZoneMatches", { query: model.query.trim() })),
 							combobox.list(h.div.attrs(sx(styles.list))).children(
 								combobox.groups.map((group) =>
 									combobox.group({ element: h.div.key(group.key ?? "all"), group: group.key ?? "all" }).children(
-										combobox.groupLabel({ element: h.div.attrs(sx(styles.groupLabel)), group: group.key ?? "all" }).children(group.key === "local" ? "Your time zone" : "All time zones"),
+										combobox.groupLabel({ element: h.div.attrs(sx(styles.groupLabel)), group: group.key ?? "all" }).children(group.key === "local" ? t(h, "timeZonePicker.yourTimeZone") : t(h, "timeZonePicker.allTimeZones")),
 										group.items.map((entry) => {
 											const o = byZone.get(entry.value) ?? describeZone(entry.value, momentOf(p.now), p.locale)
 											return combobox.item({ element: h.div.attrs(sx(styles.item)), value: entry.value }).children(

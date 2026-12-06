@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { DiffStat, sumChanges } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Changed Files Summary: what an agent's turn changed, as one card at the end of it. "Edited 16 files
 // +824 −317" with Review, then the files with the most change first, each with its own stat, and
@@ -181,6 +182,7 @@ export const ChangeSummary = Html.component({
 	model: ChangeSummaryModel,
 	message: ChangeSummaryMessage,
 	events: ChangeSummaryEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ expanded: false }),
 	subscriptions: ($) => [ChangeSummaryAgent($)],
@@ -191,7 +193,7 @@ export const ChangeSummary = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const total = sumChanges(props.files)
 		const files = byChange(props.files)
 		const limit = Math.max(1, props.limit ?? 3)
@@ -204,13 +206,13 @@ export const ChangeSummary = Html.component({
 			h.div.attrs(sx(styles.head)).children(
 				h.span.attrs(sx(styles.glyph)).children(FileGlyph(h)),
 				h.div.attrs(sx(styles.title)).children(
-					h.h3.attrs({ id: headingId, ...sx(styles.heading) }).children(`${created ? "Created" : "Edited"} ${formatCount(props.files.length, "file", "files", locale)}`),
+					h.h3.attrs({ id: headingId, ...sx(styles.heading) }).children(`${(created ? t(h, "changeSummary.created") : t(h, "changeSummary.edited"))} ${formatCount(props.files.length, "file", "files", locale)}`),
 					DiffStat(h, { ...total, size: "sm", ...(locale === undefined ? {} : { locale }) }),
 				),
 				can(props, "review") && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", style: styles.review })) })
-					.on("click", ChangeSummaryMessage.ClickedReview()).children(props.reviewLabel ?? "Review"),
+					.on("click", ChangeSummaryMessage.ClickedReview()).children(props.reviewLabel ?? t(h, "changeSummary.review")),
 			),
-			files.length > 0 && h.ul.attrs({ "aria-label": "Changed files", ...sx(styles.list) }).children(
+			files.length > 0 && h.ul.attrs({ "aria-label": t(h, "changeSummary.changedFiles"), ...sx(styles.list) }).children(
 				shown.map((file) => {
 					const { dir, name } = splitPath(file.path)
 					const body = [
@@ -218,9 +220,9 @@ export const ChangeSummary = Html.component({
 							dir !== "" && h.span.attrs(sx(styles.dir)).children(dir),
 							h.span.attrs(sx(styles.name)).children(name),
 						),
-						file.unseen === true && h.span.attrs({ role: "img", "aria-label": "Not reviewed", ...sx(styles.unseen) }),
-						file.status === "added" && h.span.attrs(sx(styles.badge)).children("New"),
-						file.status === "removed" && h.span.attrs(sx(styles.badge, styles.removed)).children("Deleted"),
+						file.unseen === true && h.span.attrs({ role: "img", "aria-label": t(h, "changeSummary.notReviewed"), ...sx(styles.unseen) }),
+						file.status === "added" && h.span.attrs(sx(styles.badge)).children(t(h, "changeSummary.new")),
+						file.status === "removed" && h.span.attrs(sx(styles.badge, styles.removed)).children(t(h, "changeSummary.deleted")),
 						DiffStat(h, { additions: file.additions, deletions: file.deletions, ...(locale === undefined ? {} : { locale }) }),
 					]
 					return h.li.key(file.path).children(
@@ -233,7 +235,7 @@ export const ChangeSummary = Html.component({
 			rest.length > 0 && h.button.attrs({ type: "button", "aria-expanded": `${model.expanded}`, ...sx(styles.more) })
 				.on("click", ChangeSummaryMessage.ClickedMore())
 				.children(
-					h.span.attrs(sx(styles.moreLabel)).children(model.expanded ? "Show fewer" : `+${formatNumber(rest.length, locale)} more`),
+					h.span.attrs(sx(styles.moreLabel)).children(model.expanded ? t(h, "changeSummary.showFewer") : t(h, "changeSummary.formatnumberMore", { formatNumber: formatNumber(rest.length, locale) })),
 					!model.expanded && DiffStat(h, { ...restTotal, ...(locale === undefined ? {} : { locale }) }),
 				),
 		)

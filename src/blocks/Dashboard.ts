@@ -10,6 +10,7 @@ import { SegmentedControl } from "../SegmentedControl.ts"
 import { sx } from "../Sx.ts"
 import { color, corner, font, space, stroke } from "../tokens.stylex.ts"
 import { only } from "../Emit.ts"
+import { localeOf, localeSource } from "../Locale.ts"
 
 // A business overview: key numbers, recurring revenue by source, customers by plan and support load.
 // One range control above everything scopes every card, so the numbers always agree. The app owns
@@ -125,6 +126,7 @@ export const Dashboard = Html.component({
 	model: Schema.Null,
 	message: DashboardMessage,
 	events: DashboardEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	update: {
@@ -136,7 +138,7 @@ export const Dashboard = Html.component({
 	view: (h) => {
 		const props = h.props
 		const status = props.status ?? "ready"
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const span = rangeText[props.range]
 		const usd = { style: "currency", currency: "USD", digits: 0 } as const
 		return h.div.attrs(sx(styles.root)).children(

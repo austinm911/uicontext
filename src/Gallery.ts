@@ -11,6 +11,7 @@ import { filterItems } from "./Filter.ts"
 import { formatValue, isEmpty, sortItems, ValueView } from "./Property.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
+import { localeOf, localeSource, t, withLocale } from "./Locale.ts"
 
 // Gallery: records as cards (a database's gallery view). Each card is the record's title, an
 // optional cover image (`view.cover`: an image URL, or the first of a files field), and its first
@@ -297,6 +298,7 @@ export const Gallery = Html.component({
 	model: GalleryModel,
 	message: GalleryMessage,
 	events: GalleryEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ broken: [] }),
 	subscriptions: ($) => [GalleryAgent($)],
@@ -309,15 +311,15 @@ export const Gallery = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const records = shownRecords(props)
+		const records = shownRecords(withLocale(h, props))
 		if (props.loading === true && records.length === 0) {
-			return SkeletonList(h, { label: `Loading ${props.label}`, shape: "block" })
+			return SkeletonList(h, { label: t(h, "gallery.loadingLabel", { label: props.label }), shape: "block" })
 		}
 		if (records.length === 0 && props.create === undefined) {
 			return EmptyState(
 				h,
 				props.empty?.hint === undefined
-					? { title: props.empty?.title ?? "No records yet" }
+					? { title: props.empty?.title ?? t(h, "gallery.noRecordsYet") }
 					: { title: props.empty.title, hint: props.empty.hint },
 			)
 		}
@@ -381,11 +383,11 @@ export const Gallery = Html.component({
 																href: value,
 																target: "_blank",
 																rel: "noopener noreferrer",
-																"aria-label": `${value} (${p.label} for ${title})`,
+																"aria-label": t(h, "gallery.valueLabelForTitle", { value, label: p.label, title }),
 																...sx(styles.link),
 															})
 															.children(value.replace(/^https?:\/\//u, ""))
-													: ValueView(h, { property: p, value, locale: props.locale }),
+													: ValueView(h, { property: p, value, locale: localeOf(h, props.locale) }),
 											),
 										)
 								}),

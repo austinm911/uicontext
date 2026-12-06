@@ -20,6 +20,7 @@ import { ListNotices } from "../../queries/ListNotices.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute, settingsHref } from "../../routes.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/notifications`: what happened that the team should know, grouped by day. Opening one marks it
 // read and follows its link; its dot marks it read or unread without opening it.
@@ -85,6 +86,7 @@ export const NotificationsPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ filter: Filter }),
 	message: NotificationsPageMessage,
+	reads: { locale: localeSource },
 	queries: { notices: { query: ListNotices, args: () => ({}) } },
 }).make({
 	init: () => ({ filter: "all" }),

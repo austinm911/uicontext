@@ -27,6 +27,7 @@ import { isMissing, ReloadStore } from "../../../queries/ReloadStore.ts"
 import { href, productHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { only } from "../../../../../Emit.ts"
+import { localeSource } from "../../../../../Locale.ts"
 
 // `/admin/products/:id` and `/admin/products/new`: one product. Title and description, pictures you
 // drop in, the price with what it cost and the margin, sizes and colors that build the variant grid
@@ -160,6 +161,7 @@ export const ProductEditorPageNoDeps = Html.component({
 	props: EditorProps,
 	model: EditorModel,
 	message: ProductEditorPageMessage,
+	reads: { locale: localeSource },
 	queries: { product: { query: GetAdminProduct, args: ({ props }) => (props.id === null ? undefined : { id: props.id }) } },
 	restore: (model) => ({ ...model, saving: false, uploads: 0 }),
 }).make({

@@ -35,6 +35,7 @@ import { Boards, BoardsLive } from "../services/Boards.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { isTypingTarget } from "../../../PageKeys.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // The board: the canvas fills the window and every control floats over it. The Toolbar sits at the
 // top with a digit per tool; the Style panel shows on the left while something is selected or a
@@ -549,7 +550,7 @@ export const BoardPageNoDeps = Html.component({
 	model: BoardPageModel,
 	message: BoardPageMessage,
 	events: BoardPageEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 	restore: (model) => ({ ...model, draftPin: null, save: "saved" as const, tick: 0, nonce: makeRequestNonce(), assistant: model.assistant === "thinking" ? "idle" as const : model.assistant, notice: null, renaming: false }),
 }).make({
 	init: ($) => {

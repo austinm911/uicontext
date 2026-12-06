@@ -8,6 +8,7 @@ import { chart } from "./chart.stylex.ts"
 import { ChartDay, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatTime, formatValue } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, MeasureBox, navigationKeys, type TableData, Tooltip } from "./Frame.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Activity Heatmap: a year of daily activity as a calendar: a column per week, a row per weekday, each day
 // shaded by how much happened. Darker is more, in one hue, with a Less–More key. On a narrow screen
@@ -160,6 +161,7 @@ export const Heatmap = Html.component({
 	model: HeatmapModel,
 	message: HeatmapMessage,
 	events: HeatmapEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, width: 0, active: null, keyboard: false }),
 }).make({
 	init: () => ({ width: 0, active: null, keyboard: false, pointer: "", table: false }),
@@ -201,7 +203,7 @@ export const Heatmap = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const width = model.width || fallbackWidth
 		const grid = gridOf(props, width)
 		const status = props.status ?? "ready"
@@ -211,7 +213,7 @@ export const Heatmap = Html.component({
 		const toggle = props.tableToggle !== false && state === undefined && h.button
 			.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 			.on("click", HeatmapMessage.ClickedTableToggle())
-			.children(model.table ? "View as chart" : "View as table")
+			.children(model.table ? t(h, "heatmap.viewAsChart") : t(h, "heatmap.viewAsTable"))
 		const range = `${formatTime(grid.first, "day", locale)} – ${formatTime(grid.first + (grid.count - 1) * day, "day", locale)}`
 		const table: TableData = {
 			caption: `${props.label}, ${range}.`,
@@ -267,8 +269,8 @@ export const Heatmap = Html.component({
 					.attrs({
 						tabindex: "0",
 						role: "application",
-						"aria-roledescription": "calendar heatmap",
-						"aria-label": `${props.label}, ${range}. Use the arrow keys to read each day: left and right by week, up and down by day.`,
+						"aria-roledescription": t(h, "heatmap.calendarHeatmap"),
+						"aria-label": t(h, "heatmap.labelRangeUseThe", { label: props.label, range }),
 						...sx(styles.grid, status === "refreshing" && frameStyles.busy),
 					})
 					.on("keydown", ({ key }) => (navigationKeys.has(key) || key === "Enter" || key === " " || (key === "Escape" && active !== null) ? HeatmapMessage.PressedKey({ key }) : undefined), { preventDefault: true })
@@ -284,11 +286,11 @@ export const Heatmap = Html.component({
 					),
 			),
 			h.div.attrs(sx(styles.foot)).children(
-				h.span.children(`${read(grid.total)}${grid.shownWeeks < grid.weeks ? ` in the last ${grid.shownWeeks} weeks` : ` in the last ${grid.weeks === 53 ? "year" : `${grid.weeks} weeks`}`}`),
+				h.span.children(`${read(grid.total)}${(grid.shownWeeks < grid.weeks ? t(h, "heatmap.inTheLastShownweeks", { shownWeeks: grid.shownWeeks }) : t(h, "heatmap.inTheLastValue", { value: (grid.weeks === 53 ? t(h, "heatmap.year") : t(h, "heatmap.weeksWeeks", { weeks: grid.weeks })) }))}`),
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.key) }).children(
-					h.span.attrs(sx(styles.keyText)).children("Less"),
+					h.span.attrs(sx(styles.keyText)).children(t(h, "heatmap.less")),
 					...keyStyles.map((k, i) => h.span.key(String(i)).attrs(sx(styles.keyCell, k))),
-					h.span.attrs(sx(styles.keyText)).children("More"),
+					h.span.attrs(sx(styles.keyText)).children(t(h, "heatmap.more")),
 				),
 			),
 			Announce(h, model.keyboard && reading !== undefined ? `${reading.date}: ${reading.value}.` : ""),

@@ -9,6 +9,7 @@ import { SettingsBody, SettingsSection } from "../../Settings.ts"
 import { UsageMeter } from "../../Usage.ts"
 import { sx } from "../../Sx.ts"
 import { space } from "../../tokens.stylex.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The team page: seats used against the plan, then the kit's Members list, which searches, pages,
 // changes roles, removes people after an inline confirm, and invites by email or link. Inviting past
@@ -56,6 +57,7 @@ export const TeamSettings = Html.component({
 	model: Schema.Null,
 	message: TeamSettingsMessage,
 	events: TeamSettingsEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	update: {

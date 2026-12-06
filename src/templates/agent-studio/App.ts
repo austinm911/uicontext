@@ -27,6 +27,7 @@ import { ReloadStudio } from "./queries/Reload.ts"
 import { homeHref, StudioRoute, usageHref, workspaceHref, workspaceRoute } from "./routes.ts"
 import { Workspaces, WorkspacesFixture, WorkspacesLive } from "./services/Workspaces.ts"
 import { pageKeys } from "../../PageKeys.ts"
+import { localeSource } from "../../Locale.ts"
 
 // The agent studio's root: every workspace in the sidebar, grouped by repository, with what each
 // agent is doing; the open workspace beside it; and the New workspace dialog (N, or a repository's
@@ -271,6 +272,7 @@ export const AgentStudioNoDeps = Html.component({
 	props: AgentStudioProps,
 	model: AgentStudioModel,
 	message: AgentStudioMessage,
+	reads: { locale: localeSource },
 	queries: { workspaces: { query: ListWorkspaces, args: () => ({}) }, repos: { query: ListRepos, args: () => ({}) } },
 	restore: (model) => ({ ...model, newOpen: false, notice: null, archived: null }),
 }).make({

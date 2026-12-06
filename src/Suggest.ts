@@ -10,6 +10,7 @@ import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { AiMark } from "./Attribution.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Suggestions: a value an AI proposes, beside the property it would set, for a person to accept or
 // dismiss, with "why" (the model's reason). A value that was applied automatically shows a badge
@@ -273,6 +274,7 @@ export const Suggest = Html.component({
 	model: SuggestModel,
 	message: SuggestMessage,
 	events: SuggestEvents,
+	reads: { locale: localeSource },
 	slots: ["detail"],
 }).make({
 	init: () => ({ whyOpen: false, acting: null }),
@@ -322,25 +324,25 @@ export const Suggest = Html.component({
 			p.reason !== undefined || p.reasonLoading === true || p.status === "pending"
 				? [
 						PopoverTrigger(h, { target: whyId, style: styles.icon })
-							.attrs({ "aria-label": `Why ${p.value.label}?`, title: "Why?" })
+							.attrs({ "aria-label": t(h, "suggest.whyLabel", { label: p.value.label }), title: t(h, "suggest.why") })
 							.children("?"),
 						Popover(h, {
 							id: whyId,
 							open: model.whyOpen,
-							label: `Why ${p.value.label}`,
+							label: t(h, "suggest.whyLabel2", { label: p.value.label }),
 							onOpenChange: (open) => SuggestMessage.ToggledWhy({ open }),
 							children: [
 								h.div.attrs(sx(styles.why)).children(
-									h.div.attrs(sx(styles.whyHead)).children(AiMark(h, { label: p.source ?? "AI" }), `suggests ${label}`),
+									h.div.attrs(sx(styles.whyHead)).children(AiMark(h, { label: p.source ?? t(h, "suggest.ai") }), t(h, "suggest.suggestsLabel", { label })),
 									p.reasonLoading === true || (p.reason === undefined && model.whyOpen)
 										? h.span
 												.attrs({ role: "status", ...sx(styles.shimmer) })
-												.attrs({ "aria-label": "Loading the reason" })
-										: h.p.attrs(sx(styles.whyText)).children(p.reason ?? "No reason was given."),
+												.attrs({ "aria-label": t(h, "suggest.loadingTheReason") })
+										: h.p.attrs(sx(styles.whyText)).children(p.reason ?? t(h, "suggest.noReasonWasGiven")),
 									(p.alternatives ?? []).length > 0 &&
 										acceptable(p) &&
 										h.div.attrs(sx(styles.alternatives)).children(
-											h.span.attrs(sx(styles.quiet)).children("Also considered:"),
+											h.span.attrs(sx(styles.quiet)).children(t(h, "suggest.alsoConsidered")),
 											...(p.alternatives ?? []).map((alt) =>
 												h.button
 													.key(alt.value)
@@ -359,12 +361,12 @@ export const Suggest = Html.component({
 		if (p.layout === "card") {
 			const done = p.status !== "pending" && p.status !== "processing"
 			return h.section
-				.attrs({ "aria-label": p.title ?? `Suggestion: ${label}`, ...sx(styles.card, done && styles.cardDone) })
+				.attrs({ "aria-label": p.title ?? t(h, "suggest.suggestionLabel", { label }), ...sx(styles.card, done && styles.cardDone) })
 				.children(
 					h.div
 						.attrs(sx(styles.cardHead))
 						.children(
-							AiMark(h, { label: p.source ?? "Suggestion" }),
+							AiMark(h, { label: p.source ?? t(h, "suggest.suggestion") }),
 							h.h3.attrs(sx(styles.cardTitle)).children(p.title ?? label),
 						),
 					p.reason !== undefined && h.p.attrs(sx(styles.cardReason)).children(p.reason),
@@ -377,11 +379,11 @@ export const Suggest = Html.component({
 									h.button
 										.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) })
 										.on("click", SuggestMessage.ClickedAccept({ value: p.value.value }))
-										.children(p.acceptLabel ?? "Accept"),
+										.children(p.acceptLabel ?? t(h, "suggest.accept")),
 								h.button
 									.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
 									.on("click", SuggestMessage.ClickedDismiss())
-									.children(p.dismissLabel ?? "Dismiss"),
+									.children(p.dismissLabel ?? t(h, "suggest.dismiss")),
 								...(p.actions ?? []).map((a) =>
 									h.button
 										.key(a.id)
@@ -393,14 +395,14 @@ export const Suggest = Html.component({
 						waitingOn !== null &&
 							h.span
 								.attrs(sx(styles.busy))
-								.children(waitingOn === "accept" ? "Accepting…" : waitingOn === "dismiss" ? "Dismissing…" : "Undoing…"),
+								.children(waitingOn === "accept" ? t(h, "suggest.accepting") : (waitingOn === "dismiss" ? t(h, "suggest.dismissing") : t(h, "suggest.undoing"))),
 						p.status === "auto-applied" && [
-							h.span.attrs(sx(styles.quiet)).children("Applied automatically"),
+							h.span.attrs(sx(styles.quiet)).children(t(h, "suggest.appliedAutomatically")),
 							waitingOn === null &&
 								h.button
 									.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
 									.on("click", SuggestMessage.ClickedUndo())
-									.children("Undo"),
+									.children(t(h, "suggest.undo")),
 						],
 						OUTCOME[p.status] !== undefined && h.span.attrs(sx(styles.quiet)).children(OUTCOME[p.status]),
 						p.status === "undone" &&
@@ -409,7 +411,7 @@ export const Suggest = Html.component({
 							h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
 								.on("click", SuggestMessage.ClickedAccept({ value: p.value.value }))
-								.children(p.reapply ?? "Apply again"),
+								.children(p.reapply ?? t(h, "suggest.applyAgain")),
 						notice,
 					),
 				)
@@ -417,7 +419,7 @@ export const Suggest = Html.component({
 
 		if (p.status === "processing") {
 			return h.span
-				.attrs({ role: "status", "aria-label": `Finding a suggested ${p.field.toLowerCase()}`, ...sx(styles.chip) })
+				.attrs({ role: "status", "aria-label": t(h, "suggest.findingASuggestedField", { field: p.field.toLowerCase() }), ...sx(styles.chip) })
 				.children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"),
 					h.span.attrs(sx(styles.shimmer)),
@@ -425,30 +427,30 @@ export const Suggest = Html.component({
 		}
 		if (p.status === "auto-applied") {
 			return h.span
-				.attrs({ role: "group", "aria-label": `${label}, applied automatically`, ...sx(styles.chip, styles.settled) })
+				.attrs({ role: "group", "aria-label": t(h, "suggest.labelAppliedAutomatically", { label }), ...sx(styles.chip, styles.settled) })
 				.children(
 					p.value.glyph !== undefined && GlyphView(h, p.value.glyph),
 					h.span.attrs(sx(styles.label)).children(p.value.label),
 					AiMark(h, {
-						label: "Auto",
-						title: `Applied automatically${p.source === undefined ? "" : ` by ${p.source}`}`,
+						label: t(h, "suggest.auto"),
+						title: t(h, "suggest.appliedAutomaticallyValue", { value: (p.source === undefined ? "" : t(h, "suggest.bySource", { source: p.source })) }),
 					}),
 					...why,
 					waitingOn === null
 						? iconButton("↺", `Undo ${p.value.label}`, SuggestMessage.ClickedUndo())
-						: h.span.attrs(sx(styles.busy)).children("Undoing…"),
+						: h.span.attrs(sx(styles.busy)).children(t(h, "suggest.undoing")),
 					notice,
 				)
 		}
 		if (p.status === "undone") {
 			return h.span
-				.attrs({ role: "group", "aria-label": `${label}, undone`, ...sx(styles.quiet) })
+				.attrs({ role: "group", "aria-label": t(h, "suggest.labelUndone", { label }), ...sx(styles.quiet) })
 				.children(
 					`${label} · ${OUTCOME.undone}`,
 					acceptable(p) &&
 						(waitingOn === null
 							? iconButton("↻", `${p.reapply ?? "Apply again"}: ${p.value.label}`, SuggestMessage.ClickedAccept({ value: p.value.value }))
-							: h.span.attrs({ role: "status", ...sx(styles.busy) }).children("Accepting…")),
+							: h.span.attrs({ role: "status", ...sx(styles.busy) }).children(t(h, "suggest.accepting"))),
 					notice,
 				)
 		}
@@ -460,7 +462,7 @@ export const Suggest = Html.component({
 						.children(p.status === "none" ? OUTCOME.none : `${label} · ${OUTCOME[p.status]}`)
 		}
 		return h.span
-			.attrs({ role: "group", "aria-label": `Suggested ${label}`, ...sx(styles.chip) })
+			.attrs({ role: "group", "aria-label": t(h, "suggest.suggestedLabel", { label }), ...sx(styles.chip) })
 			.children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.spark) }).children("✦"),
 				p.value.glyph !== undefined && GlyphView(h, p.value.glyph),
@@ -468,7 +470,7 @@ export const Suggest = Html.component({
 				waitingOn !== null
 					? h.span
 							.attrs({ role: "status", ...sx(styles.busy) })
-							.children(waitingOn === "accept" ? "Accepting…" : "Dismissing…")
+							.children(waitingOn === "accept" ? t(h, "suggest.accepting") : t(h, "suggest.dismissing"))
 					: [
 							acceptable(p) &&
 								iconButton(

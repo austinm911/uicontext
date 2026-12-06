@@ -8,6 +8,7 @@ import { SettingsBody, SettingsSection } from "../../Settings.ts"
 import { sx } from "../../Sx.ts"
 import { color, font, space, stroke } from "../../tokens.stylex.ts"
 import { FormAlert } from "./AuthFrame.ts"
+import { localeSource } from "../../Locale.ts"
 
 // Notification preferences as a matrix: what happens down the side, where it reaches you across the
 // top (in the app, by email, on your phone). Each box applies at once. A column's head box turns the
@@ -133,6 +134,7 @@ export const NotificationSettings = Html.component({
 	model: Schema.Null,
 	message: NotificationSettingsMessage,
 	events: NotificationSettingsEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => null,
 	update: {

@@ -9,6 +9,7 @@ import { chart, series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { Announce, DataTable, frameStyles, keyHelp, navigationKeys, slotOf, stepFor } from "./Frame.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // Histogram: how a set of numbers is spread: response times, order sizes, prices, ages. The values
 // fall into even bins on a round step, each a bar as tall as how many landed there, with lines for
@@ -203,6 +204,7 @@ export const Histogram = Html.component({
 	model: Schema.Struct({ active: Schema.NullOr(Schema.Number), keyed: Schema.Boolean, table: Schema.Boolean }),
 	message: HistogramMessage,
 	events: HistogramEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ active: null, keyed: false, table: false }),
 	update: {
@@ -239,7 +241,7 @@ export const Histogram = Html.component({
 		const props = h.props
 		const base = props.id ?? "histogram"
 		const format = props.format
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const unit = props.unit ?? "value"
 		const height = props.height ?? 200
 		const bins = histogramBins(props.values, { bins: props.bins, domain: props.domain })
@@ -276,7 +278,7 @@ export const Histogram = Html.component({
 				h.p.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
 					range === undefined
 						? plural(total)
-						: h.span.children(h.span.attrs(sx(styles.strong)).children(formatValue(counted, { style: "number" }, locale)), ` of ${plural(props.values.length)} in range`),
+						: h.span.children(h.span.attrs(sx(styles.strong)).children(formatValue(counted, { style: "number" }, locale)), t(h, "histogram.ofPluralInRange", { plural: plural(props.values.length) })),
 				),
 			),
 			model.table
@@ -300,8 +302,8 @@ export const Histogram = Html.component({
 							.attrs({
 								tabindex: bins.length === 0 ? undefined : "0",
 								role: "group",
-								"aria-roledescription": "histogram",
-								"aria-label": `${props.label}. ${keyHelp}${range === undefined ? "" : " Enter picks the bin."}`,
+								"aria-roledescription": t(h, "histogram.histogram"),
+								"aria-label": `${props.label}. ${keyHelp}${(range === undefined ? "" : t(h, "histogram.enterPicksTheBin"))}`,
 								...sx(styles.area, frameStyles.plot, styles.tall(`${height}px`)),
 							})
 							.on("keydown", ({ key }) => (navigationKeys.has(key) || ((key === "Enter" || key === " ") && range !== undefined) ? HistogramMessage.PressedKey({ key }) : undefined), { preventDefault: true })
@@ -341,7 +343,7 @@ export const Histogram = Html.component({
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.yAxis) }),
 							Slider(h, {
 								key: `${base}-range`,
-								label: `${props.label}, range`,
+								label: t(h, "histogram.labelRange", { label: props.label }),
 								hideLabel: true,
 								value: [Math.max(lo, range[0]), Math.min(hi, range[1])] as const,
 								min: lo,
@@ -358,13 +360,13 @@ export const Histogram = Html.component({
 			h.div.attrs(sx(styles.foot)).children(
 				ghost === null
 					? h.span
-					: h.ul.attrs({ "aria-label": "Legend", ...sx(styles.legend) }).children(
+					: h.ul.attrs({ "aria-label": t(h, "histogram.legend"), ...sx(styles.legend) }).children(
 						h.li.key("a").attrs(sx(styles.legendItem)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch) }), `${names[0]} · ${plural(total)}`),
 						h.li.key("b").attrs(sx(styles.legendItem)).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatchLine) }), `${names[1]} · ${plural(ghostTotal)}`),
 					),
 				h.div.attrs(sx(styles.actions)).children(
-					range === undefined || full ? null : h.button.key("reset").attrs({ type: "button", ...sx(styles.button) }).on("click", HistogramMessage.ClickedReset()).children("Reset range"),
-					h.button.key("table").attrs({ type: "button", "aria-pressed": model.table ? "true" : "false", ...sx(styles.button) }).on("click", HistogramMessage.ToggledTable()).children(model.table ? "Show as chart" : "Show as table"),
+					range === undefined || full ? null : h.button.key("reset").attrs({ type: "button", ...sx(styles.button) }).on("click", HistogramMessage.ClickedReset()).children(t(h, "histogram.resetRange")),
+					h.button.key("table").attrs({ type: "button", "aria-pressed": model.table ? "true" : "false", ...sx(styles.button) }).on("click", HistogramMessage.ToggledTable()).children(model.table ? t(h, "histogram.showAsChart") : t(h, "histogram.showAsTable")),
 				),
 			),
 		)

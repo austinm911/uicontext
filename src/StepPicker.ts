@@ -9,6 +9,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { AgentAvatar, AgentPicture } from "./AgentEditor.ts"
 import { SkeletonList } from "./Skeleton.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Step Picker: what a workflow step does, chosen from a catalog. Search apps and what they do
 // ("send email" finds every app that sends one), browse by category, or open an app and pick its
@@ -411,6 +412,7 @@ export const StepPicker = Html.component({
 	model: StepPickerModel,
 	message: StepPickerMessage,
 	events: StepPickerEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ query: "", category: null, app: null, active: null }),
 	subscriptions: ($) => [StepPickerAgent($)],
@@ -481,7 +483,7 @@ export const StepPicker = Html.component({
 		const base = `step-picker-${p.agentId ?? p.for}`.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
 		const listId = `${base}-results`
 		if (p.status === "loading") {
-			return h.div.attrs(sx(styles.wrap)).children(SkeletonList(h, { label: "Loading apps", shape: "rows", count: 6 }))
+			return h.div.attrs(sx(styles.wrap)).children(SkeletonList(h, { label: t(h, "stepPicker.loadingApps"), shape: "rows", count: 6 }))
 		}
 		const groups = groupsOf(model, p)
 		const active = activeOf(model, p)
@@ -537,7 +539,7 @@ export const StepPicker = Html.component({
 					),
 					event === undefined
 						? h.span.attrs({ "aria-hidden": "true", ...sx(styles.chevron) }).children("›")
-						: open === undefined && h.span.attrs(sx(styles.meta)).children(event.kind === "search" ? "Search" : event.kind === "trigger" ? "Trigger" : "Action"),
+						: open === undefined && h.span.attrs(sx(styles.meta)).children(event.kind === "search" ? t(h, "stepPicker.search") : (event.kind === "trigger" ? t(h, "stepPicker.trigger") : t(h, "stepPicker.action"))),
 				)
 		}
 
@@ -545,9 +547,9 @@ export const StepPicker = Html.component({
 			h.div.key("search").attrs(sx(styles.searchRow)).children(
 				open !== undefined &&
 					h.button
-						.attrs({ type: "button", "aria-label": "Back to all apps", ...sx(styles.back) })
+						.attrs({ type: "button", "aria-label": t(h, "stepPicker.backToAllApps"), ...sx(styles.back) })
 						.on("click", StepPickerMessage.ClickedBack())
-						.children(h.span.attrs({ "aria-hidden": "true" }).children("‹"), "Apps"),
+						.children(h.span.attrs({ "aria-hidden": "true" }).children("‹"), t(h, "stepPicker.apps")),
 				h.label.attrs(sx(styles.search)).children(
 					h.svg
 						.attrs({ width: "14", height: "14", viewBox: "0 0 16 16", "aria-hidden": "true", ...sx(styles.searchIcon) })
@@ -563,17 +565,13 @@ export const StepPicker = Html.component({
 							role: "combobox",
 							autocomplete: "off",
 							spellcheck: "false",
-							"aria-label": open === undefined ? (p.label ?? "Search apps") : `Search ${open.name}`,
+							"aria-label": open === undefined ? (p.label ?? t(h, "stepPicker.searchApps")) : t(h, "stepPicker.searchName", { name: open.name }),
 							"aria-expanded": "true",
 							"aria-controls": listId,
 							"aria-autocomplete": "list",
 							"aria-activedescendant": active === undefined ? undefined : optionId(active.key),
 							placeholder:
-								open !== undefined
-									? `Search ${open.name}`
-									: p.for === "trigger"
-										? "Search apps or events, like “new form response”"
-										: "Search apps or actions, like “send email”",
+								open !== undefined ? t(h, "stepPicker.searchName", { name: open.name }) : (p.for === "trigger" ? t(h, "stepPicker.searchAppsOrEvents") : t(h, "stepPicker.searchAppsOrActions")),
 							...sx(styles.input),
 						})
 						.value(model.query)
@@ -595,17 +593,17 @@ export const StepPicker = Html.component({
 						h.span.attrs(sx(styles.appHeadText)).children(
 							h.span.attrs(sx(styles.appHeadName)).children(open.name),
 							h.span.attrs(sx(styles.appHeadHint)).children(
-								p.for === "trigger" ? "Choose what starts the workflow." : "Choose what this step does.",
+								p.for === "trigger" ? t(h, "stepPicker.chooseWhatStartsThe") : t(h, "stepPicker.chooseWhatThisStep"),
 							),
 						),
 					)
 				: model.query.trim() === "" &&
-						h.div.key("chips").attrs({ role: "group", "aria-label": "Categories", ...sx(styles.chips) }).children(
+						h.div.key("chips").attrs({ role: "group", "aria-label": t(h, "stepPicker.categories"), ...sx(styles.chips) }).children(
 							h.button
 								.key("all")
 								.attrs({ type: "button", "aria-pressed": model.category === null ? "true" : "false", ...sx(styles.chip, model.category === null && styles.chipOn) })
 								.on("click", StepPickerMessage.ClickedCategory({ category: null }))
-								.children("All"),
+								.children(t(h, "stepPicker.all")),
 							...categoriesOf(p).map((c) =>
 								h.button
 									.key(c)
@@ -618,15 +616,13 @@ export const StepPicker = Html.component({
 			count === 0
 				? h.div.key("empty").attrs(sx(styles.empty)).children(
 						h.p.attrs(sx(styles.emptyTitle)).children(
-							model.query.trim() === "" ? "Nothing to choose here yet" : `Nothing matches “${model.query.trim()}”`,
+							model.query.trim() === "" ? t(h, "stepPicker.nothingToChooseHere") : t(h, "stepPicker.nothingMatchesQuery", { query: model.query.trim() }),
 						),
 						h.p.attrs(sx(styles.emptyHint)).children(
-							open !== undefined
-								? `${open.name} has no ${p.for === "trigger" ? "triggers" : "actions"} like that. Go back to search every app.`
-								: "Try the app’s name, or what you want to do, like “send email”.",
+							open !== undefined ? t(h, "stepPicker.nameHasNoValue", { name: open.name, value: (p.for === "trigger" ? t(h, "stepPicker.triggers") : t(h, "stepPicker.actions")) }) : t(h, "stepPicker.tryTheAppS"),
 						),
 					)
-				: h.ul.key("list").attrs({ id: listId, role: "listbox", "aria-label": open?.name ?? "Apps", ...sx(styles.list) }).children(
+				: h.ul.key("list").attrs({ id: listId, role: "listbox", "aria-label": open?.name ?? t(h, "stepPicker.apps"), ...sx(styles.list) }).children(
 						...groups.map((g) =>
 							h.li.key(g.label).attrs({ role: "presentation" }).children(
 								h.ul.attrs({ role: "group", "aria-labelledby": `${base}-${domId(g.label)}`, ...sx(styles.group) }).children(

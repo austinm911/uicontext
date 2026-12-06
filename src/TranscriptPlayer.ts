@@ -7,6 +7,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { choice, color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // TranscriptPlayer: a recording and what was said in it, kept together: a meeting, a support call,
 // an interview, a voice note. The line being spoken lights up as it plays and the list keeps it in
@@ -339,6 +340,7 @@ export const TranscriptPlayer = Html.component({
 	props: TranscriptPlayerProps,
 	model: Schema.Struct({ time: Schema.Number, playing: Schema.Boolean, duration: Schema.NullOr(Schema.Number), rate: Schema.Number, query: Schema.String }),
 	message: TranscriptPlayerMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ time: 0, playing: false, duration: null, rate: 1, query: "" }),
 	update: {
@@ -361,12 +363,12 @@ export const TranscriptPlayer = Html.component({
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).onMount(DriveAudio({})).children(
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 			h.audio.attrs({ src: props.src, preload: "metadata", ...sx(styles.audio) }),
-			h.div.attrs({ role: "group", "aria-label": "Player", ...sx(styles.player) }).children(
+			h.div.attrs({ role: "group", "aria-label": t(h, "transcriptPlayer.player"), ...sx(styles.player) }).children(
 				h.button
-					.attrs({ type: "button", "data-play": "", "aria-label": model.playing ? "Pause" : "Play", ...sx(styles.play) })
+					.attrs({ type: "button", "data-play": "", "aria-label": model.playing ? t(h, "transcriptPlayer.pause") : t(h, "transcriptPlayer.play"), ...sx(styles.play) })
 					.children(model.playing ? svg(h, ["M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z"], true) : svg(h, ["M5 3l8 5-8 5z"], true)),
 				h.button
-					.attrs({ type: "button", "data-skip": "-10", "aria-label": "Back 10 seconds", title: "Back 10 seconds", ...sx(styles.icon) })
+					.attrs({ type: "button", "data-skip": "-10", "aria-label": t(h, "transcriptPlayer.backSeconds"), title: t(h, "transcriptPlayer.backSeconds"), ...sx(styles.icon) })
 					.children(svg(h, ["M3 8a5 5 0 1 0 1.5-3.5", "M3 2.5v2.5h2.5"])),
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.time) }).children(`${clock(model.time)} / ${clock(duration)}`),
 				h.input.attrs({
@@ -376,12 +378,12 @@ export const TranscriptPlayer = Html.component({
 					max: String(Math.max(duration, 0.1)),
 					step: "0.1",
 					value: String(Math.min(model.time, duration)),
-					"aria-label": "Position",
-					"aria-valuetext": `${spokenClock(model.time)} of ${spokenClock(duration)}`,
+					"aria-label": t(h, "transcriptPlayer.position"),
+					"aria-valuetext": t(h, "transcriptPlayer.spokenclockOfSpokenclock", { spokenClock: spokenClock(model.time), spokenClock2: spokenClock(duration) }),
 					...sx(styles.position),
 				}),
 				Select(h, { size: "sm", style: styles.rate })
-					.attrs({ "data-rate": "", "aria-label": "Speed" })
+					.attrs({ "data-rate": "", "aria-label": t(h, "transcriptPlayer.speed") })
 					.value(String(model.rate))
 					.children(rates.map((r) => h.option.key(String(r)).attrs({ value: String(r) }).children(`${r}×`))),
 			),
@@ -389,23 +391,23 @@ export const TranscriptPlayer = Html.component({
 				h.div.attrs({ "aria-hidden": "true", ...sx(styles.talkBar) }).children(
 					talk.map((t) => h.span.key(t.speaker).attrs(sx(styles.talkPart, values.part(`${(t.share * 100).toFixed(2)}%`, hue.get(t.speaker)!)))),
 				),
-				h.ul.attrs({ "aria-label": "Who talked how much", ...sx(styles.talkLegend) }).children(
+				h.ul.attrs({ "aria-label": t(h, "transcriptPlayer.whoTalkedHowMuch"), ...sx(styles.talkLegend) }).children(
 					talk.map((t) =>
 						h.li.key(t.speaker).attrs(sx(styles.talkItem)).children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, values.fill(hue.get(t.speaker)!)) }),
 							h.span.attrs(sx(styles.who)).children(t.speaker),
-							formatPercent(t.share, 0, {}, props.locale),
+							formatPercent(t.share, 0, {}, localeOf(h, props.locale)),
 						)),
 				),
 			),
 			h.div.attrs({ role: "search", ...sx(styles.search) }).children(
 				Input(h, { size: "sm", style: styles.searchInput })
-					.attrs({ type: "search", "aria-label": `Search ${props.label}`, placeholder: "Search the transcript", autocomplete: "off" })
+					.attrs({ type: "search", "aria-label": t(h, "transcriptPlayer.searchLabel", { label: props.label }), placeholder: t(h, "transcriptPlayer.searchTheTranscript"), autocomplete: "off" })
 					.value(model.query)
 					.on("input", ({ value }) => TranscriptPlayerMessage.ChangedQuery({ query: value })),
-				h.span.attrs({ role: "status", ...sx(styles.matches) }).children(query === "" ? "" : hits === 0 ? "No matches" : formatCount(hits, "match", "matches", props.locale)),
+				h.span.attrs({ role: "status", ...sx(styles.matches) }).children(query === "" ? "" : (hits === 0 ? t(h, "transcriptPlayer.noMatches") : formatCount(hits, "match", "matches", localeOf(h, props.locale)))),
 			),
-			h.ol.attrs({ "data-transcript-pane": "", tabindex: "0", "aria-label": `Transcript, ${formatCount(segments.length, "line", undefined, props.locale)}`, ...sx(styles.pane) }).children(
+			h.ol.attrs({ "data-transcript-pane": "", tabindex: "0", "aria-label": t(h, "transcriptPlayer.transcriptFormatcount", { formatCount: formatCount(segments.length, "line", undefined, localeOf(h, props.locale)) }), ...sx(styles.pane) }).children(
 				segments.map((s, i) => {
 					const isActive = i === active
 					const faded = query !== "" && countIn(s.text, query) === 0
@@ -414,7 +416,7 @@ export const TranscriptPlayer = Html.component({
 						.attrs({ "data-start": String(s.start), "data-end": String(s.end), "aria-current": isActive ? "true" : undefined, ...sx(styles.line, isActive && styles.lineActive, faded && styles.lineFaded, isActive && values.edge(hue.get(s.speaker)!)) })
 						.children(
 							h.button
-								.attrs({ type: "button", "data-seek": String(s.start), "aria-label": `Play from ${clock(s.start)}, ${s.speaker}`, ...sx(styles.stamp) })
+								.attrs({ type: "button", "data-seek": String(s.start), "aria-label": t(h, "transcriptPlayer.playFromClockSpeaker", { clock: clock(s.start), speaker: s.speaker }), ...sx(styles.stamp) })
 								.children(clock(s.start)),
 							h.div.attrs(sx(styles.body)).children(
 								h.span.attrs(sx(styles.speaker)).children(

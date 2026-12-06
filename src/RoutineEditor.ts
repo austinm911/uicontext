@@ -14,6 +14,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { RoutineResult } from "./Routine.ts"
 import { ConfirmDialog } from "./Dialog.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Routine Editor: one routine, open beside the conversation that made it. An Active switch, Test
 // run and Delete at the top; its name and the instruction the agent follows; when it runs, as rows
@@ -189,6 +190,7 @@ export const RoutineEditor = Html.component({
 	model: RoutineEditorModel,
 	message: RoutineEditorMessage,
 	events: RoutineEditorEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, confirmingDelete: false }),
 }).make({
 	init: () => ({ draft: null, confirmingDelete: false }),
@@ -234,7 +236,7 @@ export const RoutineEditor = Html.component({
 		const refusal = refusalOf(props.outcome)
 		const changed = dirty(model, props)
 		const invalid = changed ? problem(tidy(draft)) : null
-		const format = { timeZone: props.timeZone, locale: props.locale }
+		const format = { timeZone: timeZoneOf(h, props.timeZone), locale: localeOf(h, props.locale) }
 		const id = (part: string) => `routine-${props.id}-${part}`
 		return h.div.attrs(sx(styles.root)).on("keydown", ({ key, meta, ctrl }) =>
 			(meta || ctrl) && key.toLowerCase() === "s" ? RoutineEditorMessage.PressedSaveShortcut() : undefined, { preventDefault: true }).children(
@@ -242,50 +244,50 @@ export const RoutineEditor = Html.component({
 				can("toggle") && Switch(h, {
 					key: "active",
 					checked: props.active,
-					label: "Active",
+					label: t(h, "routineEditor.active"),
 					disabled: busy === "active",
 					onToggle: (active) => RoutineEditorMessage.ToggledActive({ active }),
 				}),
 				h.span.attrs(sx(styles.grow)),
-				can("delete") && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy !== null).on("click", RoutineEditorMessage.ClickedDelete()).children("Delete"),
+				can("delete") && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy !== null).on("click", RoutineEditorMessage.ClickedDelete()).children(t(h, "routineEditor.delete")),
 				can("test") && Button(h, { size: "sm", tone: "primary" }).disabled(busy !== null || changed)
-					.attrs({ title: changed ? "Save first" : undefined })
-					.on("click", RoutineEditorMessage.ClickedTestRun()).children(busy === "test" ? "Running…" : "Test run"),
+					.attrs({ title: changed ? t(h, "routineEditor.saveFirst") : undefined })
+					.on("click", RoutineEditorMessage.ClickedTestRun()).children(busy === "test" ? t(h, "routineEditor.running") : t(h, "routineEditor.testRun")),
 			),
 			h.div.attrs(sx(styles.field)).children(
-				h.label.attrs({ for: id("name"), ...sx(styles.label) }).children("Name"),
+				h.label.attrs({ for: id("name"), ...sx(styles.label) }).children(t(h, "routineEditor.name")),
 				h.input.attrs({ id: id("name"), type: "text", readonly: editable ? undefined : "", autocomplete: "off", ...sx(field.input, styles.input) })
 					.value(draft.name).on("input", ({ value }) => RoutineEditorMessage.UpdatedName({ value })),
 			),
 			h.div.attrs(sx(styles.field)).children(
-				h.label.attrs({ for: id("instruction"), ...sx(styles.label) }).children("Instruction"),
+				h.label.attrs({ for: id("instruction"), ...sx(styles.label) }).children(t(h, "routineEditor.instruction")),
 				h.textarea.attrs({ id: id("instruction"), readonly: editable ? undefined : "", rows: "5", ...sx(field.input, styles.instruction) })
 					.value(draft.instruction).onMount(ShowText({ value: draft.instruction })).on("input", ({ value }) => RoutineEditorMessage.UpdatedInstruction({ value })),
 			),
 			h.div.attrs({ role: "group", "aria-labelledby": id("when"), ...sx(styles.field) }).children(
-				h.p.attrs({ id: id("when"), ...sx(styles.label) }).children("When to run"),
+				h.p.attrs({ id: id("when"), ...sx(styles.label) }).children(t(h, "routineEditor.whenToRun")),
 				h.ul.attrs(sx(styles.schedules)).children(
 					draft.schedules.map((schedule, index) =>
 						h.li.key(`s${index}`).attrs(sx(styles.schedule)).children(
 							Icon(h, clock),
 							h.input.ref(ScheduleInput.at(String(index))).attrs({
-								type: "text", readonly: editable ? undefined : "", placeholder: "Every weekday at 9:00 AM", autocomplete: "off",
-								"aria-label": `Schedule ${index + 1}`, ...sx(field.bare, styles.scheduleInput),
+								type: "text", readonly: editable ? undefined : "", placeholder: t(h, "routineEditor.everyWeekdayAtAm"), autocomplete: "off",
+								"aria-label": t(h, "routineEditor.scheduleN", { n: index + 1 }), ...sx(field.bare, styles.scheduleInput),
 							}).value(schedule).on("input", ({ value }) => RoutineEditorMessage.UpdatedSchedule({ index, value })),
-							editable && draft.schedules.length > 1 && h.button.attrs({ type: "button", "aria-label": `Remove “${schedule || "empty schedule"}”`, title: "Remove", ...sx(styles.iconButton) })
+							editable && draft.schedules.length > 1 && h.button.attrs({ type: "button", "aria-label": t(h, "routineEditor.removeSchedule", { schedule: (schedule || t(h, "routineEditor.emptySchedule")) }), title: t(h, "routineEditor.remove"), ...sx(styles.iconButton) })
 								.on("click", RoutineEditorMessage.ClickedRemoveSchedule({ index })).children(Icon(h, "M7 7l10 10M17 7 7 17")),
 						)
 					),
 					editable && h.li.key("add").children(
-						h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", RoutineEditorMessage.ClickedAddSchedule()).children(Icon(h, "M12 5v14M5 12h14"), "Add another"),
+						h.button.attrs({ type: "button", ...sx(styles.add) }).on("click", RoutineEditorMessage.ClickedAddSchedule()).children(Icon(h, "M12 5v14M5 12h14"), t(h, "routineEditor.addAnother")),
 					),
 				),
 			),
 			h.div.attrs(sx(styles.field)).children(
-				h.h3.attrs(sx(styles.label)).children("Run history"),
+				h.h3.attrs(sx(styles.label)).children(t(h, "routineEditor.runHistory")),
 				props.runs.length === 0
-					? h.p.attrs(sx(styles.none)).children("No runs yet")
-					: h.ul.attrs({ "aria-label": "Run history", ...sx(styles.runs) }).children(props.runs.map((run) =>
+					? h.p.attrs(sx(styles.none)).children(t(h, "routineEditor.noRunsYet"))
+					: h.ul.attrs({ "aria-label": t(h, "routineEditor.runHistory"), ...sx(styles.runs) }).children(props.runs.map((run) =>
 						h.li.key(run.id).attrs(sx(styles.run)).children(
 							Ring(h, runRing[run.status]),
 							h.time.attrs({ datetime: run.at, ...sx(styles.runWhen) }).children(runWhen(run.at, props.now, format)),
@@ -295,15 +297,15 @@ export const RoutineEditor = Html.component({
 			),
 			(changed || refusal !== null) && h.div.attrs(sx(styles.save)).children(
 				(invalid ?? refusal) !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(invalid ?? refusal),
-				changed && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy === "save").on("click", RoutineEditorMessage.ClickedDiscard()).children("Discard"),
-				changed && Button(h, { size: "sm", tone: "primary" }).disabled(busy === "save" || invalid !== null).on("click", RoutineEditorMessage.ClickedSave()).children(busy === "save" ? "Saving…" : "Save"),
+				changed && Button(h, { size: "sm", emphasis: "ghost" }).disabled(busy === "save").on("click", RoutineEditorMessage.ClickedDiscard()).children(t(h, "routineEditor.discard")),
+				changed && Button(h, { size: "sm", tone: "primary" }).disabled(busy === "save" || invalid !== null).on("click", RoutineEditorMessage.ClickedSave()).children(busy === "save" ? t(h, "routineEditor.saving") : t(h, "routineEditor.save")),
 			),
 			ConfirmDialog(h, {
 				key: `delete-${props.id}`,
 				open: model.confirmingDelete,
-				title: `Delete “${props.name}”?`,
+				title: t(h, "routineEditor.deleteName", { name: props.name }),
 				description: "It stops running. Its run history goes with it.",
-				confirmLabel: "Delete routine",
+				confirmLabel: t(h, "routineEditor.deleteRoutine"),
 				onCancel: RoutineEditorMessage.ClickedCancelDelete(),
 				onConfirm: RoutineEditorMessage.ConfirmedDelete(),
 			}),

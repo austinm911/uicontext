@@ -5,6 +5,7 @@ import { Effect, Schema, Stream } from "effect"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Reactions: the small emoji answers under a message ("👍 3"), and a picker to add one. A chip shows
 // the emoji and how many reacted; the reader's own reaction is tinted and pressed, and pressing a
@@ -166,8 +167,8 @@ export const ReactionChips = <M>(h: Html.H<M>, options: {
 			h.button.key(r.emoji).attrs({
 				type: "button",
 				"aria-pressed": `${r.mine}`,
-				"aria-label": `${r.emoji} ${r.count}: ${who} reacted${r.mine ? ", including you" : ""}`,
-				title: `${who} reacted with ${r.emoji}`,
+				"aria-label": t(h, "reactions.emojiCountWhoReacted", { emoji: r.emoji, count: r.count, who, value: (r.mine ? t(h, "reactions.includingYou") : "") }),
+				title: t(h, "reactions.whoReactedWithEmoji", { who, emoji: r.emoji }),
 				disabled: options.disabled === true ? "" : undefined,
 				...sx(styles.chip, r.mine && styles.mine),
 			}),
@@ -244,12 +245,12 @@ export const ReactionGrid = <M>(h: Html.H<M>, options: {
 	readonly choice: (button: ButtonBuilder<M>, emoji: string, on: boolean) => ButtonBuilder<M>
 }) => {
 	const mine = new Set(options.mine ?? [])
-	return h.div.attrs({ role: "group", "aria-label": "Pick a reaction", ...sx(styles.grid) }).onMount(RoveReactionGrid({})).children(
+	return h.div.attrs({ role: "group", "aria-label": t(h, "reactions.pickAReaction"), ...sx(styles.grid) }).onMount(RoveReactionGrid({})).children(
 		...(options.choices ?? REACTION_CHOICES).map((emoji) =>
 			options.choice(
 				h.button.key(emoji).attrs({
 					type: "button",
-					"aria-label": `React with ${emoji}`,
+					"aria-label": t(h, "reactions.reactWithEmoji", { emoji }),
 					"aria-pressed": `${mine.has(emoji)}`,
 					...sx(styles.choice, mine.has(emoji) && styles.chosen),
 				}),
@@ -278,13 +279,13 @@ export interface ReactionPickerOptions<M> {
 /** A round button that opens a grid of emoji; picking one asks to add it (or take it back). */
 export const ReactionPicker = <M>(h: Html.H<M>, options: ReactionPickerOptions<M>) => [
 	PopoverTrigger(h, { target: options.id, style: styles.add })
-		.attrs({ "aria-label": "Add a reaction", title: "Add a reaction" })
+		.attrs({ "aria-label": t(h, "reactions.addAReaction"), title: t(h, "reactions.addAReaction") })
 		.children(AddReactionIcon(h)),
 	Popover(h, {
 		id: options.id,
 		open: options.open,
 		onOpenChange: options.onOpenChange,
-		label: "Pick a reaction",
+		label: t(h, "reactions.pickAReaction"),
 		placement: "top-start",
 		style: styles.popover,
 		children: [ReactionGrid(h, {
@@ -310,7 +311,7 @@ export interface ReactionsOptions<M> {
 export const Reactions = <M>(h: Html.H<M>, options: ReactionsOptions<M>) => {
 	const canReact = options.can === undefined || options.can.includes("react")
 	if (options.reactions.length === 0 && (options.picker === undefined || !canReact)) return null
-	return h.div.attrs({ role: "group", "aria-label": "Reactions", ...sx(styles.bar) }).children(
+	return h.div.attrs({ role: "group", "aria-label": t(h, "reactions.reactions"), ...sx(styles.bar) }).children(
 		...ReactionChips(h, {
 			reactions: options.reactions,
 			disabled: !canReact,

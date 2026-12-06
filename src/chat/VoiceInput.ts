@@ -5,6 +5,7 @@ import { Context, Data, Effect, Queue, Schema, Stream } from "effect"
 import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke, density } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Voice Input: talk instead of typing. Press the mic and let go to keep listening (then Send or
 // Cancel), or hold it, talk, and let go to send. While it listens it covers the box it sits in (the
@@ -300,6 +301,7 @@ export const VoiceInput = Html.component({
 	model: VoiceInputModel,
 	message: VoiceInputMessage,
 	events: VoiceInputEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, phase: "idle" as const, mode: "toggle" as const, swallowClick: false }),
 }).make({
 	init: () => ({ phase: "idle", mode: "toggle", press: 0, swallowClick: false }),
@@ -366,8 +368,8 @@ export const VoiceInput = Html.component({
 				.ref(MicButton)
 				.attrs({
 					type: "button",
-					"aria-label": "Dictate",
-					title: "Dictate. Hold to talk, let go to send.",
+					"aria-label": t(h, "voiceInput.dictate"),
+					title: t(h, "voiceInput.dictateHoldToTalk"),
 					"aria-pressed": on ? "true" : "false",
 					...sx(styles.mic, on && styles.micOn),
 				})
@@ -378,12 +380,12 @@ export const VoiceInput = Html.component({
 				.on("click", VoiceInputMessage.ClickedMic())
 				.children(Icon(h, micPath)),
 			on && h.div.key("panel")
-				.attrs({ role: "group", "aria-label": "Dictation", ...sx(styles.panel) })
+				.attrs({ role: "group", "aria-label": t(h, "voiceInput.dictation"), ...sx(styles.panel) })
 				.onMount(Listen({ finish: phase === "finishing" }).pipe(Mount.map(toMessage)))
 				.on("keydown", ({ key }) => panelKeys(key), { preventDefault: true })
 				.children(
 					h.button
-						.attrs({ type: "button", "aria-label": "Cancel dictation", title: "Cancel (Esc)", ...sx(styles.cancel) })
+						.attrs({ type: "button", "aria-label": t(h, "voiceInput.cancelDictation"), title: t(h, "voiceInput.cancelEsc"), ...sx(styles.cancel) })
 						.on("click", VoiceInputMessage.ClickedCancel())
 						.children(Icon(h, "M4.5 4.5l7 7m0-7-7 7", 14)),
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot) }),
@@ -393,12 +395,12 @@ export const VoiceInput = Html.component({
 					h.span.attrs({ "data-clock": "", "aria-hidden": "true", ...sx(styles.clock) }).children("0:00"),
 					h.span.attrs({ "aria-live": "polite", ...sx(styles.heard, transcript === "" && styles.waiting) }).children(
 						h.span.attrs(sx(styles.heardText)).children(
-							phase === "finishing" ? "Finishing…" : transcript === "" ? (phase === "starting" ? "Starting the microphone…" : "Listening…") : transcript,
+							phase === "finishing" ? t(h, "voiceInput.finishing") : (transcript === "" ? (phase === "starting" ? t(h, "voiceInput.startingTheMicrophone") : t(h, "voiceInput.listening")) : transcript),
 						),
 					),
 					h.button
 						.ref(SendButton)
-						.attrs({ type: "button", "aria-label": "Send dictation", title: "Send (Enter)", ...sx(styles.send) })
+						.attrs({ type: "button", "aria-label": t(h, "voiceInput.sendDictation"), title: t(h, "voiceInput.sendEnter"), ...sx(styles.send) })
 						.disabled(phase !== "listening")
 						.on("click", VoiceInputMessage.ClickedSend())
 						.children(Icon(h, "M8 13V3M3.5 7.5 8 3l4.5 4.5")),
@@ -407,11 +409,9 @@ export const VoiceInput = Html.component({
 				.attrs({ role: "alert", ...sx(styles.panel) })
 				.on("keydown", ({ key }) => panelKeys(key), { preventDefault: true })
 				.children(
-					h.p.attrs(sx(styles.error)).children(phase === "denied"
-						? "The microphone is blocked. Allow it in your browser's site settings, then try again."
-						: "No microphone is available. Connect one, or type instead."),
+					h.p.attrs(sx(styles.error)).children(phase === "denied" ? t(h, "voiceInput.theMicrophoneIsBlocked") : t(h, "voiceInput.noMicrophoneIsAvailable")),
 					h.button
-						.attrs({ type: "button", "aria-label": "Close", title: "Close", ...sx(styles.cancel) })
+						.attrs({ type: "button", "aria-label": t(h, "voiceInput.close"), title: t(h, "voiceInput.close"), ...sx(styles.cancel) })
 						.on("click", VoiceInputMessage.ClickedDismissError())
 						.children(Icon(h, "M4.5 4.5l7 7m0-7-7 7", 14)),
 				),

@@ -8,6 +8,7 @@ import { series } from "./chart.stylex.ts"
 import type { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { frameStyles, Legend, slotOf } from "./Frame.ts"
+import { localeOf, t } from "../Locale.ts"
 
 // K-TREEMAP: how a whole splits into many parts, as tiles whose areas are their values: cloud spend
 // by service, disk by folder, revenue by product. Parts can belong to groups, each its own color,
@@ -190,10 +191,10 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 		return g === -1 ? { color: undefined, index: i } : { color: groups[g]?.color, index: g }
 	}
 	const order = new Map(options.items.map((item, i) => [item.id, i]))
-	const read = (item: TreemapItem) => `${formatValue(item.value, options.format, options.locale)}, ${formatValue(total <= 0 ? 0 : item.value / total, { style: "percent", digits: 1 }, options.locale)}`
+	const read = (item: TreemapItem) => `${formatValue(item.value, options.format, localeOf(h, options.locale))}, ${formatValue(total <= 0 ? 0 : item.value / total, { style: "percent", digits: 1 }, localeOf(h, options.locale))}`
 	const groupLabel = (item: TreemapItem) => groups.find((g) => g.id === item.group)?.label
 	return h.figure.attrs({ "aria-label": options.label, ...sx(styles.root, options.style) }).children(
-		groups.length > 0 && Legend(h, { label: `${options.label} groups`, entries: groups.map((g, i) => ({ id: g.id, label: g.label, color: g.color, index: i, shape: "box", hidden: false })) }),
+		groups.length > 0 && Legend(h, { label: t(h, "treemap.labelGroups", { label: options.label }), entries: groups.map((g, i) => ({ id: g.id, label: g.label, color: g.color, index: i, shape: "box", hidden: false })) }),
 		h.ul.attrs({ "aria-label": options.label, ...sx(styles.box, styles.height(`${options.height ?? 320}px`)) }).children(
 			tiles.map((tile) => {
 				const { color: c, index } = groupIndex(tile.item, order.get(tile.item.id) ?? 0)
@@ -201,7 +202,7 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 				const name = `${tile.item.label}${group === undefined ? "" : `, ${group}`}: ${read(tile.item)}`
 				const inner = [
 					h.span.attrs(sx(styles.name)).children(tile.item.label),
-					h.span.attrs(sx(styles.value)).children(formatShort(tile.item.value, options.format, options.locale)),
+					h.span.attrs(sx(styles.value)).children(formatShort(tile.item.value, options.format, localeOf(h, options.locale))),
 				]
 				const onSelect = options.onSelect
 				return h.li.key(tile.item.id).attrs(sx(styles.cell, slotOf(c, index), styles.place(pct(tile.x), pct(tile.y), pct(tile.w), pct(tile.h)))).children(
@@ -217,7 +218,7 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 		),
 		h.div.attrs(sx(styles.foot)).children(
 			h.span.children(formatCount(tiles.length, "part")),
-			h.span.children(`Total ${formatValue(total, options.format, options.locale)}`),
+			h.span.children(t(h, "treemap.totalFormatvalue", { formatValue: formatValue(total, options.format, localeOf(h, options.locale)) })),
 		),
 	)
 }

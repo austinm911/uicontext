@@ -29,6 +29,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/cycles/:id`: one cycle's issues by status, beside its progress: capacity, scope, started and
 // completed, and the burn-up. When work is left at the end, "Move unfinished issues" carries every
@@ -119,7 +120,7 @@ export const CyclePageNoDeps = Html.component({
 		views: { query: ListViews, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },
 	},
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, outcomes: [], confirming: false, moving: false }),
 }).make({
 	init: () => ({ outcomes: [], confirming: false, moving: false }),

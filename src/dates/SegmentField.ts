@@ -37,6 +37,7 @@ import {
 	type,
 	valueOf,
 } from "./Segments.ts"
+import { localeSource, t, withLocale } from "../Locale.ts"
 
 // A segmented date or time field: each part (month, day, year; hour, minute, AM/PM) is its own small
 // spin button, in the locale's order. Type digits and the field moves on by itself; the arrow keys
@@ -290,6 +291,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 		model: SegmentFieldModel,
 		message: SegmentFieldMessage,
 		events: SegmentFieldEvents,
+		reads: { locale: localeSource },
 		slots: ["end"],
 		restore: (model) => ({ ...model, buffer: "", focused: null }),
 	}).make({
@@ -297,9 +299,9 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 		update: ($, message: SegmentFieldMessage) => {
 			const p = $.props as AnyProps
 			const m = $.model
-			const hour12 = hour12Of(kind, p)
+			const hour12 = hour12Of(kind, withLocale($, p))
 			const kinds = editable(segmentsOf(kind, p.locale, hour12))
-			const draft = currentDraft(kind, m, p)
+			const draft = currentDraft(kind, m, withLocale($, p))
 			const locked = p.disabled === true || p.readOnly === true
 			const focus = (segment: SegmentKind) => HtmlCommand.focus(SegmentRef.at(segment), silent)
 
@@ -308,7 +310,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 				const value = valueOf(kind, next, hour12)
 				const count = filled(kinds, next)
 				// every part filled but no such day (Feb 30): say so at once
-				const problem = value === null ? (count === kinds.length && buffer === "" ? problemOf(kind, next, p) : null) : problemOf(kind, next, p)
+				const problem = value === null ? (count === kinds.length && buffer === "" ? problemOf(kind, next, withLocale($, p)) : null) : problemOf(kind, next, withLocale($, p))
 				const move = options.moveTo === undefined || options.moveTo === null ? null : options.moveTo
 				if (count === 0 && buffer === "") {
 					const step = $.evolve({ draft: null, base: null, buffer: "", problem: null, edited: true })
@@ -325,7 +327,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 					base: p.value,
 					buffer,
 					// a problem with a complete value shows at once; an unfinished one waits for the person to leave
-					problem: problem ?? (options.announce === true ? problemOf(kind, next, p) : null),
+					problem: problem ?? (options.announce === true ? problemOf(kind, next, withLocale($, p)) : null),
 				})
 				return move === null ? step : step.run(focus(move))
 			}
@@ -347,12 +349,12 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 					if (locked) return left
 					const value = valueOf(kind, settled, hour12)
 					const count = filled(kinds, settled)
-					if (value !== null && problemOf(kind, settled, p) === null) {
+					if (value !== null && problemOf(kind, settled, withLocale($, p)) === null) {
 						const step = $.evolve({ focused: null, buffer: "", draft: null, base: null, problem: null })
 						return value === p.value ? step : step.emit(SegmentFieldEvents.Committed({ value }))
 					}
 					if (count === 0) return $.evolve({ focused: null, buffer: "", draft: null, base: p.value, problem: p.required === true && m.edited ? `Enter a ${kind}.` : null })
-					return $.evolve({ focused: null, buffer: "", draft: settled, base: p.value, problem: problemOf(kind, settled, p) })
+					return $.evolve({ focused: null, buffer: "", draft: settled, base: p.value, problem: problemOf(kind, settled, withLocale($, p)) })
 				}
 				case "PressedKey": {
 					const { segment } = message
@@ -461,10 +463,10 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 		},
 		view: (h, model) => {
 			const p = h.props as AnyProps
-			const hour12 = hour12Of(kind, p)
+			const hour12 = hour12Of(kind, withLocale(h, p))
 			const segments = segmentsOf(kind, p.locale, hour12)
 			const kinds = editable(segments)
-			const draft = currentDraft(kind, model, p)
+			const draft = currentDraft(kind, model, withLocale(h, p))
 			const periods = dayPeriods(p.locale)
 			const id = idOf(p)
 			const labelId = `${id}-label`
@@ -562,8 +564,8 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 								.attrs({
 									type: "button",
 									tabindex: "-1",
-									"aria-label": `Clear ${p.label.toLowerCase()}`,
-									title: "Clear",
+									"aria-label": t(h, "segmentField.clearLabel", { label: p.label.toLowerCase() }),
+									title: t(h, "segmentField.clear"),
 									...sx(styles.clear, empty && styles.clearHidden),
 								})
 								.on("click", SegmentFieldMessage.ClickedClear())

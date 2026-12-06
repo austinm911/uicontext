@@ -8,6 +8,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "../tokens.stylex.ts"
 import type { Json } from "./Agent.ts"
 import { AgentPolicy, type AgentPolicyShape, type Step } from "./AgentPage.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // AgentConfirm: a person answers before a consequential agent step runs. `AgentConfirm.layer`
 // provides an AgentPolicy that holds each consequential step until someone answers, and the
@@ -353,6 +354,7 @@ export const AgentConfirm = Html.component({
 		now: Schema.Number,
 	}),
 	message: AgentConfirmMessage,
+	reads: { locale: localeSource },
 	// a step waiting after Back is no longer waiting: start closed
 	restore: () => ({ request: null, remember: false, now: 0 }),
 }).make({
@@ -434,14 +436,14 @@ const Content = <M>(
 	const allow = Button(h, { tone: request.reversible ? "primary" : "danger" }).attrs(live ? {} : { tabindex: "-1" })
 	return [
 		h.div.attrs(sx(styles.body)).children(
-			h.p.attrs(sx(styles.eyebrow)).children("An agent is asking"),
+			h.p.attrs(sx(styles.eyebrow)).children(t(h, "agentConfirm.anAgentIsAsking")),
 			h.p.attrs({ "aria-hidden": live ? "true" : undefined, ...sx(styles.title) }).children(forPeople(request.description)),
 			h.p
 				.attrs(sx(styles.where))
 				.children(
-					"On ",
+					t(h, "agentConfirm.on"),
 					h.span.attrs(sx(styles.strong)).children(request.label),
-					request.reversible ? "." : ". It can't be undone.",
+					request.reversible ? "." : t(h, "agentConfirm.itCanTBe"),
 				),
 			Fields(h, "It applies to", request.target),
 			Fields(h, "With", request.input),
@@ -449,12 +451,12 @@ const Content = <M>(
 			request.reversible &&
 				h.label.attrs(sx(styles.remember)).children(
 					on === undefined ? box.attrs({ tabindex: "-1" }) : box.on("change", ({ checked }) => on.remember(checked)),
-					h.span.children(`Don't ask again for this on ${request.label} until you reload`),
+					h.span.children(t(h, "agentConfirm.donTAskAgain", { label: request.label })),
 				),
 			request.more > 0 &&
 				h.p
 					.attrs(sx(styles.more))
-					.children(request.more === 1 ? "1 more step is waiting." : `${request.more} more steps are waiting.`),
+					.children(request.more === 1 ? t(h, "agentConfirm.moreStepIsWaiting") : t(h, "agentConfirm.moreMoreStepsAre", { more: request.more })),
 		),
 		h.div
 			.attrs(sx(styles.footer))
@@ -462,9 +464,9 @@ const Content = <M>(
 				options.timeLeft !== undefined &&
 					h.p
 						.attrs(sx(styles.expires))
-						.children(`Denied in ${minutesAndSeconds(options.timeLeft)} without an answer`),
-				(on === undefined ? deny : deny.on("click", on.deny)).children("Deny"),
-				(on === undefined ? allow : allow.on("click", on.allow)).children("Allow"),
+						.children(t(h, "agentConfirm.deniedInMinutesandsecondsWithout", { minutesAndSeconds: minutesAndSeconds(options.timeLeft) })),
+				(on === undefined ? deny : deny.on("click", on.deny)).children(t(h, "agentConfirm.deny")),
+				(on === undefined ? allow : allow.on("click", on.allow)).children(t(h, "agentConfirm.allow")),
 			),
 	]
 }

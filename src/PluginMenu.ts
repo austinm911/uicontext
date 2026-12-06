@@ -5,6 +5,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Plugin Menu: what a task can draw on, from the composer's + button, and the commands to start
 // one with.
@@ -90,7 +91,7 @@ export const PluginMenu = <M>(h: Html.H<M>, options: PluginMenuOptions<M>) =>
 	Menu(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: {
-			label: "Add to task", iconOnly: true, icon: "+", emphasis: "ghost", size: "sm",
+			label: t(h, "pluginMenu.addToTask"), iconOnly: true, icon: "+", emphasis: "ghost", size: "sm",
 			entries: pluginMenuEntries(options), ...(options.disabled === true ? { disabled: true } : {}),
 		},
 		onEmit: only({
@@ -133,7 +134,7 @@ export const CommandCards = <M>(h: Html.H<M>, options: {
 	readonly label?: string
 	readonly style?: Style
 }) =>
-	h.ul.attrs({ "aria-label": options.label ?? "Commands", ...sx(styles.grid, options.style) }).children(options.commands.map((command) =>
+	h.ul.attrs({ "aria-label": options.label ?? t(h, "pluginMenu.commands"), ...sx(styles.grid, options.style) }).children(options.commands.map((command) =>
 		h.li.key(`${command.plugin}:${command.name}`).children(
 			h.button.attrs({ type: "button", ...sx(styles.card) }).on("click", options.onPick(command.plugin, command.name)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(
@@ -143,7 +144,7 @@ export const CommandCards = <M>(h: Html.H<M>, options: {
 				h.span.attrs(sx(styles.text)).children(
 					h.span.attrs(sx(styles.name)).children(`/${command.name}`),
 					h.span.attrs(sx(styles.description)).children(command.description),
-					command.pluginName !== undefined && h.span.attrs(sx(styles.plugin)).children(`${command.pluginName} plugin`),
+					command.pluginName !== undefined && h.span.attrs(sx(styles.plugin)).children(t(h, "pluginMenu.pluginnamePlugin", { pluginName: command.pluginName })),
 				),
 			),
 		)))

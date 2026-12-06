@@ -22,6 +22,7 @@ import { ListFacts } from "../../queries/ListFacts.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/reports`: how support is doing over a period, against the period before. How fast customers
 // hear back and get an answer, how they rate it, where tickets come from, and whether the backlog
@@ -78,6 +79,7 @@ export const ReportsPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({ range: Schema.NullOr(DateRange) }),
 	message: ReportsPageMessage,
+	reads: { locale: localeSource },
 	queries: { facts: { query: ListFacts, args: () => ({}) }, settings: { query: GetSettings, args: () => ({}) } },
 }).make({
 	init: () => ({ range: null }),

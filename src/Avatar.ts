@@ -11,6 +11,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { anchorName } from "./Anchor.ts"
 import { avatarVars } from "./avatar.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Avatar: a person's picture, or their initials on a color fixed by their id, with an optional
 // presence dot. A picture that fails to load falls back to the initials. AvatarGroup stacks several
@@ -253,6 +254,7 @@ export const AvatarGroup = Html.component({
 	}),
 	model: Schema.Struct({ open: Schema.Boolean }),
 	message: AvatarGroupMessage,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false }),
 	update: { ToggledMore: ($, { open }) => $.evolve({ open }) },
@@ -271,13 +273,13 @@ export const AvatarGroup = Html.component({
 			),
 			folded
 				? noList === true
-					? h.span.attrs({ role: "img", "aria-label": `${formatNumber(hidden)} more`, ...sx(groupStyles.more, groupStyles.moreStatic, box[size], overlap[size]) }).children(moreText(hidden))
+					? h.span.attrs({ role: "img", "aria-label": t(h, "avatar.formatnumberMore", { formatNumber: formatNumber(hidden) }), ...sx(groupStyles.more, groupStyles.moreStatic, box[size], overlap[size]) }).children(moreText(hidden))
 					: h.button
 							.attrs({
 								type: "button",
 								popovertarget: popover,
 								"aria-expanded": open ? "true" : "false",
-								"aria-label": `${moreText(hidden)}, show all ${formatCount(people.length, "person", "people")}`,
+								"aria-label": t(h, "avatar.moretextShowAllFormatcount", { moreText: moreText(hidden), formatCount: formatCount(people.length, "person", "people") }),
 								...sx(groupStyles.more, box[size], overlap[size], anchorName(popover)),
 							})
 							.children(moreText(hidden))
@@ -298,7 +300,7 @@ export const AvatarGroup = Html.component({
 										h.span.attrs({ dir: "auto", ...sx(groupStyles.name) }).children(person.name),
 										person.presence === undefined ? null : h.span.attrs(sx(groupStyles.status)).children(presenceWords[person.presence]),
 									)),
-								people.length > LISTED ? h.li.attrs(sx(groupStyles.rest)).children(`and ${formatNumber(people.length - LISTED)} more`) : null,
+								people.length > LISTED ? h.li.attrs(sx(groupStyles.rest)).children(t(h, "avatar.andFormatnumberMore", { formatNumber: formatNumber(people.length - LISTED) })) : null,
 							),
 						],
 					})

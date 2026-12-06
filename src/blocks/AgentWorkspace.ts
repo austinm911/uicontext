@@ -7,6 +7,7 @@ import { Composer } from "../Composer.ts"
 import { ConversationMessage, ConversationView } from "../Conversation.ts"
 import { WorkspaceFrame, workspace } from "./WorkspaceFrame.ts"
 import { only } from "../Emit.ts"
+import { localeSource } from "../Locale.ts"
 
 export const AgentWorkspaceEvents = UiSchema.TaggedEnum({
 	RequestedSend: { text: Schema.String, queued: Schema.Boolean },
@@ -31,6 +32,7 @@ export const AgentWorkspace = Html.component({
 	model: Schema.Struct({}),
 	message: AgentWorkspaceEvents,
 	events: AgentWorkspaceEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({}),
 	update: ($, event) => $.emit(event),

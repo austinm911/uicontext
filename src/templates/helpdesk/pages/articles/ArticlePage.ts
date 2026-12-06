@@ -24,6 +24,7 @@ import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/articles/:id`: one help article, written in Markdown beside its preview (or one at a time on a
 // phone). It saves as you pause; leaving right after typing saves too. Publishing puts it on the
@@ -109,6 +110,7 @@ export const ArticlePageNoDeps = Html.component({
 	props: Schema.Struct({ id: Schema.String, now: Schema.String }),
 	model: ArticlePageModel,
 	message: ArticlePageMessage,
+	reads: { locale: localeSource },
 	queries: { article: { query: GetArticle, args: ({ props }) => ({ id: props.id }) } },
 	restore: (model) => ({ ...model, error: null }),
 }).make({

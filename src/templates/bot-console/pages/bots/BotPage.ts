@@ -30,6 +30,7 @@ import { WatchSession } from "../../queries/WatchSession.ts"
 import { botHref, BotsRoute, directoryHref, Panel, reportHref } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/bots/:bot` and its panel routes: a conversation with one bot, like messaging a coworker, and
 // beside it the bot's profile: what it does, its routines, tools, connections, computer and recent
@@ -308,6 +309,7 @@ export const BotPageNoDeps = Html.component({
 	props: BotPageProps,
 	model: BotPageModel,
 	message: BotPageMessage,
+	reads: { locale: localeSource },
 	queries: { session: { query: WatchSession, args: ({ props }) => ({ bot: props.bot.id }) } },
 	restore: (model) => ({ ...model, send: null, control: null, answers: {}, routine: null, change: null, sheetOpen: false, confirmingDelete: false }),
 }).make({

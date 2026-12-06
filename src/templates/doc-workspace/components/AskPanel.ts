@@ -19,6 +19,7 @@ import { Docs, DocsLive } from "../services/Docs.ts"
 import { formatCount, formatNumber } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // Ask: questions answered from the workspace. Each answer cites the pages it read with `[n]`
 // markers, and lists them as cards that open the page at the cited block. Follow-ups, Copy and Try
@@ -198,6 +199,7 @@ export const AskPanelNoDeps = Html.component({
 	model: AskPanelModel,
 	message: AskPanelMessage,
 	events: AskPanelEvents,
+	reads: { locale: localeSource },
 	queries: {
 		chat: { query: GetChat, args: () => ({}) },
 		workspace: { query: GetWorkspace, args: () => ({}) },

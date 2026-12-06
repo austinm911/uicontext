@@ -21,6 +21,7 @@ import { CrmRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/import`: bring contacts in from a spreadsheet. Drop a CSV; each column is matched to a
 // person's field by its header, and every match can be changed; the review says which rows can't
@@ -172,6 +173,7 @@ export const ImportPageNoDeps = Html.component({
 	props: Schema.Struct({}),
 	model: ImportPageModel,
 	message: ImportPageMessage,
+	reads: { locale: localeSource },
 	queries: { people: { query: ListPeople, args: () => ({}) } },
 	restore: (model) => ({ ...model, reading: false, importing: false }),
 }).make({

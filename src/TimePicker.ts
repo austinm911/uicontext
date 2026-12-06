@@ -11,6 +11,7 @@ import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour }
 import { makeSegmentField } from "./dates/SegmentField.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t, withLocale } from "./Locale.ts"
 
 // Times of day. TimeField is typed part by part, like DateField: hour, minute and, on a 12-hour
 // clock, AM or PM, with the arrow keys stepping by `minuteStep`. TimePicker is one box you type in
@@ -234,6 +235,7 @@ export const TimePicker = Html.component({
 	model: TimePickerModel,
 	message: TimePickerMessage,
 	events: TimePickerEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, open: false }),
 }).make({
 	init: () => ({ open: false, text: null, problem: null, instant: false }),
@@ -251,7 +253,7 @@ export const TimePicker = Html.component({
 			if (text.trim() === "") return commit(null).evolve({ open })
 			const time = parseTime(text)
 			if (time === null) return $.evolve({ open, problem: `“${text.trim()}” isn't a time. Try 9:30 AM, 930p or 21:30.` })
-			const problem = problemOf(p, time)
+			const problem = problemOf(withLocale($, p), time)
 			return problem === null ? commit(time).evolve({ open }) : $.evolve({ open, problem })
 		}
 		// leaving the box keeps what was typed when it's a time
@@ -282,19 +284,19 @@ export const TimePicker = Html.component({
 	view: (h, model) => {
 		const p = h.props
 		const id = idOf(p)
-		const items = slotsOf(p)
-		const filtered = matchesOf(p, model.text)
-		const shownText = model.text ?? (p.value === null ? "" : label(p, p.value))
+		const items = slotsOf(withLocale(h, p))
+		const filtered = matchesOf(withLocale(h, p), model.text)
+		const shownText = model.text ?? (p.value === null ? "" : label(withLocale(h, p), p.value))
 		const problem = p.error ?? model.problem
 		const typed = model.text === null ? null : parseTime(model.text)
-		const hour12 = hour12Of(p)
+		const hour12 = hour12Of(withLocale(h, p))
 		const svg = (d: string) =>
 			h.svg.attrs({ width: "16", height: "16", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true", ...sx(iconStroke.w150) }).children(h.path.attrs({ d }))
 		return Combobox(h, {
 			props: {
 				open: model.open,
 				inputValue: shownText,
-				items: typed !== null && !items.some((i) => i.value === typed) ? [...items, { value: typed, label: label(p, typed) }] : items,
+				items: typed !== null && !items.some((i) => i.value === typed) ? [...items, { value: typed, label: label(withLocale(h, p), typed) }] : items,
 				filteredItems: filtered,
 				value: p.value,
 				autoHighlight: true,
@@ -320,7 +322,7 @@ export const TimePicker = Html.component({
 					combobox.inputGroup(h.div.attrs({ "data-field-control": id, ...sx(styles.group, (p.readOnly === true || p.disabled === true) && styles.groupQuiet, problem != null && styles.groupInvalid) })).children(
 						h.span.attrs(sx(styles.icon)).children(svg("M8 4.5V8l2.25 1.5M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0z")),
 						combobox.input(h.input.attrs({
-							placeholder: p.placeholder ?? (hour12 ? "9:30 AM" : "09:30"),
+							placeholder: p.placeholder ?? (hour12 ? t(h, "timePicker.am") : "09:30"),
 							autocomplete: "off",
 							spellcheck: "false",
 							enterkeyhint: "done",
@@ -328,7 +330,7 @@ export const TimePicker = Html.component({
 							"aria-describedby": [p.description === undefined ? null : `${id}-description`, problem != null ? `${id}-message` : null].filter(Boolean).join(" ") || undefined,
 							...sx(styles.input),
 						})),
-						combobox.trigger(h.button.attrs({ "aria-label": `Show times for ${p.label.toLowerCase()}`, tabindex: "-1", ...sx(styles.trigger) })).children(
+						combobox.trigger(h.button.attrs({ "aria-label": t(h, "timePicker.showTimesForLabel", { label: p.label.toLowerCase() }), tabindex: "-1", ...sx(styles.trigger) })).children(
 							combobox.icon(h.span.attrs(sx(styles.icon, styles.chevron))).children(svg("M4 6l4 4 4-4")),
 						),
 					),
@@ -336,7 +338,7 @@ export const TimePicker = Html.component({
 					h.p.attrs({ id: `${id}-message`, "aria-live": "polite", ...sx(problem != null ? styles.message : styles.hidden) }).children(problem ?? ""),
 					combobox.positioner(h.div.attrs(sx(styles.positioner))).children(
 						combobox.popup(h.div.attrs({ "data-instant": model.instant ? "" : undefined, ...sx(motionStyles.popup, styles.popup) })).children(
-							combobox.empty(h.div.attrs(sx(styles.empty))).children(`Type a time like ${hour12 ? "9:30 PM, 930p" : "21:30"}`),
+							combobox.empty(h.div.attrs(sx(styles.empty))).children(t(h, "timePicker.typeATimeLike", { value: (hour12 ? t(h, "timePicker.pmP") : "21:30") })),
 							combobox.list(h.div).children(
 								combobox.items.map((item) =>
 									combobox.item({ element: h.div.attrs(sx(styles.item, typed !== null && item.value === typed && styles.typed)), value: item.value }).children(

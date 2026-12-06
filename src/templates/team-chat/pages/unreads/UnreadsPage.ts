@@ -18,6 +18,7 @@ import { conversationHref } from "../../routes.ts"
 import { Chat, ChatLive } from "../../services/Chat.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/unreads`: everything new, one conversation at a time, in the sidebar's order. "Catch up" asks
 // Dispatch to summarize all of it in the side panel; each conversation marks read on its own, or all
@@ -89,6 +90,7 @@ export const UnreadsPageNoDeps = Html.component({
 	model: Schema.Struct({ read: Schema.Array(Schema.String), focused: Schema.NullOr(Schema.String) }),
 	message: UnreadsPageMessage,
 	events: UnreadsPageEvents,
+	reads: { locale: localeSource },
 	queries: { unreads: { query: GetUnreads, args: () => ({}) } },
 }).make({
 	init: () => ({ read: [], focused: null }),

@@ -8,6 +8,7 @@ import { sx } from "./Sx.ts"
 import { signatureRow } from "./themeSpec.stylex.ts"
 import { SpecIcon, type SpecIcon as SpecIconName, typeStyle } from "./ThemeSpec.ts"
 import { color, corner, density, elevation, family, motion, signal, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // ThemeSignature: the one piece of UI that shows a design language's personality, small but working,
 // drawn only with the language's role tokens. Eight of them, one per language:
@@ -385,7 +386,7 @@ const Menu = (h: H, model: ThemeSignatureModel, options: { readonly items: Reado
 			options.big === true ? null : Kbd(h, "esc", { size: "sm" }),
 		),
 		items.length === 0
-			? h.p.attrs({ role: "status", ...sx(styles.empty, typeStyle("control")) }).children(`Nothing matches “${model.query}”.`)
+			? h.p.attrs({ role: "status", ...sx(styles.empty, typeStyle("control")) }).children(t(h, "themeSignature.nothingMatchesQuery", { query: model.query }))
 			: h.ul.attrs({ id: h.id("list"), role: "listbox", "aria-label": options.label, ...sx(styles.list) }).children(
 				items.map((item, index) => {
 					const showGroup = options.groups === true && (index === 0 || items[index - 1]!.hint !== item.hint)
@@ -415,14 +416,14 @@ const Menu = (h: H, model: ThemeSignatureModel, options: { readonly items: Reado
 const picked = (h: H, model: ThemeSignatureModel, items: ReadonlyArray<Item>, verb: string) => {
 	const item = model.picked === null ? undefined : filtered(items, model.query)[model.picked]
 	return h.p.attrs({ role: "status", ...sx(styles.foot, typeStyle("meta")) }).children(
-		item === undefined ? h.span.children("↑↓ to move, ↵ to pick") : h.span.children(`${verb} “${item.label}”`),
+		item === undefined ? h.span.children(t(h, "themeSignature.toMoveToPick")) : h.span.children(`${verb} “${item.label}”`),
 	)
 }
 
 const CommandMenu = (h: H, model: ThemeSignatureModel) =>
 	h.div.attrs(sx(styles.frame)).children(
 		h.div.attrs(sx(styles.panel, styles.material, styles.modal)).children(
-			Menu(h, model, { items: commands, label: "Commands", placeholder: "Type a command or search…", groups: true }),
+			Menu(h, model, { items: commands, label: t(h, "themeSignature.commands"), placeholder: t(h, "themeSignature.typeACommandOr"), groups: true }),
 			picked(h, model, commands, "Ran"),
 		),
 	)
@@ -433,7 +434,7 @@ const StatusRow = (h: H, model: ThemeSignatureModel) =>
 			h.div.key(d.sha).attrs(sx(styles.deploy, signatureRow)).children(
 				h.span.attrs(sx(styles.deployStatus, typeStyle("control"))).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, styles.tone(signal[d.tone])) }),
-					index === 2 && model.done ? "Queued" : d.status,
+					index === 2 && model.done ? t(h, "themeSignature.queued") : d.status,
 				),
 				h.span.attrs(sx(styles.deployText)).children(
 					h.span.attrs(sx(styles.ellipsis, typeStyle("control"))).children(d.title),
@@ -442,7 +443,7 @@ const StatusRow = (h: H, model: ThemeSignatureModel) =>
 				h.span.attrs(sx(styles.deployActions)).children(
 					h.span.attrs(sx(styles.muted, typeStyle("meta"))).children(d.when),
 					index === 2
-						? h.button.attrs({ type: "button", disabled: model.done ? "" : undefined, ...sx(styles.button, styles.quiet, typeStyle("control")) }).on("click", M.ClickedPrimary()).children(model.done ? "Queued" : "Redeploy")
+						? h.button.attrs({ type: "button", disabled: model.done ? "" : undefined, ...sx(styles.button, styles.quiet, typeStyle("control")) }).on("click", M.ClickedPrimary()).children(model.done ? t(h, "themeSignature.queued") : t(h, "themeSignature.redeploy"))
 						: null,
 				),
 			),
@@ -456,12 +457,12 @@ const BalanceCard = (h: H, model: ThemeSignatureModel) => {
 	const disabled = amount === null || amount === 0 || over || model.done
 	return h.div.attrs(sx(styles.frame, styles.card, styles.balance)).children(
 		h.div.children(
-			h.p.attrs(sx(styles.muted, typeStyle("meta"))).children("Available balance"),
+			h.p.attrs(sx(styles.muted, typeStyle("meta"))).children(t(h, "themeSignature.availableBalance")),
 			h.p.attrs(sx(styles.figure, typeStyle("figure"))).children(money.format(model.done && amount !== null ? BALANCE - amount : BALANCE)),
-			h.p.attrs(sx(styles.change, typeStyle("meta"))).children("+4.2% this month"),
+			h.p.attrs(sx(styles.change, typeStyle("meta"))).children(t(h, "themeSignature.thisMonth")),
 		),
 		h.label.attrs(sx(styles.fieldLabel)).children(
-			h.span.attrs(sx(typeStyle("control"))).children("Payout amount"),
+			h.span.attrs(sx(typeStyle("control"))).children(t(h, "themeSignature.payoutAmount")),
 			h.span.attrs(sx(styles.amount)).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.muted) }).children("$"),
 				h.input
@@ -480,13 +481,9 @@ const BalanceCard = (h: H, model: ThemeSignatureModel) => {
 		),
 		h.div.attrs(sx(styles.between)).children(
 			h.span.attrs({ id: h.id("hint"), role: "status", ...sx(typeStyle("meta"), invalid || over ? styles.invalid : styles.muted) }).children(
-				model.done ? "Payout on its way. Arrives in 1–2 business days."
-					: invalid ? "Enter an amount, such as 250.00."
-					: over ? `That’s more than the balance of ${money.format(BALANCE)}.`
-					: amount === null ? "Arrives in 1–2 business days."
-					: `${money.format(BALANCE - amount)} left after this payout.`,
+				model.done ? t(h, "themeSignature.payoutOnItsWay") : (invalid ? t(h, "themeSignature.enterAnAmountSuch") : (over ? t(h, "themeSignature.thatSMoreThan", { format: money.format(BALANCE) }) : (amount === null ? t(h, "themeSignature.arrivesInBusinessDays") : t(h, "themeSignature.formatLeftAfterThis", { format: money.format(BALANCE - amount) })))),
 			),
-			h.button.attrs({ type: "button", disabled: disabled ? "" : undefined, ...sx(styles.button, typeStyle("control")) }).on("click", M.ClickedPrimary()).children(model.done ? "Sent" : "Send payout"),
+			h.button.attrs({ type: "button", disabled: disabled ? "" : undefined, ...sx(styles.button, typeStyle("control")) }).on("click", M.ClickedPrimary()).children(model.done ? t(h, "themeSignature.sent") : t(h, "themeSignature.sendPayout")),
 		),
 	)
 }
@@ -494,14 +491,14 @@ const BalanceCard = (h: H, model: ThemeSignatureModel) => {
 const SlashMenu = (h: H, model: ThemeSignatureModel) =>
 	h.div.attrs(sx(styles.frame)).children(
 		h.div.attrs(sx(styles.page)).children(
-			h.p.attrs(sx(styles.prose, typeStyle("body"))).children("Launch notes for the spring release. Add a table of what shipped:"),
+			h.p.attrs(sx(styles.prose, typeStyle("body"))).children(t(h, "themeSignature.launchNotesForThe")),
 			h.div.attrs(sx(styles.slashLine, typeStyle("body"))).children(
 				h.span.attrs({ "aria-hidden": "true" }).children("/"),
 				h.input
 					.attrs({
 						type: "text",
-						"aria-label": "Filter blocks",
-						placeholder: "Filter…",
+						"aria-label": t(h, "themeSignature.filterBlocks"),
+						placeholder: t(h, "themeSignature.filter"),
 						role: "combobox",
 						"aria-expanded": "true",
 						"aria-controls": h.id("list"),
@@ -516,9 +513,9 @@ const SlashMenu = (h: H, model: ThemeSignatureModel) =>
 					const items = filtered(blocks, model.query)
 					const active = Math.min(model.active, items.length - 1)
 					return items.length === 0
-						? h.p.attrs({ role: "status", ...sx(styles.empty, typeStyle("control")) }).children("No blocks match. Press Esc to keep typing.")
-						: h.ul.attrs({ id: h.id("list"), role: "listbox", "aria-label": "Blocks", ...sx(styles.list) }).children(
-							h.li.attrs({ role: "presentation", ...sx(styles.group, typeStyle("meta")) }).children("Basic blocks"),
+						? h.p.attrs({ role: "status", ...sx(styles.empty, typeStyle("control")) }).children(t(h, "themeSignature.noBlocksMatchPress"))
+						: h.ul.attrs({ id: h.id("list"), role: "listbox", "aria-label": t(h, "themeSignature.blocks"), ...sx(styles.list) }).children(
+							h.li.attrs({ role: "presentation", ...sx(styles.group, typeStyle("meta")) }).children(t(h, "themeSignature.basicBlocks")),
 							items.map((item, index) =>
 								h.li.key(item.label).attrs({ role: "option", "aria-selected": index === active ? "true" : "false", ...sx(styles.item, index === active && styles.itemActive) })
 									.on("pointermove", M.HoveredItem({ index }))
@@ -541,19 +538,19 @@ const SlashMenu = (h: H, model: ThemeSignatureModel) =>
 const ChatComposer = (h: H, model: ThemeSignatureModel) =>
 	h.div.attrs(sx(styles.frame, styles.thread)).children(
 		h.p.attrs(sx(styles.prose, typeStyle("body"))).children(
-			"The draft reads well. I’d move the pricing table above the timeline, so the reader meets the numbers before the dates, and cut the second paragraph: it repeats the first.",
+			t(h, "themeSignature.theDraftReadsWell"),
 		),
 		model.sent === "" ? null : h.p.attrs(sx(styles.sentBubble, typeStyle("control"))).children(model.sent),
 		h.form.attrs(sx(styles.composer)).on("submit", M.ClickedPrimary()).children(
 			h.textarea
-				.attrs({ "aria-label": "Reply", placeholder: "Reply…", rows: "2", ...sx(styles.textarea, typeStyle("control")) })
+				.attrs({ "aria-label": t(h, "themeSignature.reply"), placeholder: t(h, "themeSignature.reply2"), rows: "2", ...sx(styles.textarea, typeStyle("control")) })
 				.value(model.draft)
 				.on("input", ({ value }) => M.UpdatedDraft({ draft: value }))
 				.on("keydown", ({ key, shift }) => (key === "Enter" && !shift ? M.ClickedPrimary() : undefined), { preventDefault: true }),
 			h.div.attrs(sx(styles.between)).children(
-				h.span.attrs(sx(styles.chip, typeStyle("meta"))).children(SpecIcon(h, "sliders"), "Thoughtful"),
+				h.span.attrs(sx(styles.chip, typeStyle("meta"))).children(SpecIcon(h, "sliders"), t(h, "themeSignature.thoughtful")),
 				h.button
-					.attrs({ type: "submit", "aria-label": "Send", disabled: model.draft.trim() === "" ? "" : undefined, ...sx(styles.button, styles.round) })
+					.attrs({ type: "submit", "aria-label": t(h, "themeSignature.send"), disabled: model.draft.trim() === "" ? "" : undefined, ...sx(styles.button, styles.round) })
 					.children(h.span.attrs({ "aria-hidden": "true" }).children("↑")),
 			),
 		),
@@ -571,14 +568,14 @@ const FillDraft = Mount.make("ThemeSignature.FillDraft", { args: { text: Schema.
 const QueryPanel = (h: H, model: ThemeSignatureModel) =>
 	h.div.attrs(sx(styles.frame, styles.panel, styles.card)).children(
 		h.div.attrs(sx(styles.foot)).children(
-			h.span.attrs(sx(styles.mono, typeStyle("meta"))).children("accounts.sql"),
+			h.span.attrs(sx(styles.mono, typeStyle("meta"))).children(t(h, "themeSignature.accountsSql")),
 			h.span.attrs(sx(styles.keys)).children(
 				Kbd(h, "mod+enter", { size: "sm" }),
-				h.button.attrs({ type: "button", ...sx(styles.button, typeStyle("control")) }).on("click", M.ClickedPrimary()).children(model.done ? "Run again" : "Run"),
+				h.button.attrs({ type: "button", ...sx(styles.button, typeStyle("control")) }).on("click", M.ClickedPrimary()).children(model.done ? t(h, "themeSignature.runAgain") : t(h, "themeSignature.run")),
 			),
 		),
 		h.textarea
-			.attrs({ "aria-label": "Query", spellcheck: "false", rows: "5", ...sx(styles.editor, typeStyle("code")) })
+			.attrs({ "aria-label": t(h, "themeSignature.query"), spellcheck: "false", rows: "5", ...sx(styles.editor, typeStyle("code")) })
 			.value(model.draft)
 			.onMount(FillDraft({ text: model.draft }))
 			.on("input", ({ value }) => M.UpdatedDraft({ draft: value }))
@@ -590,17 +587,17 @@ const QueryPanel = (h: H, model: ThemeSignatureModel) =>
 					h.tbody.children(rows.map((r) => h.tr.key(r[0]).children(r.map((cell, i) => h.td.key(String(i)).attrs(sx(styles.td, i === 3 && styles.num)).children(cell))))),
 				),
 			)
-			: h.p.attrs(sx(styles.empty, typeStyle("meta"))).children("Run the query to see its rows."),
-		h.p.attrs({ role: "status", ...sx(styles.foot, styles.mono, typeStyle("meta")) }).children(model.done ? "3 rows · 41 ms" : "Not run yet"),
+			: h.p.attrs(sx(styles.empty, typeStyle("meta"))).children(t(h, "themeSignature.runTheQueryTo")),
+		h.p.attrs({ role: "status", ...sx(styles.foot, styles.mono, typeStyle("meta")) }).children(model.done ? t(h, "themeSignature.rowsMs") : t(h, "themeSignature.notRunYet")),
 	)
 
 const Launcher = (h: H, model: ThemeSignatureModel) =>
 	h.div.attrs(sx(styles.frame, styles.backdrop)).children(
 		h.div.attrs(sx(styles.panel, styles.material, styles.modal)).children(
-			Menu(h, model, { items: results, label: "Search for apps and commands", placeholder: "Search for apps and commands…", accent: true, big: true }),
+			Menu(h, model, { items: results, label: t(h, "themeSignature.searchForAppsAnd"), placeholder: t(h, "themeSignature.searchForAppsAnd2"), accent: true, big: true }),
 			h.div.attrs(sx(styles.foot, typeStyle("meta"))).children(
-				h.span.children(model.picked === null ? "Results" : `Opened ${filtered(results, model.query)[model.picked]?.label ?? ""}`),
-				h.span.attrs(sx(styles.keys)).children("Open", Kbd(h, "enter", { size: "sm" }), "Actions", Kbd(h, "mod+k", { size: "sm" })),
+				h.span.children(model.picked === null ? t(h, "themeSignature.results") : t(h, "themeSignature.openedValue", { value: (filtered(results, model.query)[model.picked]?.label ?? "") })),
+				h.span.attrs(sx(styles.keys)).children(t(h, "themeSignature.open"), Kbd(h, "enter", { size: "sm" }), t(h, "themeSignature.actions"), Kbd(h, "mod+k", { size: "sm" })),
 			),
 		),
 	)
@@ -608,26 +605,26 @@ const Launcher = (h: H, model: ThemeSignatureModel) =>
 const TaskCard = (h: H, model: ThemeSignatureModel) =>
 	h.div.attrs(sx(styles.frame, styles.card, styles.task)).children(
 		h.div.attrs(sx(styles.tags)).children(
-			h.span.attrs(sx(styles.tag, styles.tint(signal.info), typeStyle("meta"))).children("Agent"),
-			h.span.attrs(sx(styles.tag, styles.tint(signal.danger), typeStyle("meta"))).children("Research"),
-			h.span.attrs(sx(styles.tag, styles.tint(model.done ? signal.success : signal.warning), typeStyle("meta"))).children(model.done ? "Approved" : "Waiting on you"),
+			h.span.attrs(sx(styles.tag, styles.tint(signal.info), typeStyle("meta"))).children(t(h, "themeSignature.agent")),
+			h.span.attrs(sx(styles.tag, styles.tint(signal.danger), typeStyle("meta"))).children(t(h, "themeSignature.research")),
+			h.span.attrs(sx(styles.tag, styles.tint(model.done ? signal.success : signal.warning), typeStyle("meta"))).children(model.done ? t(h, "themeSignature.approved") : t(h, "themeSignature.waitingOnYou")),
 		),
-		h.h4.attrs(sx(styles.prose, typeStyle("cardTitle"))).children("Draft the spring launch brief"),
-		h.ul.attrs({ "aria-label": "Steps", ...sx(styles.steps) }).children(
+		h.h4.attrs(sx(styles.prose, typeStyle("cardTitle"))).children(t(h, "themeSignature.draftTheSpringLaunch")),
+		h.ul.attrs({ "aria-label": t(h, "themeSignature.steps"), ...sx(styles.steps) }).children(
 			["Read last quarter’s notes", "Pull signups by week", "Write the first draft"].map((step) =>
 				h.li.key(step).attrs(sx(styles.step, typeStyle("control"))).children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.check, styles.checked) }).children("✓"), h.span.children(step)),
 			),
 			h.li.attrs(sx(styles.step, typeStyle("control"))).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(styles.check, model.done && styles.checked) }).children(model.done ? "✓" : ""),
-				h.span.children("Send it to the launch channel"),
+				h.span.children(t(h, "themeSignature.sendItToThe")),
 			),
 		),
 		h.p.attrs({ role: "status", ...sx(styles.ask, typeStyle("control")) }).children(
-			model.done ? "Sent to #launch. 14 people will see it." : "The agent wants to post the brief to #launch, where 14 people will see it.",
+			model.done ? t(h, "themeSignature.sentToLaunchPeople") : t(h, "themeSignature.theAgentWantsTo"),
 		),
 		h.div.attrs(sx(styles.actions)).children(
-			h.button.attrs({ type: "button", disabled: model.done ? "" : undefined, ...sx(styles.button, styles.brutal, typeStyle("control")) }).on("click", M.ClickedPrimary()).children(model.done ? "Approved" : "Approve"),
-			h.button.attrs({ type: "button", ...sx(styles.button, styles.quiet, styles.brutal, typeStyle("control")) }).children("Edit first"),
+			h.button.attrs({ type: "button", disabled: model.done ? "" : undefined, ...sx(styles.button, styles.brutal, typeStyle("control")) }).on("click", M.ClickedPrimary()).children(model.done ? t(h, "themeSignature.approved") : t(h, "themeSignature.approve")),
+			h.button.attrs({ type: "button", ...sx(styles.button, styles.quiet, styles.brutal, typeStyle("control")) }).children(t(h, "themeSignature.editFirst")),
 		),
 	)
 
@@ -639,6 +636,7 @@ export const ThemeSignature = Html.component({
 	props: Schema.Struct({ signature: Signature }),
 	model: ThemeSignatureModel,
 	message: ThemeSignatureMessage,
+	reads: { locale: localeSource },
 	restore: false,
 }).make({
 	init: ({ props }) => ({ query: "", active: 0, done: false, draft: props.signature === "query-panel" ? query : "", sent: "", picked: null }),

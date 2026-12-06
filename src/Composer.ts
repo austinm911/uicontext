@@ -61,6 +61,7 @@ export {
 	ComposerShortcut,
 } from "./Composer.core.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 /** A file the browser handed over, with its thumbnail URL when it's an image. */
 const IncomingFile = Schema.Struct({ file: Schema.instanceOf(File), preview: Schema.NullOr(Schema.String) })
@@ -615,11 +616,11 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 			: form
 		return receiving
 			.children(
-				model.dropping === true && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.dropHint) }).children("Drop to attach"),
+				model.dropping === true && h.div.key("drop").attrs({ "aria-hidden": "true", ...sx(styles.dropHint) }).children(t(h, "composer.dropToAttach")),
 				choices.length > 0 &&
 					h.div.key("mentions").attrs(sx(styles.mentions, anchoredTo(fieldId))).popover("manual", true).onMount(followAnchor(withAttr("id", fieldId), { side: "top", align: "start", sideOffset: 6 })).children(
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionHead) }).children(heading),
-						h.div.attrs({ id: listId, role: "listbox", "aria-label": ahead?.kind === "mention" ? "People and agents" : ahead?.kind === "path" ? "Files" : heading }).children(
+						h.div.attrs({ id: listId, role: "listbox", "aria-label": ahead?.kind === "mention" ? t(h, "composer.peopleAndAgents") : (ahead?.kind === "path" ? t(h, "composer.files") : heading) }).children(
 							...commands.map((c, i) =>
 								option(`/${c.name}`, i)
 									.on("mousedown", ComposerMessage.PickedCommand({ name: c.name }), { preventDefault: true })
@@ -634,7 +635,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									.children(
 										Avatar(h, { id: a.id, name: a.name, agent: a.kind !== "person" }, 22),
 										h.span.attrs(sx(styles.optionName)).children(a.name),
-										h.span.attrs(sx(styles.optionKind)).children(a.kind === "person" ? "" : "Agent"),
+										h.span.attrs(sx(styles.optionKind)).children(a.kind === "person" ? "" : t(h, "composer.agent")),
 									),
 							),
 							...pathItems.map((path, i) =>
@@ -663,13 +664,13 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 							),
 						),
 						h.div.attrs({ "aria-hidden": "true", ...sx(styles.mentionFoot) }).children(
-							h.span.attrs(sx(styles.hint)).children(Kbd(h, ["up"], { size: "sm" }), Kbd(h, ["down"], { size: "sm" }), "to choose"),
-							h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), "to pick"),
-							h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), "to dismiss"),
+							h.span.attrs(sx(styles.hint)).children(Kbd(h, ["up"], { size: "sm" }), Kbd(h, ["down"], { size: "sm" }), t(h, "composer.toChoose")),
+							h.span.attrs(sx(styles.hint)).children(Kbd(h, "enter", { size: "sm" }), t(h, "composer.toPick")),
+							h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), t(h, "composer.toDismiss")),
 						),
 					),
 				model.files.length > 0 &&
-					h.ul.key("files").attrs({ "aria-label": "Attached files", ...sx(styles.files) }).children(
+					h.ul.key("files").attrs({ "aria-label": t(h, "composer.attachedFiles"), ...sx(styles.files) }).children(
 						...model.files.map((file, i) =>
 							h.li.key(file.id).attrs({ title: file.name, ...sx(styles.fileCard, stylex.defaultMarker()) }).children(
 								file.preview !== null
@@ -683,7 +684,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									h.span.attrs(sx(styles.fileMeta)).children(fileSize(file.size)),
 								),
 								!sending && h.button
-									.attrs({ type: "button", "aria-label": `Remove ${file.name}`, title: "Remove", ...sx(styles.remove) })
+									.attrs({ type: "button", "aria-label": t(h, "composer.removeName", { name: file.name }), title: t(h, "composer.remove"), ...sx(styles.remove) })
 									.on("click", ComposerMessage.ClickedRemoveFile({ index: i }))
 									.children(h.svg.attrs({ viewBox: "0 0 10 10", width: "10", height: "10", "aria-hidden": "true" }).children(
 										h.path.attrs({ d: "M2.5 2.5l5 5M7.5 2.5l-5 5", stroke: "currentColor", "stroke-width": "1.5", "stroke-linecap": "round", ...sx(iconStroke.w150) }),
@@ -692,7 +693,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 						),
 					),
 				h.props.formatting === true && model.formatting === true && !blocked &&
-					h.div.key("format").attrs({ role: "toolbar", "aria-label": "Formatting", ...sx(styles.formatBar) }).children(
+					h.div.key("format").attrs({ role: "toolbar", "aria-label": t(h, "composer.formatting"), ...sx(styles.formatBar) }).children(
 						...formatTools.map((tool, i) => [
 							(i === 4 || i === 5) && h.span.key(`sep${i}`).attrs({ "aria-hidden": "true", ...sx(styles.formatSep) }),
 							h.button.key(tool.format)
@@ -727,7 +728,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 							// typed text runs the way its language does, whatever the page's direction
 							dir: "auto",
 							"aria-label": h.props.label,
-							placeholder: h.props.placeholder ?? (mentionables.length > 0 || paths.length > 0 ? "Write a message… @ to mention" : "Write a message…"),
+							placeholder: h.props.placeholder ?? (mentionables.length > 0 || paths.length > 0 ? t(h, "composer.writeAMessageTo") : t(h, "composer.writeAMessage")),
 							rows: "2",
 							// a phone keyboard labels its Enter key Send when Enter sends
 							enterkeyhint: modSend ? "enter" : "send",
@@ -766,13 +767,13 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 				h.div.key("actions").attrs(sx(styles.row)).children(
 					(h.props.modes?.length ?? 0) > 1 &&
 						h.select
-							.attrs({ "aria-label": "Mode", ...sx(styles.select) })
+							.attrs({ "aria-label": t(h, "composer.mode"), ...sx(styles.select) })
 							.disabled(sending)
 							.value(model.mode ?? "")
 							.on("change", ({ value }) => ComposerMessage.ChangedMode({ mode: value }))
 							.children(...(h.props.modes ?? []).map((m) => h.option.attrs({ value: m.id }).children(m.label))),
 					h.props.attachments === true &&
-						h.label.key("attach").attrs({ title: "Attach files", ...sx(styles.attach, sending && styles.attachDisabled) }).children(
+						h.label.key("attach").attrs({ title: t(h, "composer.attachFiles"), ...sx(styles.attach, sending && styles.attachDisabled) }).children(
 							h.svg
 								.attrs({ viewBox: "0 0 16 16", fill: "none", "aria-hidden": "true", ...sx(styles.icon16) })
 								.children(
@@ -785,7 +786,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									}),
 								),
 							h.input.key(model.submission?.accepted ?? "attachments")
-								.attrs({ type: "file", multiple: "", "aria-label": "Attach files", ...sx(styles.file) })
+								.attrs({ type: "file", multiple: "", "aria-label": t(h, "composer.attachFiles"), ...sx(styles.file) })
 								.disabled(sending)
 								.on("change", ({ files }) => ComposerMessage.PickedFiles({
 									files: incoming(files),
@@ -795,27 +796,27 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 						h.button.key("formatting")
 							.attrs({
 								type: "button",
-								"aria-label": "Formatting",
+								"aria-label": t(h, "composer.formatting"),
 								"aria-pressed": `${model.formatting === true}`,
-								title: model.formatting === true ? "Hide formatting" : "Show formatting",
+								title: model.formatting === true ? t(h, "composer.hideFormatting") : t(h, "composer.showFormatting"),
 								...sx(styles.tool, model.formatting && styles.toolOn),
 							})
 							// the field keeps focus and its selection; a key press on the button toggles too
 							.on("mousedown", ComposerMessage.ClickedFormatting(), { preventDefault: true })
 							.on("click", ({ pointerType }) => (pointerType === "" ? ComposerMessage.ClickedFormatting() : undefined))
-							.children(h.span.attrs({ "aria-hidden": "true" }).children("Aa")),
+							.children(h.span.attrs({ "aria-hidden": "true" }).children(t(h, "composer.aa"))),
 					(h.props.shortcuts ?? []).length > 0 && !blocked &&
 						Menu(h, {
 							key: "shortcuts",
 							props: {
-								label: "Shortcuts",
+								label: t(h, "composer.shortcuts"),
 								iconOnly: true,
 								icon: "\u26A1\uFE0E",
 								emphasis: "ghost",
 								size: "sm",
 								disabled: sending,
 								entries: [
-									{ _tag: "Label", label: "Shortcuts" },
+									{ _tag: "Label", label: t(h, "composer.shortcuts") },
 									...(h.props.shortcuts ?? []).map((s): MenuEntry => ({ _tag: "Item", value: s.id, label: s.description === undefined ? s.label : `${s.label} · ${s.description}` })),
 								],
 							},
@@ -834,26 +835,26 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 						),
 					blocked && h.span.attrs({ role: "status", ...sx(styles.reason) }).children(h.props.disabledReason ?? ""),
 					sending && h.span.key("progress").attrs({ role: "status", ...sx(styles.progress) })
-						.children(h.props.busy === true ? "Queuing…" : "Sending…"),
+						.children(h.props.busy === true ? t(h, "composer.queuing") : t(h, "composer.sending")),
 					h.span.attrs(sx(styles.spacer)),
 					h.props.hints !== false && !blocked && !sending &&
 						h.span.key("hints").attrs({ "aria-hidden": "true", ...sx(styles.hints) }).children(
 							stop
-								? h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), "to stop")
-								: h.span.attrs(sx(styles.hint)).children(Kbd(h, modSend ? "mod+enter" : "enter", { size: "sm" }), h.props.busy === true ? "to queue" : "to send"),
-							!modSend && h.span.attrs(sx(styles.hint)).children(Kbd(h, "shift+enter", { size: "sm" }), "new line"),
+								? h.span.attrs(sx(styles.hint)).children(Kbd(h, "esc", { size: "sm" }), t(h, "composer.toStop"))
+								: h.span.attrs(sx(styles.hint)).children(Kbd(h, modSend ? "mod+enter" : "enter", { size: "sm" }), h.props.busy === true ? t(h, "composer.toQueue") : t(h, "composer.toSend")),
+							!modSend && h.span.attrs(sx(styles.hint)).children(Kbd(h, "shift+enter", { size: "sm" }), t(h, "composer.newLine")),
 						),
 					// one slot: Send, or Stop while the agent runs and nothing is written
 					stop
 						? h.button.key("send")
-							.attrs({ type: "button", "aria-label": "Stop", title: "Stop", ...sx(...buttonStyle({ tone: "primary", style: styles.send })) })
+							.attrs({ type: "button", "aria-label": t(h, "composer.stop"), title: t(h, "composer.stop"), ...sx(...buttonStyle({ tone: "primary", style: styles.send })) })
 							.on("click", ComposerMessage.ClickedStop())
 							.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.stopIcon) }))
 						: h.span.key("split").attrs(sx(styles.split)).children(h.button.key("send")
 							.attrs({
 								type: "submit",
-								"aria-label": h.props.busy === true ? "Queue" : "Send",
-								title: h.props.busy === true ? "Queue" : "Send",
+								"aria-label": h.props.busy === true ? t(h, "composer.queue") : t(h, "composer.send"),
+								title: h.props.busy === true ? t(h, "composer.queue") : t(h, "composer.send"),
 								"aria-disabled": sending ? "true" : undefined,
 								...sx(...buttonStyle({ tone: "primary", style: styles.send })),
 							})
@@ -874,7 +875,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 							(h.props.schedule ?? []).length > 0 && !blocked && Menu(h, {
 								key: "schedule",
 								props: {
-									label: "Schedule message",
+									label: t(h, "composer.scheduleMessage"),
 									iconOnly: true,
 									icon: "chevron",
 									emphasis: "ghost",
@@ -882,10 +883,10 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									align: "end",
 									disabled: sending || !hasContent(model),
 									entries: [
-										{ _tag: "Label", label: "Schedule message" },
+										{ _tag: "Label", label: t(h, "composer.scheduleMessage") },
 										...(h.props.schedule ?? []).map((preset): MenuEntry => ({ _tag: "Item", value: preset.id, label: preset.label })),
 										{ _tag: "Separator" },
-										{ _tag: "Item", value: "custom", label: "Custom time…" },
+										{ _tag: "Item", value: "custom", label: t(h, "composer.customTime") },
 									],
 								},
 								onEmit: only({

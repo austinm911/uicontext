@@ -14,6 +14,7 @@ import { iconStroke } from "../../../IconStroke.ts"
 import { formatTime } from "../../../domain/Time.ts"
 import { anchorName } from "../../../Anchor.ts"
 import { only } from "../../../Emit.ts"
+import { localeSource } from "../../../Locale.ts"
 
 // A wiki page's trust: who owns it, and whether someone verified it is still right, and until when.
 // The badge opens "Verify page": for 90 days, for 30 days, with no end, or until a picked date. A
@@ -133,6 +134,7 @@ export const VerifiedBadge = Html.component({
 	model: VerifiedBadgeModel,
 	message: VerifiedBadgeMessage,
 	events: VerifiedBadgeEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, open: false }),
 }).make({
 	init: () => ({ open: false, date: "" }),

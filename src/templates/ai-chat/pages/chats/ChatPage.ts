@@ -40,6 +40,7 @@ import { iconStroke } from "../../../../IconStroke.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/`, `/p/:id` and `/c/:id`: one chat. An empty chat greets the person and offers prompts that each
 // run a real answer; in a project, it opens on the project's home, with its chats and knowledge.
@@ -567,6 +568,7 @@ export const ChatPageNoDeps = Html.component({
 		list: { query: ListChats, args: () => ({}) },
 	},
 	events: ChatPageEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, working: null, speaking: null, shareBusy: false, heard: "", preview: null }),
 }).make({
 	init: () => ({

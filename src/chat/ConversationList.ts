@@ -12,6 +12,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
+import { localeSource, t, timeZoneOf } from "../Locale.ts"
 
 // Conversation List: the chats in an AI chat's sidebar. Pinned chats first, then each project with
 // its chats, then the rest by when they last changed: Today, Yesterday, Previous 7 days, Previous 30
@@ -383,6 +384,7 @@ export const ConversationList = Html.component({
 	model: ConversationListModel,
 	message: ConversationListMessage,
 	events: ConversationListEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, menuFor: null, renaming: null }),
 }).make({
 	init: () => ({ query: "", menuFor: null, renaming: null, folded: [] }),
@@ -441,7 +443,8 @@ export const ConversationList = Html.component({
 			$.evolve({ folded: (all) => (all.includes(project) ? all.filter((p) => p !== project) : [...all, project]) }),
 	},
 	view: (h, model) => {
-		const { conversations, current, now, timeZone } = h.props
+		const { conversations, current, now } = h.props
+		const timeZone = timeZoneOf(h, h.props.timeZone)
 		const projects = h.props.projects ?? []
 		const query = model.query.trim()
 		const shown = query === "" ? conversations : conversations.filter((c) => matchesQuery(c.title, query))
@@ -452,14 +455,14 @@ export const ConversationList = Html.component({
 		const open = conversations.find((c) => c.id === model.menuFor)
 		const hrefOf = (id: string) => h.props.href.replace(":id", encodeURIComponent(id))
 		const menuItems = open === undefined ? [] : [
-			{ value: "rename", label: "Rename" },
-			{ value: open.pinned === true ? "unpin" : "pin", label: open.pinned === true ? "Unpin" : "Pin" },
-			{ value: "share", label: "Share" },
+			{ value: "rename", label: t(h, "conversationList.rename") },
+			{ value: open.pinned === true ? "unpin" : "pin", label: open.pinned === true ? t(h, "conversationList.unpin") : t(h, "conversationList.pin") },
+			{ value: "share", label: t(h, "conversationList.share") },
 			...(projects.length === 0 ? [] : [
 				...projects.map((p) => ({ value: `move:${p.id}`, label: p.name, checked: open.project === p.id })),
-				...(open.project == null ? [] : [{ value: "move:none", label: "Remove from project" }]),
+				...(open.project == null ? [] : [{ value: "move:none", label: t(h, "conversationList.removeFromProject") }]),
 			]),
-			{ value: "delete", label: "Delete" },
+			{ value: "delete", label: t(h, "conversationList.delete") },
 		]
 		return KitMenu(h, {
 			props: {
@@ -484,7 +487,7 @@ export const ConversationList = Html.component({
 						? h.input
 							.key("rename")
 							.ref(RenameField)
-							.attrs({ type: "text", "aria-label": "Chat title", maxlength: "200", ...sx(styles.rename) })
+							.attrs({ type: "text", "aria-label": t(h, "conversationList.chatTitle"), maxlength: "200", ...sx(styles.rename) })
 							.value(renaming.draft)
 							.on("input", ({ value }) => ConversationListMessage.ChangedRenameDraft({ draft: value }))
 							.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? ConversationListMessage.PressedRenameKey({ key }) : undefined), { preventDefault: true })
@@ -493,13 +496,13 @@ export const ConversationList = Html.component({
 							.attrs({ href: hrefOf(conversation.id), "aria-current": isCurrent ? "page" : undefined, title: conversation.title, ...sx(styles.link, isCurrent && styles.current) })
 							.children(
 								h.span.attrs({ dir: "auto", ...sx(styles.title) }).children(conversation.title),
-								conversation.shared === true && h.span.attrs({ title: "Shared", ...sx(styles.shared) }).children(
+								conversation.shared === true && h.span.attrs({ title: t(h, "conversationList.shared"), ...sx(styles.shared) }).children(
 									Svg(h, "M6.5 9.5a3 3 0 0 0 4.2 0l2.1-2.1a3 3 0 0 0-4.2-4.2l-.8.8M9.5 6.5a3 3 0 0 0-4.2 0L3.2 8.6a3 3 0 0 0 4.2 4.2l.8-.8", 12),
-									h.span.attrs(sx(styles.srOnly)).children("Shared"),
+									h.span.attrs(sx(styles.srOnly)).children(t(h, "conversationList.shared")),
 								),
 							),
 					renaming === null && menu.trigger({ element: h.button.key("more").attr("id", triggerId(conversation.id)) })
-						.attrs({ "aria-label": `Options for ${conversation.title}`, title: "Options", ...sx(styles.more) })
+						.attrs({ "aria-label": t(h, "conversationList.optionsForTitle", { title: conversation.title }), title: t(h, "conversationList.options"), ...sx(styles.more) })
 						.children(Svg(h, "M4 8h.01M8 8h.01M12 8h.01", 16)),
 				)
 			}
@@ -519,7 +522,7 @@ export const ConversationList = Html.component({
 						return h.li.key(`project:${project.id}`).children(
 							h.div.attrs(sx(styles.projectRow)).children(
 								h.button
-									.attrs({ type: "button", "aria-expanded": folded ? "false" : "true", "aria-label": `${folded ? "Show" : "Hide"} chats in ${project.name}`, title: folded ? "Show chats" : "Hide chats", ...sx(styles.fold) })
+									.attrs({ type: "button", "aria-expanded": folded ? "false" : "true", "aria-label": t(h, "conversationList.valueChatsInName", { value: (folded ? t(h, "conversationList.show") : t(h, "conversationList.hide")), name: project.name }), title: folded ? t(h, "conversationList.showChats") : t(h, "conversationList.hideChats"), ...sx(styles.fold) })
 									.on("click", ConversationListMessage.ToggledProject({ project: project.id }))
 									.children(h.span.attrs(sx(styles.caret, !folded && styles.caretOpen)).children(Svg(h, "M6 4l4 4-4 4", 12))),
 								h.a
@@ -547,28 +550,28 @@ export const ConversationList = Html.component({
 					)
 				})
 				const popup = open === undefined ? [] : [
-					menu.item({ element: h.div, value: "rename" }).attrs(sx(styles.item)).children(Svg(h, "M10 3.5l2.5 2.5M3 13l.5-3 7-7 2.5 2.5-7 7z"), h.span.attrs(sx(styles.itemLabel)).children("Rename")),
+					menu.item({ element: h.div, value: "rename" }).attrs(sx(styles.item)).children(Svg(h, "M10 3.5l2.5 2.5M3 13l.5-3 7-7 2.5 2.5-7 7z"), h.span.attrs(sx(styles.itemLabel)).children(t(h, "conversationList.rename"))),
 					menu.item({ element: h.div, value: open.pinned === true ? "unpin" : "pin" }).attrs(sx(styles.item)).children(
 						Svg(h, "M9.5 2.5l4 4-2 .5-2.5 2.5.5 3-1 1-3-3-3.5 3.5M5.5 9.5l-3-3 1-1 3 .5L9 3.5z"),
-						h.span.attrs(sx(styles.itemLabel)).children(open.pinned === true ? "Unpin" : "Pin"),
+						h.span.attrs(sx(styles.itemLabel)).children(open.pinned === true ? t(h, "conversationList.unpin") : t(h, "conversationList.pin")),
 					),
 					menu.item({ element: h.div, value: "share" }).attrs(sx(styles.item)).children(
-						Svg(h, "M8 10V2.5M5 5.5l3-3 3 3M3 9v4.5h10V9"), h.span.attrs(sx(styles.itemLabel)).children("Share"),
+						Svg(h, "M8 10V2.5M5 5.5l3-3 3 3M3 9v4.5h10V9"), h.span.attrs(sx(styles.itemLabel)).children(t(h, "conversationList.share")),
 					),
 					projects.length > 0 && h.div.key("sep-move").attrs({ role: "separator", ...sx(styles.separator) }),
-					projects.length > 0 && h.div.key("move-label").attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children("Move to project"),
-					...projects.map((p) => menu.item({ element: h.div, value: `move:${p.id}` }).attrs({ "aria-label": `Move to ${p.name}`, ...sx(styles.item) }).children(
+					projects.length > 0 && h.div.key("move-label").attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children(t(h, "conversationList.moveToProject")),
+					...projects.map((p) => menu.item({ element: h.div, value: `move:${p.id}` }).attrs({ "aria-label": t(h, "conversationList.moveToName", { name: p.name }), ...sx(styles.item) }).children(
 						Svg(h, "M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"),
 						h.span.attrs(sx(styles.itemLabel)).children(p.name),
 						open.project === p.id ? h.span.attrs(sx(styles.check)).children(Svg(h, "M3.5 8.5l3 3 6-7")) : h.span.attrs(sx(styles.check)),
 					)),
 					projects.length > 0 && open.project != null && menu.item({ element: h.div, value: "move:none" }).attrs(sx(styles.item)).children(
-						Svg(h, "M4 4l8 8M12 4l-8 8"), h.span.attrs(sx(styles.itemLabel)).children("Remove from project"),
+						Svg(h, "M4 4l8 8M12 4l-8 8"), h.span.attrs(sx(styles.itemLabel)).children(t(h, "conversationList.removeFromProject")),
 					),
 					h.div.key("sep-delete").attrs({ role: "separator", ...sx(styles.separator) }),
 					menu.item({ element: h.div, value: "delete" }).attrs(sx(styles.item, styles.danger)).children(
 						Svg(h, "M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.1a1 1 0 0 0 1 .9h3.8a1 1 0 0 0 1-.9l.6-8.1"),
-						h.span.attrs(sx(styles.itemLabel)).children("Delete"),
+						h.span.attrs(sx(styles.itemLabel)).children(t(h, "conversationList.delete")),
 					),
 				]
 				return h.div.attrs(sx(styles.root)).children(
@@ -576,20 +579,20 @@ export const ConversationList = Html.component({
 						h.span.attrs(sx(styles.searchIcon)).children(Svg(h, "M11.5 11.5 14 14M12.5 7a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0Z")),
 						h.input
 							.ref(SearchField)
-							.attrs({ type: "search", placeholder: "Search chats", "aria-label": "Search chats", autocomplete: "off", ...sx(styles.search) })
+							.attrs({ type: "search", placeholder: t(h, "conversationList.searchChats"), "aria-label": t(h, "conversationList.searchChats"), autocomplete: "off", ...sx(styles.search) })
 							.value(model.query)
 							.on("input", ({ value }) => ConversationListMessage.ChangedQuery({ query: value }))
 							.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? ConversationListMessage.PressedSearchKey({ key }) : undefined), { preventDefault: true }),
 					),
 					h.div.attrs(sx(styles.sections)).children(
 						conversations.length === 0
-							? h.p.key("none").attrs(sx(styles.empty)).children("No chats yet. Your conversations show up here.")
+							? h.p.key("none").attrs(sx(styles.empty)).children(t(h, "conversationList.noChatsYetYour"))
 							: shown.length === 0
-								? h.p.key("none").attrs({ role: "status", ...sx(styles.empty) }).children(`No chats match “${query}”.`)
+								? h.p.key("none").attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "conversationList.noChatsMatchQuery", { query }))
 								: [
 									section("pinned", "Pinned", pinned),
-									projects.length > 0 && projectSections.some((p) => p !== null) && h.section.key("projects").attrs({ "aria-label": "Projects", ...sx(styles.section) }).children(
-										h.h3.attrs(sx(styles.heading)).children("Projects"),
+									projects.length > 0 && projectSections.some((p) => p !== null) && h.section.key("projects").attrs({ "aria-label": t(h, "conversationList.projects"), ...sx(styles.section) }).children(
+										h.h3.attrs(sx(styles.heading)).children(t(h, "conversationList.projects")),
 										h.ul.attrs(sx(styles.list)).children(...projectSections),
 									),
 									...groups.map((group) => section(`date:${group.label}`, group.label, group.items)),

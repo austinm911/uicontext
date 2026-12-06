@@ -24,6 +24,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/inbox`: what happened on the issues you're part of. Each row says who did what to which issue,
 // with the issue's status; j/k move, Enter opens (and marks it read), u toggles read, e clears it
@@ -100,6 +101,7 @@ export const InboxPageNoDeps = Html.component({
 	model: InboxPageModel,
 	message: InboxPageMessage,
 	events: PageEvents,
+	reads: { locale: localeSource },
 	queries: {
 		inbox: { query: ListNotifications, args: () => ({}) },
 		issues: { query: ListIssues, args: () => ({}) },

@@ -10,6 +10,7 @@ import { sx } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // App Shell's account menu: the sidebar's first row. A button with the workspace (its mark and name) or
 // the signed-in person opens a menu (the kit's `Menu`, in the top layer): who is signed in, the
@@ -252,6 +253,7 @@ export const AccountMenu = Html.component({
 	model: AccountMenuModel,
 	message: AccountMenuMessage,
 	events: AccountMenuEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ open: false }),
 	subscriptions: ($) => [AccountMenuAgent($)],
@@ -307,7 +309,7 @@ export const AccountMenu = Html.component({
 					menu
 						.trigger({ element: h.button })
 						.attrs({
-							"aria-label": `${props.workspace?.name ?? props.person.name}, account menu`,
+							"aria-label": t(h, "accountMenu.valueAccountMenu", { value: (props.workspace?.name ?? props.person.name) }),
 							...sx(styles.trigger, model.open && styles.triggerOpen),
 						})
 						.children(
@@ -338,10 +340,10 @@ export const AccountMenu = Html.component({
 												workspaces.length > 0 &&
 													menu
 														.radioGroup(h.div.key("workspaces"))
-														.attrs({ "aria-label": "Workspaces" })
+														.attrs({ "aria-label": t(h, "accountMenu.workspaces") })
 														.children(
 															menu.separator(h.div).attrs(sx(styles.separator)),
-															h.div.attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children("Workspaces"),
+															h.div.attrs({ "aria-hidden": "true", ...sx(styles.groupLabel) }).children(t(h, "accountMenu.workspaces")),
 															...workspaces.map((w) => {
 																const value = WORKSPACE + w.id
 																return menu
@@ -396,7 +398,7 @@ export const AccountMenu = Html.component({
 															menu
 																.item({ element: h.div, value: SIGN_OUT })
 																.attrs(sx(styles.entry))
-																.children(h.span.attrs(sx(styles.entryLabel)).children("Sign out")),
+																.children(h.span.attrs(sx(styles.entryLabel)).children(t(h, "accountMenu.signOut"))),
 														),
 											]
 										: []),

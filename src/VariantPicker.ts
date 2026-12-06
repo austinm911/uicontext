@@ -8,6 +8,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { ProductVariant, VariantSet } from "./VariantEditor.ts"
+import { currencyOf, localeOf, t } from "./Locale.ts"
 
 // VariantPicker: the shopper's side of a VariantEditor's options. One radio group per option, so
 // Tab reaches each once and the arrow keys choose, in either reading direction. An option whose
@@ -185,7 +186,7 @@ const priceText = (set: VariantSet, picked: Picks, currency: string, locale: str
 export const VariantPicker = <M>(h: Html.H<M>, options: VariantPickerOptions<M>): View.Content<M> => {
 	const set = options.value
 	const picked = withFixed(set, options.picked)
-	const currency = options.currency ?? "USD"
+	const currency = currencyOf(h, options.currency) ?? "USD"
 	const low = options.lowStock ?? 5
 	const swatches = options.swatches ?? {}
 	const missingAt = options.missing === true ? set.options.findIndex((_, i) => picked[i] === null) : -1
@@ -204,10 +205,10 @@ export const VariantPicker = <M>(h: Html.H<M>, options: VariantPickerOptions<M>)
 		const currentState = current === null ? null : valueState(set, picked, option, current)
 		const legend = h.legend.attrs(sx(styles.legend)).children(
 			o.name,
-			current !== null && h.span.attrs(sx(styles.legendValue)).children(currentState === "soldOut" ? `${current} · sold out` : current),
+			current !== null && h.span.attrs(sx(styles.legendValue)).children(currentState === "soldOut" ? t(h, "variantPicker.currentSoldOut", { current }) : current),
 		)
 		const noteId = `${name}-note`
-		const note = missingAt === option && h.p.attrs({ id: noteId, role: "alert", ...sx(styles.note) }).children(`Choose a ${o.name.toLocaleLowerCase()}.`)
+		const note = missingAt === option && h.p.attrs({ id: noteId, role: "alert", ...sx(styles.note) }).children(t(h, "variantPicker.chooseAName", { name: o.name.toLocaleLowerCase() }))
 		const pick = (value: string) => options.onPick(pickValue(set, picked, option, value))
 
 		if (o.values.length > (options.selectAbove ?? 10)) {
@@ -219,7 +220,7 @@ export const VariantPicker = <M>(h: Html.H<M>, options: VariantPickerOptions<M>)
 					.value(current ?? "")
 					.on("change", ({ value }) => (value === "" ? undefined : pick(value)))
 					.children(
-						h.option.attrs({ value: "", disabled: "" }).children(`Choose a ${o.name.toLocaleLowerCase()}`),
+						h.option.attrs({ value: "", disabled: "" }).children(t(h, "variantPicker.chooseAName2", { name: o.name.toLocaleLowerCase() })),
 						o.values.map((v) => {
 							const state = valueState(set, picked, option, v)
 							return options.hideUnmade === true && state === "unmade" && v !== current
@@ -261,12 +262,12 @@ export const VariantPicker = <M>(h: Html.H<M>, options: VariantPickerOptions<M>)
 	}
 
 	const variant = variantOf(set, picked)
-	const price = priceText(set, picked, currency, options.locale)
+	const price = priceText(set, picked, currency, localeOf(h, options.locale))
 	const stock =
 		variant === undefined ? null
-		: variant.stock === 0 ? h.span.attrs(sx(styles.stockOut)).children("Sold out")
-		: variant.stock !== null && low > 0 && variant.stock <= low ? h.span.attrs(sx(styles.stockLow)).children(`Only ${variant.stock} left`)
-		: h.span.children("In stock")
+		: variant.stock === 0 ? h.span.attrs(sx(styles.stockOut)).children(t(h, "variantPicker.soldOut"))
+		: variant.stock !== null && low > 0 && variant.stock <= low ? h.span.attrs(sx(styles.stockLow)).children(t(h, "variantPicker.onlyStockLeft", { stock: variant.stock }))
+		: h.span.children(t(h, "variantPicker.inStock"))
 	return h.div.attrs({ "data-variant-picker": options.id, ...sx(styles.root, options.style) }).children(
 		set.options.map((_, i) => group(i)),
 		options.hideSummary !== true && h.p.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(

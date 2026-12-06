@@ -8,6 +8,7 @@ import { Input, Select } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { TagInput } from "./TagInput.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // SchemaEditor: the shape of some data, field by field: a tool's parameters for an agent, the
 // structured output a model must return, a webhook's payload, a form's fields. Each field has a
@@ -207,6 +208,7 @@ export const SchemaEditor = Html.component({
 	model: Schema.Struct({ value: Schema.Array(SchemaField), json: Schema.Boolean, made: Schema.Number }),
 	message: SchemaEditorMessage,
 	events: SchemaEditorEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ value: props.value, json: false, made: props.value.length }),
 	update: {
@@ -292,10 +294,10 @@ export const SchemaEditor = Html.component({
 								.attrs({
 									id: `${base}-${f.id}-name`,
 									type: "text",
-									placeholder: "name",
+									placeholder: t(h, "schemaEditor.name"),
 									spellcheck: "false",
 									autocapitalize: "off",
-									"aria-label": `Name, level ${level(f)}`,
+									"aria-label": t(h, "schemaEditor.nameLevelLevel", { level: level(f) }),
 									"aria-describedby": problem === undefined ? undefined : `${base}-${f.id}-problem`,
 								})
 								.value(f.name)
@@ -306,35 +308,35 @@ export const SchemaEditor = Html.component({
 									: alt && key === "ArrowDown" ? SchemaEditorMessage.MovedField({ id: f.id, by: 1 })
 									: undefined, { preventDefault: true }),
 							Select(h, { size: "sm" })
-								.attrs({ "aria-label": `Type of ${label}` })
+								.attrs({ "aria-label": t(h, "schemaEditor.typeOfLabel", { label }) })
 								.value(typeValue)
 								.on("change", ({ value }) => SchemaEditorMessage.ChoseType({ id: f.id, type: value }))
 								.children(
 									(["string", "number", "integer", "boolean", "enum", "object"] as const).map((t) => h.option.key(t).attrs({ value: t }).children(typeNames[t])),
-									(["string", "number", "integer", "boolean", "object"] as const).map((t) => h.option.key(`a-${t}`).attrs({ value: `array:${t}` }).children(`List of ${itemNames[t]}`)),
+									(["string", "number", "integer", "boolean", "object"] as const).map((kind) => h.option.key(`a-${kind}`).attrs({ value: `array:${kind}` }).children(t(h, "schemaEditor.listOfValue", { value: itemNames[kind] }))),
 								),
 							h.span.attrs(sx(styles.required)).children(
-								Checkbox(h, { key: `req-${f.id}`, checked: f.required, label: "Required", onToggle: (on) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { required: on } }) }),
+								Checkbox(h, { key: `req-${f.id}`, checked: f.required, label: t(h, "schemaEditor.required"), onToggle: (on) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { required: on } }) }),
 							),
 							h.span.attrs(sx(styles.actions)).children(
-								h.button.attrs({ type: "button", "aria-label": `Move ${label} up`, title: "Move up (Alt ↑)", ...sx(styles.icon) }).disabled(i === 0).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: -1 })).children(icon(h, "M8 12V4M4.5 7.5L8 4l3.5 3.5")),
-								h.button.attrs({ type: "button", "aria-label": `Move ${label} down`, title: "Move down (Alt ↓)", ...sx(styles.icon) }).disabled(i === here.length - 1).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: 1 })).children(icon(h, "M8 4v8M4.5 8.5L8 12l3.5-3.5")),
-								h.button.attrs({ type: "button", "aria-label": `Remove ${label}`, title: "Remove", ...sx(styles.icon) }).on("click", SchemaEditorMessage.RemovedField({ id: f.id })).children(icon(h, "M4 4l8 8M12 4l-8 8")),
+								h.button.attrs({ type: "button", "aria-label": t(h, "schemaEditor.moveLabelUp", { label }), title: t(h, "schemaEditor.moveUpAlt"), ...sx(styles.icon) }).disabled(i === 0).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: -1 })).children(icon(h, "M8 12V4M4.5 7.5L8 4l3.5 3.5")),
+								h.button.attrs({ type: "button", "aria-label": t(h, "schemaEditor.moveLabelDown", { label }), title: t(h, "schemaEditor.moveDownAlt"), ...sx(styles.icon) }).disabled(i === here.length - 1).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: 1 })).children(icon(h, "M8 4v8M4.5 8.5L8 12l3.5-3.5")),
+								h.button.attrs({ type: "button", "aria-label": t(h, "schemaEditor.removeLabel", { label }), title: t(h, "schemaEditor.remove"), ...sx(styles.icon) }).on("click", SchemaEditorMessage.RemovedField({ id: f.id })).children(icon(h, "M4 4l8 8M12 4l-8 8")),
 							),
 						),
 						Input(h, { size: "sm" })
-							.attrs({ type: "text", placeholder: "What it's for, in a sentence", "aria-label": `Description of ${label}` })
+							.attrs({ type: "text", placeholder: t(h, "schemaEditor.whatItSFor"), "aria-label": t(h, "schemaEditor.descriptionOfLabel", { label }) })
 							.value(f.description)
 							.on("input", ({ value }) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { description: value } })),
 						f.type === "enum"
 							? TagInput(h, {
 								key: `values-${f.id}`,
-								props: { label: `Values of ${label}`, tags: f.values ?? [], placeholder: "Type a value, then Enter" },
+								props: { label: t(h, "schemaEditor.valuesOfLabel", { label }), tags: f.values ?? [], placeholder: t(h, "schemaEditor.typeAValueThen") },
 								onEmit: { RequestedTags: ({ tags }) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { values: tags } }) },
 							})
 							: null,
 						problem === undefined ? null : h.p.attrs({ id: `${base}-${f.id}-problem`, ...sx(styles.problem) }).children(problem),
-						holdsFields(f) ? [list(f.id), h.button.key("add").attrs({ type: "button", ...sx(styles.button) }).on("click", SchemaEditorMessage.AddedField({ parent: f.id, after: null })).children(`Add a field to ${label}`)] : null,
+						holdsFields(f) ? [list(f.id), h.button.key("add").attrs({ type: "button", ...sx(styles.button) }).on("click", SchemaEditorMessage.AddedField({ parent: f.id, after: null })).children(t(h, "schemaEditor.addAFieldTo", { label }))] : null,
 					)
 				}),
 			)
@@ -346,15 +348,15 @@ export const SchemaEditor = Html.component({
 				h.button
 					.attrs({ type: "button", "aria-pressed": model.json ? "true" : "false", ...sx(styles.button, styles.toggle) })
 					.on("click", SchemaEditorMessage.ToggledJson())
-					.children("JSON Schema"),
+					.children(t(h, "schemaEditor.jsonSchema")),
 			),
 			model.json
 				? CodeBlock(h, { key: "json", props: { code: JSON.stringify(toJsonSchema(fields), null, 2), language: "json", filename: "schema.json" } })
 				: [
-					top === 0 ? h.p.key("none").attrs(sx(styles.summary)).children("No fields yet.") : list(null),
-					h.button.key("add").attrs({ type: "button", ...sx(styles.button) }).on("click", SchemaEditorMessage.AddedField({ parent: null, after: null })).children("Add a field"),
+					top === 0 ? h.p.key("none").attrs(sx(styles.summary)).children(t(h, "schemaEditor.noFieldsYet")) : list(null),
+					h.button.key("add").attrs({ type: "button", ...sx(styles.button) }).on("click", SchemaEditorMessage.AddedField({ parent: null, after: null })).children(t(h, "schemaEditor.addAField")),
 					h.p.key("sum").attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
-						problems.size === 0 ? `${fields.length === 1 ? "1 field" : `${fields.length} fields`}, ready to use.` : problems.size === 1 ? "1 field needs a fix." : `${problems.size} fields need a fix.`,
+						problems.size === 0 ? t(h, "schemaEditor.valueReadyToUse", { value: (fields.length === 1 ? t(h, "schemaEditor.field") : t(h, "schemaEditor.lengthFields", { length: fields.length })) }) : (problems.size === 1 ? t(h, "schemaEditor.fieldNeedsAFix") : t(h, "schemaEditor.sizeFieldsNeedA", { size: problems.size })),
 					),
 				],
 		)

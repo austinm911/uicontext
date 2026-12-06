@@ -7,6 +7,7 @@ import { formatCount, initials } from "./domain/Format.ts"
 import { Input } from "./FormControls.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // OrgChart: who reports to whom: a company's people page, a team directory, the agents under an
 // orchestrator. Cards in a top-down tree joined by lines; each with reports has a count to open or
@@ -308,7 +309,7 @@ export const OrgChart = Html.component({
 	}),
 	message: OrgChartMessage,
 	events: OrgChartEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: ({ props }) => {
 		const tree = reportsOf(props.people)
@@ -386,7 +387,7 @@ export const OrgChart = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const base = props.id ?? "org"
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const tree = reportsOf(props.people)
 		const open = new Set(model.open)
 		const found = matches(props.people, model.query)
@@ -444,7 +445,7 @@ export const OrgChart = Html.component({
 									.children(
 										h.span.attrs({ "aria-hidden": "true", ...sx(styles.avatar, vacant && styles.vacantAvatar) }).children(vacant ? "+" : initials(p.name)),
 										h.span.attrs(sx(styles.text)).children(
-											h.span.attrs({ id: `${base}-${p.id}-name`, ...sx(styles.name) }).children(vacant ? `Open role: ${p.name}` : p.name),
+											h.span.attrs({ id: `${base}-${p.id}-name`, ...sx(styles.name) }).children(vacant ? t(h, "orgChart.openRoleName", { name: p.name }) : p.name),
 											h.span.attrs({ id: `${base}-${p.id}-title`, ...sx(styles.title) }).children(p.title),
 											p.note === undefined ? null : h.span.attrs(sx(styles.note)).children(p.note),
 											p.team === undefined ? null : h.span.attrs(sx(styles.team)).children(p.team),
@@ -454,7 +455,7 @@ export const OrgChart = Html.component({
 									? null
 									: h.span
 										// for the pointer; keys open and close from the card, so this stays out of the tab order
-										.attrs({ "aria-hidden": "true", title: isOpen ? "Hide reports" : "Show reports", ...sx(styles.toggle) })
+										.attrs({ "aria-hidden": "true", title: isOpen ? t(h, "orgChart.hideReports") : t(h, "orgChart.showReports"), ...sx(styles.toggle) })
 										.on("click", OrgChartMessage.ClickedToggle({ id: p.id }))
 										.children(chevron(isOpen), h.span.attrs(sx(styles.plain)).children(formatCount(reports.length, "report", undefined, locale), under > reports.length ? ` · ${under}` : "")),
 								isOpen ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.stem) }) : null,
@@ -466,19 +467,19 @@ export const OrgChart = Html.component({
 		return h.section.attrs({ "aria-label": props.label, ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.bar)).children(
 				Input(h, { style: styles.search })
-					.attrs({ type: "search", "aria-label": `Search ${props.label}`, placeholder: "Search people, titles, teams", autocomplete: "off", "aria-describedby": `${base}-found` })
+					.attrs({ type: "search", "aria-label": t(h, "orgChart.searchLabel", { label: props.label }), placeholder: t(h, "orgChart.searchPeopleTitlesTeams"), autocomplete: "off", "aria-describedby": `${base}-found` })
 					.value(model.query)
 					.on("input", ({ value }) => OrgChartMessage.ChangedQuery({ text: value }))
 					.on("keydown", ({ key, shift }) => (key === "Enter" || key === "Escape" ? OrgChartMessage.PressedQueryKey({ key, shift }) : undefined)),
 				h.span.attrs({ id: `${base}-found`, role: "status", ...sx(styles.found) }).children(
-					model.query.trim() === "" ? "" : found.length === 0 ? "No one found" : `${Math.min(model.hit + 1, found.length)} of ${formatCount(found.length, "match", "matches", locale)}; Enter for the next`,
+					model.query.trim() === "" ? "" : (found.length === 0 ? t(h, "orgChart.noOneFound") : t(h, "orgChart.minOfFormatcountEnter", { min: Math.min(model.hit + 1, found.length), formatCount: formatCount(found.length, "match", "matches", locale) })),
 				),
 				h.span.attrs(sx(styles.grow)),
-				h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", OrgChartMessage.ClickedExpandAll()).children("Open all"),
-				h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", OrgChartMessage.ClickedCollapseAll()).children("Close all"),
+				h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", OrgChartMessage.ClickedExpandAll()).children(t(h, "orgChart.openAll")),
+				h.button.attrs({ type: "button", ...sx(styles.action) }).on("click", OrgChartMessage.ClickedCollapseAll()).children(t(h, "orgChart.closeAll")),
 			),
 			h.div.attrs(sx(styles.scroll)).children(
-				props.people.length === 0 ? h.p.attrs(sx(styles.empty)).children("No people yet.") : branch(null, 1),
+				props.people.length === 0 ? h.p.attrs(sx(styles.empty)).children(t(h, "orgChart.noPeopleYet")) : branch(null, 1),
 			),
 		)
 	},

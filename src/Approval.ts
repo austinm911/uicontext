@@ -13,6 +13,7 @@ import { Kbd } from "./Kbd.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Approval: the question before a risky action runs. It shows the exact action (what, where, to
 // whom, with what content), who asked, who may answer, the choices this product offers (allow
@@ -273,6 +274,7 @@ export const Approval = Html.component({
 	model: Schema.Struct({ chosen: Schema.NullOr(Schema.String) }),
 	message: ApprovalMessage,
 	events: ApprovalEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: () => ({ chosen: null }),
 	subscriptions: ($) => [ApprovalAgent($)],
@@ -308,7 +310,7 @@ export const Approval = Html.component({
 		const keyshortcuts = [dismiss !== undefined ? "Escape" : null, primary !== undefined ? modEnter : null].filter((k) => k !== null).join(" ")
 		return h.section
 			.attrs({
-				"aria-label": `Approval: ${title}`,
+				"aria-label": t(h, "approval.approvalTitle", { title }),
 				tabindex: answerable ? "-1" : undefined,
 				"aria-keyshortcuts": answerable && keyshortcuts !== "" ? keyshortcuts : undefined,
 				...sx(styles.card, pending && styles.pending),
@@ -332,7 +334,7 @@ export const Approval = Html.component({
 						h.h3.attrs(sx(styles.title)).children(title),
 						h.div.attrs(sx(styles.asker)).children(
 							Avatar(h, { id: actor.id, name: actor.name, agent: actor.kind !== "person" }, 16),
-							h.span.children(`${actor.name} wants to`),
+							h.span.children(t(h, "approval.nameWantsTo", { name: actor.name })),
 							h.props.tool !== undefined && h.code.attrs(sx(styles.tool)).children(h.props.tool),
 						),
 					),
@@ -352,7 +354,7 @@ export const Approval = Html.component({
 					),
 				h.div.attrs({ role: "status", ...sx(styles.footer) }).children(
 					pending && expires !== undefined && h.span.attrs(sx(styles.note)).children(expires),
-					pending && !canAnswer && h.span.attrs(sx(styles.note)).children(whoMayAnswer ?? "Someone else answers this."),
+					pending && !canAnswer && h.span.attrs(sx(styles.note)).children(whoMayAnswer ?? t(h, "approval.someoneElseAnswersThis")),
 					state._tag === "Answered" &&
 						h.span
 							.attrs(sx(styles.outcome))
@@ -360,7 +362,7 @@ export const Approval = Html.component({
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, state.choice === primary?.id && styles.approved) }),
 								`${answeredLabel} · ${state.actor.name}${state.at.trim() === "" ? "" : ` · ${formatTime(state.at, h.props)}`}`,
 							),
-					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children("Expired without an answer"),
+					state._tag === "Expired" && h.span.attrs(sx(styles.outcome)).children(t(h, "approval.expiredWithoutAnAnswer")),
 					state._tag === "Retired" && h.span.attrs(sx(styles.outcome)).children(state.reason),
 					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusal),
 					// secondary choices first, the main one last at the right edge

@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { iconStroke } from "./IconStroke.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // A native select draws its own arrow; hide it and draw a small chevron with two gradient strokes in
 // the muted ink, so it follows the theme and color scheme, with room on the right so the value never
@@ -307,7 +308,7 @@ export const FormField = <M, C extends View.Input<M, unknown>>(
 	const marks = [
 		// the control tells a screen reader it's required; the mark is for the eye
 		required ? h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children("*") : null,
-		optional ? h.span.attrs(sx(styles.optional)).children("(optional)") : null,
+		optional ? h.span.attrs(sx(styles.optional)).children(t(h, "formControls.optional")) : null,
 	]
 	const labelElement = group
 		? h.div.attrs({ id: labelId, ...labelStyle }).children(label, marks)

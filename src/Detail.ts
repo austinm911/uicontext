@@ -41,6 +41,7 @@ import { recordName, RefusalToasts, refusalToasts, untoasted } from "./RecordKey
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { pageKeys } from "./PageKeys.ts"
 import { only } from "./Emit.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // Record Detail: one record's page. A title (editable in place), a banner when the record is in a
 // special state (a duplicate, in the trash), the app's body (an editor) and footer (activity,
@@ -626,7 +627,7 @@ export const Detail = Html.component({
 	message: DetailMessage,
 	events: DetailEvents,
 	slots: ["body", "activity", "footer"],
-	reads: { toast: { owner: ToastProvider, optional: true } },
+	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 	restore: (model) => ({ ...model, nonce: makeRequestNonce(), editing: null, draft: "", query: "" }),
 }).make({
 	init: () => ({
@@ -677,10 +678,10 @@ export const Detail = Html.component({
 				undone: history === undefined ? "" : model.undone ?? "",
 			}).emit(DetailEvents.RequestedEdit({ request, item: props.record.id, key, value }))
 			if (props.undoToast !== true || history !== undefined) return step
-			const shown = (v: Value | undefined) => formatValue(property, v, props.locale) || "empty"
+			const shown = (v: Value | undefined) => formatValue(property, v, localeOf($, props.locale)) || "empty"
 			return step.send(ToastProvider, showToast({
 				id: `edited:${request}`,
-				title: `${property.label} changed`,
+				title: t($, "detail.labelChanged", { label: property.label }),
 				description: `${shown(before)} → ${shown(value)}`,
 			}))
 		}
@@ -830,7 +831,7 @@ export const Detail = Html.component({
 			model.editing === TITLE
 				? h.textarea
 						.ref(TitleEditor)
-						.attrs({ rows: "1", "aria-label": "Title", ...sx(styles.title, styles.titleInput) })
+						.attrs({ rows: "1", "aria-label": t(h, "detail.title"), ...sx(styles.title, styles.titleInput) })
 						.value(model.draft)
 						.on("input", ({ value }) => DetailMessage.UpdatedDraft({ text: value }))
 						.on(
@@ -850,7 +851,7 @@ export const Detail = Html.component({
 									.ref(Field.at(TITLE))
 									.attrs({
 										type: "button",
-										"aria-label": `Title: ${titleText}. Edit`,
+										"aria-label": t(h, "detail.titleTitletextEdit", { titleText }),
 										"aria-busy": titleShown._tag === "Pending" ? "true" : undefined,
 										...sx(
 											styles.titleButton,
@@ -875,16 +876,16 @@ export const Detail = Html.component({
 		const position = props.position
 		const stepper =
 			position !== undefined &&
-			h.div.attrs({ role: "group", "aria-label": "Records", ...sx(styles.stepper) }).children(
+			h.div.attrs({ role: "group", "aria-label": t(h, "detail.records"), ...sx(styles.stepper) }).children(
 				h.span
 					.attrs({ "aria-live": "polite", ...sx(styles.stepCount) })
-					.children(`${position.index + 1} of ${position.count}`),
+					.children(t(h, "detail.nOfCount", { n: position.index + 1, count: position.count })),
 				h.button
 					.attrs({
 						type: "button",
-						"aria-label": "Previous record",
+						"aria-label": t(h, "detail.previousRecord"),
 						"aria-keyshortcuts": "K",
-						title: "Previous (K)",
+						title: t(h, "detail.previousK"),
 						disabled: position.previous === null ? "" : undefined,
 						...sx(styles.stepButton),
 					})
@@ -893,9 +894,9 @@ export const Detail = Html.component({
 				h.button
 					.attrs({
 						type: "button",
-						"aria-label": "Next record",
+						"aria-label": t(h, "detail.nextRecord"),
 						"aria-keyshortcuts": "J",
-						title: "Next (J)",
+						title: t(h, "detail.nextJ"),
 						disabled: position.next === null ? "" : undefined,
 						...sx(styles.stepButton),
 					})
@@ -924,7 +925,7 @@ export const Detail = Html.component({
 			h.div.attrs(sx(styles.main)).children(
 				props.trail !== undefined &&
 					props.trail.length > 0 &&
-					h.nav.attrs({ "aria-label": "Trail", ...sx(styles.trail) }).children(
+					h.nav.attrs({ "aria-label": t(h, "detail.trail"), ...sx(styles.trail) }).children(
 						...props.trail.flatMap((part, i) => [
 							i > 0 &&
 								h.span
@@ -962,7 +963,7 @@ export const Detail = Html.component({
 					h.div.attrs(sx(styles.refusal)).children(
 						h.span.children(titleShown.message),
 						h.button
-							.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+							.attrs({ type: "button", "aria-label": t(h, "detail.dismiss"), ...sx(styles.dismiss) })
 							.on("click", DetailMessage.ClickedDismissRefusal({ request: titleShown.request }))
 							.children("×"),
 					),
@@ -1009,7 +1010,7 @@ export const Detail = Html.component({
 						const locked = lockedReason(props, key)
 						const editing = model.editing === key
 						const state = item.cells?.[key]
-						const name = `${property.label}: ${formatValue(property, value, props.locale) || "empty"}`
+						const name = `${property.label}: ${formatValue(property, value, localeOf(h, props.locale)) || "empty"}`
 						const display = [
 							property.kind === "checkbox"
 								? h.input
@@ -1030,10 +1031,10 @@ export const Detail = Html.component({
 												h.span
 													.key(one)
 													.attrs(sx(styles.chipCell))
-													.children(ValueView(h, { property, value: [one], locale: props.locale })),
+													.children(ValueView(h, { property, value: [one], locale: localeOf(h, props.locale) })),
 											),
 										)
-									: ValueView(h, { property, value, locale: props.locale, labelEmpty: true }),
+									: ValueView(h, { property, value, locale: localeOf(h, props.locale), labelEmpty: true }),
 							CellMarks(h, state),
 							props.showLocks === true &&
 								locked !== undefined &&
@@ -1063,7 +1064,7 @@ export const Detail = Html.component({
 												.attrs({
 													type: inputType(property),
 													inputmode: property.kind === "number" ? "decimal" : undefined,
-													placeholder: property.kind === "attachment" ? "File URLs, separated by spaces" : undefined,
+													placeholder: property.kind === "attachment" ? t(h, "detail.fileUrlsSeparatedBy") : undefined,
 													"aria-label": property.label,
 													...sx(styles.input),
 												})
@@ -1109,7 +1110,7 @@ export const Detail = Html.component({
 									h.div.attrs(sx(styles.refusal)).children(
 										h.span.children(refusal.message),
 										h.button
-											.attrs({ type: "button", "aria-label": "Dismiss", ...sx(styles.dismiss) })
+											.attrs({ type: "button", "aria-label": t(h, "detail.dismiss"), ...sx(styles.dismiss) })
 											.on("click", DetailMessage.ClickedDismissRefusal({ request: refusal.request }))
 											.children("×"),
 									),
@@ -1117,12 +1118,12 @@ export const Detail = Html.component({
 					}
 
 					const open = model.panelClosed !== true
-					return h.aside.attrs({ "aria-label": props.panelLabel ?? "Properties", ...sx(styles.aside) }).children(
+					return h.aside.attrs({ "aria-label": props.panelLabel ?? t(h, "detail.properties"), ...sx(styles.aside) }).children(
 						h.h2.attrs(sx(styles.asideTitle)).children(
 							h.button
 								.attrs({ type: "button", "aria-expanded": `${open}`, ...sx(styles.asideToggle) })
 								.on("click", DetailMessage.ToggledPanel())
-								.children(props.panelLabel ?? "Properties", h.span.attrs({ "aria-hidden": "true", ...sx(styles.asideChevron, !open && styles.asideChevronClosed) }).children("⌄")),
+								.children(props.panelLabel ?? t(h, "detail.properties"), h.span.attrs({ "aria-hidden": "true", ...sx(styles.asideChevron, !open && styles.asideChevronClosed) }).children("⌄")),
 						),
 						...(open ? panel.map((property) => fieldView(property)) : []),
 						menu
@@ -1136,7 +1137,7 @@ export const Detail = Html.component({
 										menu.input(h.input).attrs({
 											placeholder: editingProperty === undefined ? "" : `${editingProperty.label}…`,
 											"aria-label":
-												editingProperty === undefined ? "Filter" : `Filter ${editingProperty.label.toLowerCase()}`,
+												editingProperty === undefined ? t(h, "detail.filter") : t(h, "detail.filterLabel", { label: editingProperty.label.toLowerCase() }),
 											...sx(styles.menuInput),
 										}),
 										menu
@@ -1175,7 +1176,7 @@ export const Detail = Html.component({
 																						h.span.attrs({ ...sx(styles.menuCheck), "aria-hidden": "true" }).children("✓"),
 																)
 												}),
-												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children("No matches"),
+												menu.empty(h.div)?.attrs(sx(styles.menuEmpty)).children(t(h, "detail.noMatches")),
 											),
 									),
 							),

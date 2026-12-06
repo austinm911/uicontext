@@ -26,6 +26,7 @@ import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive, SettingsChange } from "../../services/Helpdesk.ts"
 import { RowMenu } from "../../../shared/RowMenu.ts"
 import { only } from "../../../../Emit.ts"
+import { localeSource } from "../../../../Locale.ts"
 
 // `/settings` and `/settings/:tab`: the SLA targets each priority runs against, the macros agents
 // reply with, the team, and the channels customers write in on. Each tab is a block or a plain form;
@@ -133,6 +134,7 @@ export const SettingsPageNoDeps = Html.component({
 	props: Schema.Struct({ tab: Schema.String }),
 	model: SettingsPageModel,
 	message: SettingsPageMessage,
+	reads: { locale: localeSource },
 	queries: { settings: { query: GetSettings, args: () => ({}) }, tickets: { query: ListTickets, args: () => ({}) } },
 	restore: (model) => ({ ...model, outcome: null, macro: null, deleting: null }),
 }).make({

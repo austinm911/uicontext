@@ -9,6 +9,7 @@ import { ChartColor, ChartFormat, ChartStatus } from "./Data.ts"
 import { formatValue, tickFormatter } from "./Format.ts"
 import { Announce, ChartState, DataTable, fallbackWidth, frameStyles, Legend, MeasureBox, navigationKeys, slotOf, stepFor, type TableData, Tooltip } from "./Frame.ts"
 import { linear, niceTicks, round } from "./Scale.ts"
+import { localeOf, localeSource, t } from "../Locale.ts"
 
 // K-SCATTER: how two measures go together, one dot per thing: accounts by seats and revenue, pages by
 // load time and bounce rate, deals by size and days to close. A third measure can size the dots
@@ -126,6 +127,7 @@ export const ScatterChart = Html.component({
 	model: Schema.Struct({ width: Schema.Number, active: Schema.NullOr(Schema.String), keyboard: Schema.Boolean, hidden: Schema.Array(Schema.String), table: Schema.Boolean }),
 	message: Message,
 	events: ScatterEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, width: 0, active: null, keyboard: false }),
 }).make({
 	init: () => ({ width: 0, active: null, keyboard: false, hidden: [], table: false }),
@@ -164,7 +166,7 @@ export const ScatterChart = Html.component({
 	},
 	view: (h, model) => {
 		const props = h.props
-		const locale = props.locale
+		const locale = localeOf(h, props.locale)
 		const width = model.width || fallbackWidth
 		const height = props.height ?? 300
 		const status = props.status ?? "ready"
@@ -175,7 +177,7 @@ export const ScatterChart = Html.component({
 			status,
 			height,
 			empty: all.length === 0,
-			emptyText: props.emptyText ?? "Nothing to plot yet.",
+			emptyText: props.emptyText ?? t(h, "scatter.nothingToPlotYet"),
 			error: props.error,
 			retry: Message.ClickedRetry(),
 			...(everyHidden ? { allHidden: Message.ToggledSeries({ id: props.series[0]?.id ?? "" }) } : {}),
@@ -188,7 +190,7 @@ export const ScatterChart = Html.component({
 		]
 		const many = props.series.length > 1
 		const table: TableData = {
-			caption: `${props.label}: ${props.y.label} against ${props.x.label}.`,
+			caption: t(h, "scatter.labelLabelAgainstLabel2", { label: props.label, label2: props.y.label, label3: props.x.label }),
 			columns: [many ? "Point" : "Name", ...(many ? ["Group"] : []), props.x.label, props.y.label, ...(props.size === undefined ? [] : [props.size.label])],
 			rows: props.series.flatMap((s) =>
 				s.points.map((p) => ({
@@ -200,9 +202,9 @@ export const ScatterChart = Html.component({
 		const toggle = props.tableToggle !== false && state === undefined && h.button
 			.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 			.on("click", Message.ClickedTableToggle())
-			.children(model.table ? "View as chart" : "View as table")
+			.children(model.table ? t(h, "scatter.viewAsChart") : t(h, "scatter.viewAsTable"))
 		const legend = many && Legend(h, {
-			label: `${props.label} groups`,
+			label: t(h, "scatter.labelGroups", { label: props.label }),
 			entries: props.series.map((s, i) => ({ id: s.id, label: s.label, color: s.color, index: i, shape: "box", hidden: model.hidden.includes(s.id) })),
 			toggle: (id) => Message.ToggledSeries({ id }),
 		})
@@ -258,8 +260,8 @@ export const ScatterChart = Html.component({
 					.attrs({
 						tabindex: "0",
 						role: "application",
-						"aria-roledescription": "scatter chart",
-						"aria-label": `${props.label}: ${props.y.label} against ${props.x.label}, ${shown.length} points. Use the arrow keys to read each point from left to right, Home and End for the ends.`,
+						"aria-roledescription": t(h, "scatter.scatterChart"),
+						"aria-label": t(h, "scatter.labelLabelAgainstLabel", { label: props.label, label2: props.y.label, label3: props.x.label, length: shown.length }),
 						...sx(frameStyles.plot, status === "refreshing" && frameStyles.busy),
 					})
 					.on("keydown", ({ key }) => (navigationKeys.has(key) || key === "Enter" || key === " " || (key === "Escape" && active !== undefined) ? Message.PressedKey({ key }) : undefined), { preventDefault: true })

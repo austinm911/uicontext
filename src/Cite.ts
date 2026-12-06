@@ -6,6 +6,7 @@ import { sx } from "./Sx.ts"
 import { Prose } from "./Prose.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { citeHost, citeTouch } from "./cite.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Citations: links a claim or a number to where it came from: a page, a message, a file, a row, a web
 // page. A chip is a real link when the source has a URL, a button when the app opens it itself
@@ -268,9 +269,7 @@ export const CiteChip = <M>(h: Html.H<M>, citation: Citation, options: CiteOptio
 						h.span
 							.attrs(sx(styles.cardSource))
 							.children(
-								citation.unavailable === true
-									? `${citation.source === undefined ? "" : `${citation.source} · `}No longer available`
-									: citation.source!,
+								citation.unavailable === true ? t(h, "cite.valueNoLongerAvailable", { value: (citation.source === undefined ? "" : `${citation.source} · `) }) : citation.source!,
 							),
 					citation.snippet !== undefined && h.span.attrs(sx(styles.cardSnippet)).children(`“${citation.snippet}”`),
 				),
@@ -289,7 +288,7 @@ export const CiteList = <M>(
 		readonly onOpen?: (id: string) => M
 	},
 ) =>
-	h.ol.attrs({ "aria-label": options.label ?? "Sources", ...sx(styles.list) }).children(
+	h.ol.attrs({ "aria-label": options.label ?? t(h, "cite.sources"), ...sx(styles.list) }).children(
 		...options.citations.map((c) =>
 			h.li
 				.key(c.id)
@@ -380,14 +379,14 @@ export const SourceList = <M>(
 		readonly label?: string
 	},
 ) =>
-	h.ol.attrs({ "aria-label": options.label ?? "Sources", ...sx(sourceStyles.list) }).children(
+	h.ol.attrs({ "aria-label": options.label ?? t(h, "cite.sources"), ...sx(sourceStyles.list) }).children(
 		...options.citations.map((c) => {
 			const host = sourceHost(c)
 			const inner = [
 				h.span.attrs({ "aria-hidden": "true", ...sx(sourceStyles.number) }).children(c.label),
 				h.span.attrs(sx(sourceStyles.host)).children(
 					h.span.attrs({ "aria-hidden": "true", ...sx(sourceStyles.mark) }).children((host ?? c.title).slice(0, 1)),
-					h.span.attrs(sx(sourceStyles.hostName)).children(c.unavailable === true ? `${host ?? ""} · No longer available` : (host ?? "")),
+					h.span.attrs(sx(sourceStyles.hostName)).children(c.unavailable === true ? t(h, "cite.hostNoLongerAvailable", { host: (host ?? "") }) : (host ?? "")),
 				),
 				h.span.attrs(sx(sourceStyles.title)).children(c.title),
 				c.snippet !== undefined && h.p.attrs(sx(sourceStyles.snippet)).children(c.snippet),

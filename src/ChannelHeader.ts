@@ -12,6 +12,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 import { ConversationIcon, ConversationKind, Presence } from "./ChannelSidebar.ts"
 import { formatCount } from "./domain/Format.ts"
 import { Spoken } from "./Spoken.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Channel Header: the top of a conversation: its name and topic, who's in it (a few faces and the
 // count), a button to start or join a call, and a menu with the reader's notification level (every
@@ -237,7 +238,7 @@ export const ChannelHeader = Html.component({
 	model: Schema.Null,
 	message: ChannelHeaderMessage,
 	events: ChannelHeaderEvents,
-	reads: { direction },
+	reads: { locale: localeSource, direction },
 }).make({
 	init: () => null,
 	subscriptions: ($) => [HeaderAgent($)],
@@ -272,7 +273,7 @@ export const ChannelHeader = Html.component({
 		const callWord = callNoun.toLowerCase()
 		return h.header.attrs(sx(styles.root)).children(
 			h.div.attrs(sx(styles.bar)).children(
-				props.back !== undefined && h.a.attrs({ href: props.back, "aria-label": "Back", ...sx(styles.back) })
+				props.back !== undefined && h.a.attrs({ href: props.back, "aria-label": t(h, "channelHeader.back"), ...sx(styles.back) })
 					.children(Icon(h, "M15 5 8 12l7 7", 20)),
 				h.div.attrs(sx(styles.title)).children(
 					ConversationIcon(h, { id: props.id ?? props.name, name: props.name, kind: props.kind, presence: props.presence }),
@@ -291,30 +292,30 @@ export const ChannelHeader = Html.component({
 						),
 					h.button.attrs({
 						type: "button",
-						title: props.call === null ? `Start a ${callWord}` : undefined,
+						title: props.call === null ? t(h, "channelHeader.startACallword", { callWord }) : undefined,
 						...sx(styles.pill, props.call !== null && styles.callLive),
 					}).on("click", ChannelHeaderMessage.ClickedCall()).children(...Spoken(h,
 						props.call === null ? `Start a ${callWord}` : props.call.joined ? `In the ${callWord}` : `Join the ${callWord}, ${props.call.people} in it`,
 						Icon(h, callIcon),
-						props.call !== null && h.span.children(props.call.joined ? `In ${callWord}` : `Join · ${props.call.people}`),
+						props.call !== null && h.span.children(props.call.joined ? t(h, "channelHeader.inCallword", { callWord }) : t(h, "channelHeader.joinPeople", { people: props.call.people })),
 						props.call === null && h.span.attrs(sx(styles.callLabel)).children(callNoun),
 					)),
 					Menu(h, {
 						props: {
-							label: "Conversation options",
+							label: t(h, "channelHeader.conversationOptions"),
 							iconOnly: true,
 							emphasis: "ghost",
 							align: "end",
 							entries: [
-								{ _tag: "Radio", group: "notify", label: "Notify me about", value: props.notify, options: [
-									{ value: "all", label: "Every new message" },
-									{ value: "mentions", label: "Mentions only" },
-									{ value: "nothing", label: "Nothing" },
+								{ _tag: "Radio", group: "notify", label: t(h, "channelHeader.notifyMeAbout"), value: props.notify, options: [
+									{ value: "all", label: t(h, "channelHeader.everyNewMessage") },
+									{ value: "mentions", label: t(h, "channelHeader.mentionsOnly") },
+									{ value: "nothing", label: t(h, "channelHeader.nothing") },
 								] },
 								{ _tag: "Separator" },
-								...(props.summarize === true ? [{ _tag: "Item" as const, value: "summarize", label: "Summarize" }] : []),
-								{ _tag: "Checkbox", value: "mute", label: "Mute", checked: props.muted },
-								{ _tag: "Item", value: "copy-link", label: "Copy link" },
+								...(props.summarize === true ? [{ _tag: "Item" as const, value: "summarize", label: t(h, "channelHeader.summarize") }] : []),
+								{ _tag: "Checkbox", value: "mute", label: t(h, "channelHeader.mute"), checked: props.muted },
+								{ _tag: "Item", value: "copy-link", label: t(h, "channelHeader.copyLink") },
 							],
 						},
 						onEmit: {
@@ -325,7 +326,7 @@ export const ChannelHeader = Html.component({
 					}),
 				),
 			),
-			h.div.attrs({ role: "tablist", "aria-label": "Views", ...sx(styles.tabs) }).children(
+			h.div.attrs({ role: "tablist", "aria-label": t(h, "channelHeader.views"), ...sx(styles.tabs) }).children(
 				...tabs.map((tab) => {
 					const n = tab === "files" ? props.files : tab === "pins" ? props.pins : undefined
 					return h.button.key(tab).attrs({

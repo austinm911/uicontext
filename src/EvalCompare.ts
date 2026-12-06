@@ -5,6 +5,7 @@ import { Schema } from "effect"
 import { formatCount, formatNumber } from "./domain/Format.ts"
 import { sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // EvalCompare: two or three versions of a prompt, a model or an agent run on the same test cases,
 // side by side: what each answered, whether its checks passed, its score, how long it took. The
@@ -266,6 +267,7 @@ export const EvalCompare = Html.component({
 	model: Schema.Struct({ verdicts: Schema.Record(Schema.String, Schema.String), filter: Schema.NullOr(EvalFilter) }),
 	message: EvalCompareMessage,
 	events: EvalCompareEvents,
+	reads: { locale: localeSource },
 }).make({
 	init: ({ props }) => ({ verdicts: props.value ?? {}, filter: null }),
 	update: {
@@ -289,10 +291,10 @@ export const EvalCompare = Html.component({
 		const bestPass = Math.max(...summary.map((s) => (s.checked === 0 ? 0 : s.passed / s.checked)))
 		const bestScore = Math.max(...summary.map((s) => s.meanScore ?? 0))
 		const shown = props.cases.filter((c) => caseShown(c, variants, verdicts, filter))
-		const ms = (n: number) => (n >= 1000 ? `${formatNumber(n / 1000, props.locale, { maximumFractionDigits: 1 })} s` : `${formatNumber(n, props.locale, { maximumFractionDigits: 0 })} ms`)
+		const ms = (n: number) => (n >= 1000 ? `${formatNumber(n / 1000, localeOf(h, props.locale), { maximumFractionDigits: 1 })} s` : `${formatNumber(n, localeOf(h, props.locale), { maximumFractionDigits: 0 })} ms`)
 		return h.section.attrs({ "aria-labelledby": `${base}-title`, ...sx(styles.root) }).children(
 			h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
-			h.ul.attrs({ "aria-label": "Summary", ...sx(styles.summary) }).children(
+			h.ul.attrs({ "aria-label": t(h, "evalCompare.summary"), ...sx(styles.summary) }).children(
 				variants.map((v, i) => {
 					const s = summary[i]!
 					const rate = s.checked === 0 ? null : s.passed / s.checked
@@ -306,38 +308,38 @@ export const EvalCompare = Html.component({
 							: h.div.attrs({ "aria-hidden": "true", ...sx(styles.passBar) }).children(h.span.attrs(sx(styles.passFill, values.fill(`${(rate * 100).toFixed(1)}%`)))),
 						h.dl.attrs(sx(styles.stats)).children(
 							h.div.attrs(sx(styles.stat)).children(
-								h.dt.attrs(sx(styles.statTerm)).children("Passed"),
+								h.dt.attrs(sx(styles.statTerm)).children(t(h, "evalCompare.passed")),
 								h.dd.attrs(sx(styles.statValue, rate !== null && rate === bestPass && variants.length > 1 && styles.best)).children(rate === null ? "—" : `${s.passed}/${s.checked}`),
 							),
 							h.div.attrs(sx(styles.stat)).children(
-								h.dt.attrs(sx(styles.statTerm)).children("Mean score"),
-								h.dd.attrs(sx(styles.statValue, s.meanScore !== null && s.meanScore === bestScore && variants.length > 1 && styles.best)).children(s.meanScore === null ? "—" : formatNumber(s.meanScore, props.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+								h.dt.attrs(sx(styles.statTerm)).children(t(h, "evalCompare.meanScore")),
+								h.dd.attrs(sx(styles.statValue, s.meanScore !== null && s.meanScore === bestScore && variants.length > 1 && styles.best)).children(s.meanScore === null ? "—" : formatNumber(s.meanScore, localeOf(h, props.locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
 							),
 							h.div.attrs(sx(styles.stat)).children(
-								h.dt.attrs(sx(styles.statTerm)).children("Mean latency"),
+								h.dt.attrs(sx(styles.statTerm)).children(t(h, "evalCompare.meanLatency")),
 								h.dd.attrs(sx(styles.statValue)).children(s.meanLatencyMs === null ? "—" : ms(s.meanLatencyMs)),
 							),
 							h.div.attrs(sx(styles.stat)).children(
-								h.dt.attrs(sx(styles.statTerm)).children("Judged better"),
+								h.dt.attrs(sx(styles.statTerm)).children(t(h, "evalCompare.judgedBetter")),
 								h.dd.attrs(sx(styles.statValue)).children(String(s.wins)),
 							),
 						),
 					)
 				}),
 			),
-			h.div.attrs({ role: "group", "aria-label": "Show cases", ...sx(styles.filters) }).children(
+			h.div.attrs({ role: "group", "aria-label": t(h, "evalCompare.showCases"), ...sx(styles.filters) }).children(
 				filters.map((f) => {
 					const count = props.cases.filter((c) => caseShown(c, variants, verdicts, f)).length
 					return h.button
 						.key(f)
 						.attrs({ type: "button", "aria-pressed": filter === f ? "true" : "false", ...sx(styles.filter) })
 						.on("click", EvalCompareMessage.ChoseFilter({ filter: f }))
-						.children(filterNames[f], h.span.attrs(sx(styles.count)).children(formatNumber(count, props.locale)))
+						.children(filterNames[f], h.span.attrs(sx(styles.count)).children(formatNumber(count, localeOf(h, props.locale))))
 				}),
 			),
 			shown.length === 0
-				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(filter === "unjudged" ? "Every case is judged." : `No cases ${filter === "failing" ? "fail" : "disagree"}.`)
-				: h.ol.attrs({ "aria-label": formatCount(shown.length, "case", undefined, props.locale), ...sx(styles.cases) }).children(
+				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(filter === "unjudged" ? t(h, "evalCompare.everyCaseIsJudged") : t(h, "evalCompare.noCasesValue", { value: (filter === "failing" ? t(h, "evalCompare.fail") : t(h, "evalCompare.disagree")) }))
+				: h.ol.attrs({ "aria-label": formatCount(shown.length, "case", undefined, localeOf(h, props.locale)), ...sx(styles.cases) }).children(
 					shown.map((c) => {
 						const verdict = verdicts[c.id]
 						const group = `${base}-${c.id}-verdict`
@@ -353,7 +355,7 @@ export const EvalCompare = Html.component({
 							h.div.attrs(sx(styles.prompt)).children(
 								h.span.attrs(sx(styles.caseId)).children(c.id),
 								h.p.attrs({ id: `${base}-${c.id}-input`, ...sx(styles.input) }).children(c.input),
-								c.expected === undefined ? null : h.p.attrs(sx(styles.expected)).children(`Expected: ${c.expected}`),
+								c.expected === undefined ? null : h.p.attrs(sx(styles.expected)).children(t(h, "evalCompare.expectedExpected", { expected: c.expected })),
 							),
 							h.div.attrs(sx(styles.outputs)).children(
 								variants.map((v) => {
@@ -361,28 +363,28 @@ export const EvalCompare = Html.component({
 									return h.div.key(v.id).attrs({ role: "group", "aria-label": v.name, ...sx(styles.output, verdict === v.id && styles.outputWon) }).children(
 										h.div.attrs(sx(styles.outputHead)).children(
 											h.span.attrs(sx(styles.outputName)).children(v.name),
-											o?.pass === undefined ? null : h.span.attrs(sx(styles.badge, o.pass ? styles.pass : styles.fail)).children(o.pass ? "Pass" : "Fail"),
-											o?.score === undefined ? null : h.span.attrs(sx(styles.metric)).children(`Score ${formatNumber(o.score, props.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`),
+											o?.pass === undefined ? null : h.span.attrs(sx(styles.badge, o.pass ? styles.pass : styles.fail)).children(o.pass ? t(h, "evalCompare.pass") : t(h, "evalCompare.fail2")),
+											o?.score === undefined ? null : h.span.attrs(sx(styles.metric)).children(t(h, "evalCompare.scoreFormatnumber", { formatNumber: formatNumber(o.score, localeOf(h, props.locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })),
 											o?.latencyMs === undefined ? null : h.span.attrs(sx(styles.metric)).children(ms(o.latencyMs)),
 										),
-										o === undefined ? h.p.attrs(sx(styles.missing)).children("No output") : h.p.attrs(sx(styles.text)).children(o.text),
+										o === undefined ? h.p.attrs(sx(styles.missing)).children(t(h, "evalCompare.noOutput")) : h.p.attrs(sx(styles.text)).children(o.text),
 										o?.reason === undefined ? null : h.p.attrs(sx(styles.reason)).children(o.reason),
 									)
 								}),
 							),
 							h.fieldset.attrs(sx(styles.judge)).children(
-								h.legend.attrs(sx(styles.legend)).children("Better answer"),
+								h.legend.attrs(sx(styles.legend)).children(t(h, "evalCompare.betterAnswer")),
 								...variants.map((v) => option(v.id, v.name)),
 								option("tie", "Tie"),
 								verdict === undefined
 									? null
-									: h.button.attrs({ type: "button", "aria-label": `Clear the verdict on ${c.id}`, ...sx(styles.clear) }).on("click", EvalCompareMessage.ClickedClear({ caseId: c.id })).children("Clear"),
+									: h.button.attrs({ type: "button", "aria-label": t(h, "evalCompare.clearTheVerdictOn", { id: c.id }), ...sx(styles.clear) }).on("click", EvalCompareMessage.ClickedClear({ caseId: c.id })).children(t(h, "evalCompare.clear")),
 							),
 						)
 					}),
 				),
 			h.p.attrs({ role: "status", ...sx(styles.variantDetail) }).children(
-				`${formatNumber(Object.keys(verdicts).length, props.locale)} of ${formatCount(props.cases.length, "case", undefined, props.locale)} judged`,
+				t(h, "evalCompare.formatnumberOfFormatcountJudged", { formatNumber: formatNumber(Object.keys(verdicts).length, localeOf(h, props.locale)), formatCount: formatCount(props.cases.length, "case", undefined, localeOf(h, props.locale)) }),
 			),
 		)
 	},

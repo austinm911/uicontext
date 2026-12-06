@@ -9,6 +9,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchorName } from "../Anchor.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Context Meter: how much of the model's context window a conversation has used. A small ring in the
 // composer fills as the chat grows; pressing it opens where the tokens go (instructions, files, the
@@ -103,6 +104,7 @@ export const ContextMeter = Html.component({
 	model: Schema.Struct({ open: Schema.Boolean }),
 	message: ContextMeterMessage,
 	events: ContextMeterEvents,
+	reads: { locale: localeSource },
 	restore: () => ({ open: false }),
 }).make({
 	init: () => ({ open: false }),
@@ -119,9 +121,9 @@ export const ContextMeter = Html.component({
 		const id = h.id("context")
 		const free = Math.max(0, usage.limit - used)
 		const parts = [
-			{ key: "system", label: "Instructions and memory", tokens: usage.system, fill: styles.system, swatch: styles.systemSwatch },
-			{ key: "files", label: "Files", tokens: usage.files, fill: styles.files, swatch: styles.filesSwatch },
-			{ key: "conversation", label: "Conversation", tokens: usage.conversation, fill: styles.conversation, swatch: styles.conversationSwatch },
+			{ key: "system", label: t(h, "contextMeter.instructionsAndMemory"), tokens: usage.system, fill: styles.system, swatch: styles.systemSwatch },
+			{ key: "files", label: t(h, "contextMeter.files"), tokens: usage.files, fill: styles.files, swatch: styles.filesSwatch },
+			{ key: "conversation", label: t(h, "contextMeter.conversation"), tokens: usage.conversation, fill: styles.conversation, swatch: styles.conversationSwatch },
 		] as const
 		// the bar draws in thousandths of the limit, so a tiny part still shows as a sliver
 		let x = 0
@@ -137,7 +139,7 @@ export const ContextMeter = Html.component({
 				.attrs({
 					type: "button",
 					popovertarget: id,
-					"aria-label": `Context: ${percent} used, ${formatTokens(used)} of ${formatTokens(usage.limit)} tokens`,
+					"aria-label": t(h, "contextMeter.contextPercentUsedFormattokens", { percent, formatTokens: formatTokens(used), formatTokens2: formatTokens(usage.limit) }),
 					"aria-expanded": model.open ? "true" : "false",
 					...sx(styles.trigger, warn && styles.warn, full && styles.full, anchorName(id)),
 				})
@@ -161,14 +163,14 @@ export const ContextMeter = Html.component({
 				open: model.open,
 				onOpenChange: (open) => ContextMeterMessage.ToggledPanel({ open }),
 				placement: "top-start",
-				label: "Context window",
+				label: t(h, "contextMeter.contextWindow"),
 				children: [
 					h.div.attrs(sx(styles.panel)).children(
 						h.div.attrs(sx(styles.head)).children(
-							h.p.attrs(sx(styles.title)).children("Context window"),
-							h.span.attrs(sx(styles.total)).children(`${formatTokens(used)} of ${formatTokens(usage.limit)} · ${percent}`),
+							h.p.attrs(sx(styles.title)).children(t(h, "contextMeter.contextWindow")),
+							h.span.attrs(sx(styles.total)).children(t(h, "contextMeter.formattokensOfFormattokensPercent", { formatTokens: formatTokens(used), formatTokens2: formatTokens(usage.limit), percent })),
 						),
-						h.svg.attrs({ viewBox: "0 0 1000 8", preserveAspectRatio: "none", role: "img", "aria-label": `${percent} of the context window used`, ...sx(styles.bar) }).children(
+						h.svg.attrs({ viewBox: "0 0 1000 8", preserveAspectRatio: "none", role: "img", "aria-label": t(h, "contextMeter.percentOfTheContext", { percent }), ...sx(styles.bar) }).children(
 							h.rect.attrs({ x: "0", y: "0", width: "1000", height: "8", ...sx(styles.free) }),
 							...segments.map((s) => h.rect.key(s.key).attrs({ x: String(s.x), y: "0", width: String(s.width), height: "8", ...sx(s.fill) })),
 						),
@@ -180,18 +182,16 @@ export const ContextMeter = Html.component({
 							)),
 							h.li.key("free").attrs(sx(styles.row)).children(
 								h.span.attrs({ "aria-hidden": "true", ...sx(styles.swatch, styles.freeSwatch) }),
-								h.span.attrs(sx(styles.rowLabel)).children("Free"),
+								h.span.attrs(sx(styles.rowLabel)).children(t(h, "contextMeter.free")),
 								h.span.attrs(sx(styles.rowValue)).children(formatTokens(free)),
 							),
 						),
 						warn
 							? h.div.attrs(sx(styles.warning)).children(
-								h.p.attrs(sx(styles.warningText)).children(full
-									? "This chat is full. The model now skips the oldest messages."
-									: "This chat is near its limit. Soon the model will skip the oldest messages."),
-								Button(h, { size: "sm", tone: "primary" }).on("click", ContextMeterMessage.ClickedSummary()).children("Start a new chat with a summary"),
+								h.p.attrs(sx(styles.warningText)).children(full ? t(h, "contextMeter.thisChatIsFull") : t(h, "contextMeter.thisChatIsNear")),
+								Button(h, { size: "sm", tone: "primary" }).on("click", ContextMeterMessage.ClickedSummary()).children(t(h, "contextMeter.startANewChat")),
 							)
-							: h.p.attrs(sx(styles.note)).children("Long chats fill the window. Start a new chat when you change topic."),
+							: h.p.attrs(sx(styles.note)).children(t(h, "contextMeter.longChatsFillThe")),
 					),
 				],
 			}),

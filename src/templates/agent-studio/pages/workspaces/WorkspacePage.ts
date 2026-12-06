@@ -37,6 +37,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
 import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
+import { localeSource, timeZoneOf } from "../../../../Locale.ts"
 
 // `/w/:id`: one workspace. The conversation with its agent on the start side, and a pane beside it:
 // the changes to review and comment on, the CI checks, the terminal, the dev server's page and the
@@ -485,6 +486,7 @@ export const WorkspacePageNoDeps = Html.component({
 	props: WorkspacePageProps,
 	model: WorkspacePageModel,
 	message: WorkspacePageMessage,
+	reads: { locale: localeSource },
 	queries: {
 		workspace: { query: GetWorkspace, args: ({ props }) => ({ id: props.id }) },
 		capabilities: { query: GetCapabilities, args: () => ({}) },
@@ -718,7 +720,7 @@ export const WorkspacePageNoDeps = Html.component({
 				slots: { content: h.div.attrs(sx(styles.scroll)).children(chat.turns.length === 0 && !onMain
 					? EmptyState(h, { title: chat.mode === "ask" ? "Ask about the code" : "A new chat", hint: chat.mode === "ask" ? "This agent reads the worktree and answers. It doesn’t change files." : "This agent works in the same worktree as the others." })
 					: Conversation(h, {
-					workspace: w, chat, now: props.now, timeZone: props.timeZone, gateOutcome: outcome("AnswerGate"),
+					workspace: w, chat, now: props.now, timeZone: timeZoneOf(h, props.timeZone), gateOutcome: outcome("AnswerGate"),
 					answeredGate: (approve) => WorkspacePageMessage.AnsweredGate({ approve }),
 					openedFile: (path) => WorkspacePageMessage.OpenedTurnFile({ path }),
 					reviewed: () => WorkspacePageMessage.ReviewedTurn(),

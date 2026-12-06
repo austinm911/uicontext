@@ -28,6 +28,7 @@ import { timeZone } from "../../../../shared/clock.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
 import { RowMenu } from "../../../../shared/RowMenu.ts"
 import { SIDEBAR } from "../../../routes.ts"
+import { localeSource } from "../../../../../Locale.ts"
 
 // `/admin/discounts`: the codes shoppers type at the bag. Each one is a percentage, an amount or
 // free shipping, with an optional minimum, a limit on uses and an end date; the shop checks all of
@@ -132,6 +133,7 @@ export const DiscountsPageNoDeps = Html.component({
 	props: Schema.Struct({ now: Schema.String }),
 	model: DiscountsModel,
 	message: DiscountsPageMessage,
+	reads: { locale: localeSource },
 	queries: { discounts: { query: ListDiscounts, args: () => ({}) } },
 	restore: (model) => ({ ...model, busy: false, deleting: null }),
 }).make({

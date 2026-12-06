@@ -6,6 +6,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, font, motion, space } from "../tokens.stylex.ts"
 import { areaAtZoom, clampArea, coverArea, CropArea, panArea, placement, type Size, zoomArea, zoomOf } from "./crop.ts"
 import { iconStroke } from "../IconStroke.ts"
+import { localeSource, t } from "../Locale.ts"
 
 // Image Crop: choose the part of a picture to keep. Drag to move it, pinch, scroll or use the
 // slider to zoom, or, from the keyboard, move with the arrow keys (Shift for bigger steps), zoom
@@ -322,6 +323,7 @@ export const ImageCrop = Html.component({
 	model: ImageCropModel,
 	message: CropMessage,
 	events: ImageCropEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, gesturing: false }),
 }).make({
 	init: () => ({ natural: null, failed: null, gesturing: false }),
@@ -398,7 +400,7 @@ export const ImageCrop = Html.component({
 				.key("stage")
 				.attrs({
 					role: "group",
-					"aria-roledescription": "image cropper",
+					"aria-roledescription": t(h, "imageCrop.imageCropper"),
 					"aria-label": props.label,
 					"aria-describedby": hintId,
 					tabindex: disabled ? undefined : "0",
@@ -425,12 +427,12 @@ export const ImageCrop = Html.component({
 							h.span.attrs(sx(styles.ring)),
 							image === null && !failed && h.span.attrs(sx(styles.loading)),
 						),
-					failed && h.p.key("error").attrs({ role: "alert", ...sx(styles.error) }).children("This image can't be shown. Try a PNG or JPG."),
-					h.span.attrs({ id: hintId, ...sx(styles.srOnly) }).children("Drag or use the arrow keys to move. Pinch, scroll, or press plus and minus to zoom. Press 0 to start over."),
+					failed && h.p.key("error").attrs({ role: "alert", ...sx(styles.error) }).children(t(h, "imageCrop.thisImageCanT")),
+					h.span.attrs({ id: hintId, ...sx(styles.srOnly) }).children(t(h, "imageCrop.dragOrUseThe")),
 				),
 			h.div.key("controls").attrs(sx(styles.controls)).children(
 				h.button
-					.attrs({ type: "button", "aria-label": "Zoom out", title: "Zoom out", ...sx(styles.step) })
+					.attrs({ type: "button", "aria-label": t(h, "imageCrop.zoomOut"), title: t(h, "imageCrop.zoomOut"), ...sx(styles.step) })
 					.disabled(disabled || image === null || zoom <= 1.001)
 					.on("click", CropMessage.ClickedZoomOut())
 					.children(ZoomIcon(h, false)),
@@ -440,7 +442,7 @@ export const ImageCrop = Html.component({
 						min: "1",
 						max: String(max),
 						step: "0.01",
-						"aria-label": "Zoom",
+						"aria-label": t(h, "imageCrop.zoom"),
 						"aria-valuetext": `${percent}%`,
 						...sx(styles.slider),
 					})
@@ -448,7 +450,7 @@ export const ImageCrop = Html.component({
 					.value(String(zoom))
 					.on("input", ({ value }) => CropMessage.ChangedZoom({ zoom: Number(value) })),
 				h.button
-					.attrs({ type: "button", "aria-label": "Zoom in", title: "Zoom in", ...sx(styles.step) })
+					.attrs({ type: "button", "aria-label": t(h, "imageCrop.zoomIn"), title: t(h, "imageCrop.zoomIn"), ...sx(styles.step) })
 					.disabled(disabled || image === null || zoom >= max - 0.001)
 					.on("click", CropMessage.ClickedZoomIn())
 					.children(ZoomIcon(h, true)),
