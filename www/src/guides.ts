@@ -549,8 +549,9 @@ export const localization: Guide = {
 		] },
 		{ id: "labels", title: "Labels in other languages", blocks: [
 			{ words: "Labels live in `locale/en.ts`, keyed by piece. A translation such as `de` is typed against it, so a missing key fails to compile. Keys it doesn't change stay English. Arabic, Hebrew, Persian and Urdu read right to left without being told." },
-			{ words: "German labels come ready:" },
+			{ words: "German, French, Spanish, Japanese and Arabic come ready. Install the ones you need, such as German:" },
 			{ install: "german-labels" },
+			{ words: "The others are `french-labels`, `spanish-labels`, `japanese-labels` and `arabic-labels`." },
 		] },
 		{ id: "install", title: "Install", blocks: [{ reference: "locale" }] },
 	],
