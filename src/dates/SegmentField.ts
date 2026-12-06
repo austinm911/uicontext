@@ -55,6 +55,7 @@ const { t } = labels(segmentFieldLabels)
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0, alignContent: "start" },
 	label: { fontWeight: 500, fontSize: font.sm, color: color.fg, justifySelf: "start" },
+	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: 500 },
 	hidden: { position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)", whiteSpace: "nowrap" },
 	control: {
 		boxSizing: "border-box",
@@ -540,8 +541,12 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 					.on("paste", ({ text: pasted }) => SegmentFieldMessage.PastedText({ text: pasted }), { preventDefault: true })
 			}
 			let index = 0
-			return h.div.attrs({ "data-invalid": invalid ? "" : undefined, ...sx(styles.field) }).children(
-				h.label.attrs({ id: labelId, for: `${id}-first`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(p.label),
+			// the field's id is on its wrapper, so a form's error summary and focusField find the first segment
+			return h.div.attrs({ id, "data-invalid": invalid ? "" : undefined, ...sx(styles.field) }).children(
+				h.label.attrs({ id: labelId, for: `${id}-first`, ...sx(styles.label, p.hideLabel && styles.hidden) }).children(
+					p.label,
+					p.required === true && h.span.attrs({ "aria-hidden": "true", ...sx(styles.mark) }).children("*"),
+				),
 				h.div
 					.attrs({
 						role: "group",
