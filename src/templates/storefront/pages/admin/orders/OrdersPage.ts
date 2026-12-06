@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Input } from "../../../../../FormControls.ts"
+import { QueryView } from "../../../../../QueryView.ts"
 import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Pagination } from "../../../../../Pagination.ts"
@@ -15,6 +16,7 @@ import { admin } from "../../../components/admin.ts"
 import { count, moneyExact } from "../../../domain/Shop.ts"
 import type { Order } from "../../../domain/Store.ts"
 import { ListOrders } from "../../../queries/ListOrders.ts"
+import { ReloadStore } from "../../../queries/ReloadStore.ts"
 import { adminOrderHref, type OrdersRoute, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { StoreLive } from "../../../services/Store.ts"
 import { formatNumber } from "../../../../../domain/Format.ts"
@@ -49,6 +51,7 @@ export const matches = (order: Order, q: string) => {
 export const OrdersPageMessage = UiSchema.TaggedEnum({
 	UpdatedSearch: { q: Schema.String },
 	PickedPage: { page: Schema.Number },
+	ClickedRetry: {},
 })
 
 const styles = stylex.create({
@@ -79,6 +82,7 @@ export const OrdersPageNoDeps = Html.component({
 	update: {
 		UpdatedSearch: ($, { q }) => $.run(Router.patchSearch(StoreRoute, $.props.route, { q: q === "" ? undefined : q, page: undefined }).pipe(Command.asNoop)),
 		PickedPage: ($, { page }) => $.run(Router.patchSearch(StoreRoute, $.props.route, { page }, { history: "push", scroll: true }).pipe(Command.asNoop)),
+		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
 	view: (h) => {
 		const { status, q, page } = h.props.route.search
@@ -102,16 +106,19 @@ export const OrdersPageNoDeps = Html.component({
 					return h.a.key(t.label).attrs({ href: tabHref(t.id), "aria-current": t.id === status ? "page" : undefined, ...sx(styles.tab, t.id === status && styles.tabOn) })
 						.children(t.label, !loading && h.span.attrs(sx(styles.tabCount)).children(formatNumber(n, "en-US")))
 				})),
-				loading
-					? h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading orders", shape: "text", count: 10 }))
-					: rows.length === 0
-						? h.div.attrs(sx(admin.empty)).children(EmptyState(h, {
-								heading: "h2",
-								title: q !== undefined && q !== "" ? "No orders match" : status === "unfulfilled" ? "All caught up" : "No orders here",
-								hint: q !== undefined && q !== "" ? "Check the number or the spelling, or search all orders." : status === "unfulfilled" ? "Every order has shipped." : "Orders show here as they come in.",
-								...(q !== undefined && q !== "" ? { actions: [h.a.attrs({ href: StoreRoute.print(StoreRoute.Orders({ search: { page: 1 } })) }).children("Clear search")] } : {}),
-							}))
-						: h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Orders", ...sx(admin.table) }).children(
+				QueryView(h, h.queries.orders, {
+					label: "Loading orders",
+					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading orders", shape: "text", count: 10 })),
+					isEmpty: () => rows.length === 0,
+					empty: () => h.div.attrs(sx(admin.empty)).children(EmptyState(h, {
+						heading: "h2",
+						title: q !== undefined && q !== "" ? "No orders match" : status === "unfulfilled" ? "All caught up" : "No orders here",
+						hint: q !== undefined && q !== "" ? "Check the number or the spelling, or search all orders." : status === "unfulfilled" ? "Every order has shipped." : "Orders show here as they come in.",
+						...(q !== undefined && q !== "" ? { actions: [h.a.attrs({ href: StoreRoute.print(StoreRoute.Orders({ search: { page: 1 } })) }).children("Clear search")] } : {}),
+					})),
+					copy: { Unreachable: "Couldn’t load orders." },
+					retry: OrdersPageMessage.ClickedRetry(),
+					ready: () => h.div.attrs(sx(admin.tableWrap)).children(h.table.attrs({ "aria-label": "Orders", ...sx(admin.table) }).children(
 								h.thead.children(h.tr.children(
 									h.th.attrs({ scope: "col", ...sx(admin.th) }).children("Order"),
 									h.th.attrs({ scope: "col", ...sx(admin.th, styles.hideNarrow) }).children("Date"),
@@ -135,6 +142,7 @@ export const OrdersPageNoDeps = Html.component({
 									)
 								})),
 							)),
+				}),
 				!loading && rows.length > PAGE && h.div.attrs(sx(styles.foot)).children(
 					Pagination(h, { page: at, pageSize: PAGE, total: rows.length, noun: ["order", "orders"], onPage: (next) => OrdersPageMessage.PickedPage({ page: next }) }),
 				),

@@ -8,6 +8,7 @@ import { Button } from "../../../../../Button.ts"
 import { Checkbox } from "../../../../../Checkbox.ts"
 import { Dialog } from "../../../../../Dialog.ts"
 import { FormField, Input, Select, Textarea } from "../../../../../FormControls.ts"
+import { QueryView } from "../../../../../QueryView.ts"
 import { EmptyState } from "../../../../../States.ts"
 import { SkeletonList } from "../../../../../Skeleton.ts"
 import { Stepper } from "../../../../../Stepper.ts"
@@ -21,6 +22,7 @@ import { ProductArt } from "../../../components/ProductArt.ts"
 import { addressLines, count, countryOf, moneyExact, refundAmount, shippingRefunded, variantLabel } from "../../../domain/Shop.ts"
 import { AccountTag, CatalogTag, type Order, OrdersTag, RefundRequest } from "../../../domain/Store.ts"
 import { GetOrder } from "../../../queries/GetOrder.ts"
+import { isMissing, ReloadStore } from "../../../queries/ReloadStore.ts"
 import { ordersHref, SIDEBAR } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 
@@ -52,6 +54,7 @@ export const AdminOrderPageMessage = UiSchema.TaggedEnum({
 	SubmittedNote: {},
 	SucceededOrderAction: { kind: Schema.String, text: Schema.String },
 	FailedOrderAction: { reason: Schema.String },
+	ClickedRetry: {},
 })
 
 const Change = Schema.Union([
@@ -212,6 +215,7 @@ export const AdminOrderPageNoDeps = Html.component({
 				return kind === "Note" ? step : step.send(ToastProvider, showToast({ id: `order:${kind}:${$.props.id}`, title: text, variant: "success" }))
 			},
 			FailedOrderAction: ({ reason }) => $.evolve({ busy: false, error: reason }),
+			ClickedRetry: () => $.run(ReloadStore.make()),
 		})
 	},
 	view: (h, model) => {
@@ -222,11 +226,15 @@ export const AdminOrderPageNoDeps = Html.component({
 				trail: [{ label: "Orders", href: ordersHref() }, { label: title }],
 				...(AsyncResult.isSuccess(result) && result.value.fulfillment === "unfulfilled" ? { actions: Button(h, { size: "sm", emphasis: "ghost", tone: "danger" }).on("click", AdminOrderPageMessage.ClickedCancelOrder()).children("Cancel order") } : {}),
 			}),
-			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(AsyncResult.match(result, {
-				onInitial: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the order", shape: "text", count: 8 })),
-				onFailure: () => EmptyState(h, { heading: "h2", title: "This order doesn’t exist", hint: "Check the number, or find it in the list.", actions: [h.a.attrs({ href: ordersHref() }).children("All orders")] }),
-				onSuccess: ({ value }) => OrderView(h, value, model),
-			}))),
+			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(isMissing(result)
+				? EmptyState(h, { heading: "h2", title: "This order doesn’t exist", hint: "Check the number, or find it in the list.", actions: [h.a.attrs({ href: ordersHref() }).children("All orders")] })
+				: QueryView(h, result, {
+					label: "Loading the order",
+					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading the order", shape: "text", count: 8 })),
+					copy: { Unreachable: "Couldn’t load this order." },
+					retry: AdminOrderPageMessage.ClickedRetry(),
+					ready: (order) => OrderView(h, order, model),
+				}))),
 		)
 	},
 })

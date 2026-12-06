@@ -7,6 +7,7 @@ import { Button } from "../../../../../Button.ts"
 import { accepted, Outcome, pending, refused } from "../../../../../domain/Outcome.ts"
 import { type Item, type Property, Value, View } from "../../../../../domain/Record.ts"
 import { Input } from "../../../../../FormControls.ts"
+import { QueryView } from "../../../../../QueryView.ts"
 import { Table } from "../../../../../Table.ts"
 import { SegmentedControl } from "../../../../../SegmentedControl.ts"
 import { sx } from "../../../../../Sx.ts"
@@ -16,6 +17,7 @@ import { admin } from "../../../components/admin.ts"
 import { count, offered, priceRange, stockOf } from "../../../domain/Shop.ts"
 import { CatalogTag, type Product, ProductStatus } from "../../../domain/Store.ts"
 import { ListProducts } from "../../../queries/ListProducts.ts"
+import { ReloadStore } from "../../../queries/ReloadStore.ts"
 import { productEditorHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { only } from "../../../../../Emit.ts"
@@ -33,6 +35,7 @@ export const ProductsPageMessage = UiSchema.TaggedEnum({
 	ClickedNew: {},
 	SucceededSetStatus: { request: Schema.String },
 	FailedSetStatus: { request: Schema.String, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 export class SetStatus extends Command.Service<SetStatus>()("store/SetStatus", {
@@ -99,12 +102,30 @@ export const ProductsPageNoDeps = Html.component({
 		ClickedNew: ($) => $.run(Router.push(StoreRoute, StoreRoute.NewProduct()).pipe(Command.asNoop)),
 		SucceededSetStatus: ($, { request }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), accepted(request)] }),
 		FailedSetStatus: ($, { request, reason }) => $.evolve({ outcomes: (o) => [...o.filter((x) => x.request !== request), refused(request, reason)] }),
+		ClickedRetry: ($) => $.run(ReloadStore.make()),
 	},
 	view: (h, model) => {
 		const all = AsyncResult.getOrElse(h.queries.products, () => [] as ReadonlyArray<Product>)
 		const words = model.q.toLowerCase().split(/\s+/u).filter(Boolean)
 		const shown = all.filter((p) => (model.status === "all" || p.status === model.status) && words.every((w) => `${p.title} ${p.kind} ${p.tags.join(" ")} ${p.variants.map((v) => v.sku).join(" ")}`.toLowerCase().includes(w)))
 		const n = (status: string) => all.filter((p) => status === "all" || p.status === status).length
+		const table = () => h.div.attrs(sx(styles.grid)).children(Table(h, {
+			key: "products",
+			props: {
+				label: "Products", agentId: "storefront-products-table", records: shown.map(productItem), fields, view: model.view ?? { widths: { status: 130, inventory: 124, variants: 116, price: 120, kind: 130, rating: 110 } }, outcomes: model.outcomes,
+				title: { label: "Product", width: 300 }, openable: true, resizable: true, hideable: true, selectable: true, rowHeight: 44, locale: "en-US",
+				loading: !AsyncResult.isSuccess(h.queries.products),
+				actions: [{ id: "active", label: "Set active" }, { id: "draft", label: "Set draft" }, { id: "archived", label: "Archive", tone: "danger" }],
+				empty: model.q !== "" || model.status !== "all" ? { title: "No products match", hint: "Clear the search or pick All." } : { title: "No products yet", hint: "Add one to start selling." },
+			},
+			onEmit: only({
+				RequestedEdit: (e) => ProductsPageMessage.RequestedEdit(e),
+				RequestedOpen: ({ item }) => ProductsPageMessage.RequestedOpen({ item }),
+				RequestedAction: ({ action, items }) => ProductsPageMessage.RequestedAction({ action, items }),
+				RequestedView: ({ view }) => ProductsPageMessage.RequestedView({ view }),
+				RequestedCreate: () => ProductsPageMessage.ClickedNew(),
+			}),
+		}))
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Products" }], actions: Button(h, { tone: "primary", size: "sm" }).on("click", ProductsPageMessage.ClickedNew()).children("Add product") }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(admin.body)).children(
@@ -114,24 +135,14 @@ export const ProductsPageNoDeps = Html.component({
 					Input(h, { style: admin.search }).attrs({ type: "search", "aria-label": "Search products", placeholder: "Title, type or SKU", autocomplete: "off" })
 						.value(model.q).on("input", ({ value }) => ProductsPageMessage.UpdatedSearch({ q: value })),
 				),
-				h.div.attrs(sx(styles.grid)).children(Table(h, {
-					key: "products",
-					props: {
-						label: "Products", agentId: "storefront-products-table", records: shown.map(productItem), fields, view: model.view ?? { widths: { status: 130, inventory: 124, variants: 116, price: 120, kind: 130, rating: 110 } }, outcomes: model.outcomes,
-						title: { label: "Product", width: 300 }, openable: true, resizable: true, hideable: true, selectable: true, rowHeight: 44, locale: "en-US",
-						loading: !AsyncResult.isSuccess(h.queries.products),
-						actions: [{ id: "active", label: "Set active" }, { id: "draft", label: "Set draft" }, { id: "archived", label: "Archive", tone: "danger" }],
-						empty: model.q !== "" || model.status !== "all" ? { title: "No products match", hint: "Clear the search or pick All." } : { title: "No products yet", hint: "Add one to start selling." },
-					},
-					onEmit: only({
-						RequestedEdit: (e) => ProductsPageMessage.RequestedEdit(e),
-						RequestedOpen: ({ item }) => ProductsPageMessage.RequestedOpen({ item }),
-						RequestedAction: ({ action, items }) => ProductsPageMessage.RequestedAction({ action, items }),
-						RequestedView: ({ view }) => ProductsPageMessage.RequestedView({ view }),
-						RequestedCreate: () => ProductsPageMessage.ClickedNew(),
-					}),
-				})),
-				h.p.attrs(sx(admin.muted)).children(`${count(shown.length, "product")} shown`),
+				QueryView(h, h.queries.products, {
+					label: "Loading products",
+					loading: table,
+					copy: { Unreachable: "Couldn’t load products." },
+					retry: ProductsPageMessage.ClickedRetry(),
+					ready: table,
+				}),
+				AsyncResult.isSuccess(h.queries.products) && h.p.attrs(sx(admin.muted)).children(`${count(shown.length, "product")} shown`),
 			)),
 		)
 	},

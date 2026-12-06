@@ -1,8 +1,8 @@
-import { Component } from "effect/ui"
+import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
 import { Stepper } from "../../../../Stepper.ts"
@@ -12,6 +12,7 @@ import { AccountFrame, day } from "../../components/Account.ts"
 import { linkButton } from "../../components/Bits.ts"
 import { returnReasons, type ReturnRequest } from "../../domain/Store.ts"
 import { ListReturns } from "../../queries/ListReturns.ts"
+import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { accountOrderHref, href, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
 
@@ -40,28 +41,32 @@ const stages = [
 	{ id: "refunded", title: "Refunded", description: "5 to 10 days to show on your statement" },
 ]
 
+export const ReturnsPageMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
+
 export const ReturnsPageNoDeps = Html.component({
 	name: "ReturnsPage",
 	props: Schema.Struct({ now: Schema.String }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: ReturnsPageMessage,
 	queries: { returns: { query: ListReturns, args: () => ({}) } },
 }).make({
 	init: () => ({}),
-	update: ({ model }) => model,
-	view: (h) => AccountFrame(h, "returns", [
+	update: { ClickedRetry: ($) => $.run(ReloadStore.make()) },
+	view: (h) => AccountFrame(h, "returns",
 		h.div.key("head").attrs(sx(styles.head)).children(
 			h.h2.attrs(sx(styles.subtitle)).children("Returns"),
 			h.p.attrs(sx(styles.hint)).children("Free within 60 days of delivery. Start one from the order."),
 		),
-		AsyncResult.match(h.queries.returns, {
-			onInitial: () => SkeletonGroup(h, { label: "Loading returns" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }))),
-			onFailure: () => EmptyState(h, { heading: "h3", title: "Couldn’t load your returns", hint: "Reload the page to try again." }),
-			onSuccess: ({ value }) => value.length === 0
-				? EmptyState(h, { heading: "h3", title: "No returns", hint: "If something isn’t right, start a return from its order.", actions: [h.a.attrs({ href: href(StoreRoute.Account()), ...linkButton({}) }).children("Your orders")] })
-				: h.ul.attrs({ "aria-label": "Your returns", ...sx(styles.list) }).children(value.map((r) => ReturnCard(h, r))),
+		QueryView(h, h.queries.returns, {
+			label: "Loading returns",
+			loading: () => SkeletonGroup(h, { label: "Loading returns" }).children(h.div.attrs(sx(styles.loading)).children(Skeleton(h, { style: styles.box }))),
+			isEmpty: (returns) => returns.length === 0,
+			empty: () => EmptyState(h, { heading: "h3", title: "No returns", hint: "If something isn’t right, start a return from its order.", actions: [h.a.attrs({ href: href(StoreRoute.Account()), ...linkButton({}) }).children("Your orders")] }),
+			copy: { Unreachable: "Couldn’t load your returns." },
+			retry: ReturnsPageMessage.ClickedRetry(),
+			ready: (returns) => h.ul.attrs({ "aria-label": "Your returns", ...sx(styles.list) }).children(returns.map((r) => ReturnCard(h, r))),
 		}),
-	]),
+	),
 })
 
 const ReturnCard = <M>(h: Html.H<M>, r: ReturnRequest) =>
