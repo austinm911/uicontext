@@ -383,13 +383,15 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           WRANGLER_SEND_METRICS: 'false'
         run: |
-          # superseded when main holds a newer merge; this run's own registry commit doesn't count
-          newer=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" \
-            --jq 'if .status == "identical" or .status == "ahead" then [.commits[] | select(.commit.message != "Update the registry" or .author.login != "github-actions[bot]")] | length else 1 end' || echo 1)
-          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [ "$newer" != "0" ]; then
-            echo "Skipping a build superseded by $main_sha."
-            exit 0
+          # deploys any verified build newer than the live one, so a stream of merges can't hold every
+          # deploy back; the live site names its commit in /r/commit.txt
+          live=$(curl -fsS https://uicontext.com/r/commit.txt | tr -d '[:space:]' || true)
+          if [[ "$live" =~ ^[0-9a-f]{40}$ ]]; then
+            status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$live...$GITHUB_SHA" --jq .status || echo unknown)
+            if [ "$status" != "ahead" ]; then
+              echo "Skipping: this build is $status of the live one ($live)."
+              exit 0
+            fi
           fi
           if [ -z "$CLOUDFLARE_ACCOUNT_ID" ] || [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo '::error::Configure the production environment with CLOUDFLARE_ACCOUNT_ID and a Pages Edit CLOUDFLARE_API_TOKEN.'
@@ -416,12 +418,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # superseded when main holds a newer merge; this run's own registry commit doesn't count
-          newer=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" \
-            --jq 'if .status == "identical" or .status == "ahead" then [.commits[] | select(.commit.message != "Update the registry" or .author.login != "github-actions[bot]")] | length else 1 end' || echo 1)
-          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
-          if [ "$newer" != "0" ]; then
-            echo "Skipping IndexNow for a build superseded by $main_sha."
+          # only when this run's upload went live
+          if [ "$(curl -fsS https://uicontext.com/r/commit.txt | tr -d '[:space:]' || true)" != "$GITHUB_SHA" ]; then
+            echo "Skipping IndexNow: this build isn't the live one."
             exit 0
           fi
           bun indexnow/scripts/indexnow.ts www/dist/sitemap.xml
