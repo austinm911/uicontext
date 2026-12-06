@@ -20,7 +20,7 @@ import { CodeBlock } from "../CodeBlock.ts"
 import { Icon } from "../icons.ts"
 import { formatRatio, level, normalizeHex } from "./color.ts"
 import { accentScale, type CheckResult, contrastReport, customProperties, deriveTokens, themeValuesOf, type Tokens, ownGrays, withGray } from "./derive.ts"
-import { cssVariables, installCommand, registryFileName, registryItem, sourceEntry, styleXFile, themeFileName } from "./exports.ts"
+import { changedGroups, cssVariables, installCommand, registryFileName, registryItem, sourceEntry, styleXFile, themeFileName } from "./exports.ts"
 import { languageOf, languagePresets } from "./languages.ts"
 import { ThemeSignature } from "../../../src/ThemeSignature.ts"
 import { ThemeSpec as SpecSheet } from "../../../src/ThemeSpec.ts"
@@ -934,7 +934,9 @@ const ExportDialog = (h: H, model: ThemeEditorModel, tokens: Tokens) => {
 						tab === "stylex"
 							? [
 								h.div.attrs(sx(styles.between)).children(
-									h.p.attrs(sx(styles.exportLead)).children(
+									changedGroups(tokens).length === 0
+										? h.p.attrs(sx(styles.exportLead)).children("This is the default theme, so there’s nothing to override yet. Change something and it shows here.")
+										: h.p.attrs(sx(styles.exportLead)).children(
 										"Save as ", h.code.attrs(sx(styles.code)).children(themeFileName), " beside ", h.code.attrs(sx(styles.code)).children("tokens.stylex.ts"), ", then apply ", h.code.attrs(sx(styles.code)).children("theme"), " to your app’s root.",
 									),
 									download(themeFileName, file, "text/typescript", "Download"),

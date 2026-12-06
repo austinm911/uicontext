@@ -82,6 +82,8 @@ describe("theme editor", () => {
 		expect(sharp).toContain("export const theme = [themeColor, ")
 		const neutral = styleXFile(defaultSpec, deriveTokens(defaultSpec), "")
 		expect(neutral).toContain("export const theme = [] as const")
+		expect(neutral).toContain("nothing to override")
+		expect(neutral).not.toContain("import")
 	})
 
 	it("mirrors the chart palette chart.stylex.ts ships", () => {
