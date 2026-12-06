@@ -7,6 +7,7 @@ import { choice, color, corner, font, space, stroke } from "../../../tokens.styl
 import { timeZone } from "../../shared/clock.ts"
 import { channelLabels, type Post } from "../domain/Helpdesk.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // A ticket's conversation, oldest first. The customer's messages and the team's public replies read
 // as one email thread; internal notes sit on an amber card with a lock, so nobody mistakes what the
@@ -59,7 +60,7 @@ export const Conversation = <M>(h: Html.H<M>, options: ConversationOptions) => {
 	const byId = new Map(posts.map((p) => [p.id, p]))
 	return ConversationViewWithBodies(h, {
 		key: `conversation:${options.ticket}`,
-		props: { label: "Conversation", agentId: `helpdesk-conversation:${options.ticket}`, messages: posts.map((p) => asMessage(p, options.requester)), locale: "en-US", timeZone },
+		props: { label: "Conversation", agentId: `helpdesk-conversation:${options.ticket}`, messages: posts.map((p) => asMessage(p, options.requester)), locale: localeOf(h, undefined) ?? "en-US", timeZone },
 		renderBody: (message) => {
 			const post = byId.get(message.id)
 			if (post === undefined) return undefined

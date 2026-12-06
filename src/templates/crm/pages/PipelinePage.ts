@@ -28,7 +28,7 @@ import { CrmRoute, dealHref, SIDEBAR } from "../routes.ts"
 import { Crm, CrmLive } from "../services/Crm.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { only } from "../../../Emit.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // `/`: the pipeline. Open deals in columns by stage, each column's amount on its header, and above
 // them what the pipeline is worth: open, weighted by each stage's odds, closing this month, and won
@@ -234,10 +234,10 @@ export const PipelinePageNoDeps = Html.component({
 			h.div.attrs({ role: "group", "aria-label": "Pipeline summary", ...sx(styles.stats) }).children(
 				// one label loading or loaded: a count added on arrival wrapped it to a second line on a
 				// phone and pushed the board down; the sidebar's Deals link counts the open deals
-				Stat(h, { label: "Open pipeline", value: loading ? null : sum(open, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
-				Stat(h, { label: "Weighted forecast", value: loading ? null : Math.round(sum(open, weighted)), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
-				Stat(h, { label: "Closing this month", value: loading ? null : sum(closingThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
-				Stat(h, { label: "Won this month", value: loading ? null : sum(wonThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: "en-US" }),
+				Stat(h, { label: "Open pipeline", value: loading ? null : sum(open, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: localeOf(h, undefined) ?? "en-US" }),
+				Stat(h, { label: "Weighted forecast", value: loading ? null : Math.round(sum(open, weighted)), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: localeOf(h, undefined) ?? "en-US" }),
+				Stat(h, { label: "Closing this month", value: loading ? null : sum(closingThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: localeOf(h, undefined) ?? "en-US" }),
+				Stat(h, { label: "Won this month", value: loading ? null : sum(wonThisMonth, (d) => d.amount ?? 0), loading, format: { style: "currency", currency: "USD" }, style: styles.stat, locale: localeOf(h, undefined) ?? "en-US" }),
 			),
 			h.div.attrs({ "data-pipeline-board": "", ...sx(styles.stage) }).children(Board(h, {
 				key: `board:${model.owner}`,
@@ -253,7 +253,7 @@ export const PipelinePageNoDeps = Html.component({
 					shortcuts: [{ key: "s", field: "stage" }, { key: "o", field: "owner" }],
 					outcomes: model.outcomes,
 					loading,
-					locale: "en-US",
+					locale: localeOf(h, undefined) ?? "en-US",
 				},
 				onEmit: only({
 					RequestedEdit: (e) => PipelinePageMessage.RequestedEdit(e),

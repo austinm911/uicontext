@@ -20,7 +20,7 @@ import { GetDashboard } from "../../queries/GetDashboard.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { href, ordersHref, productEditorHref, SIDEBAR, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/admin`: how the shop is doing. Sales, orders, conversion and the average order over the last 7,
 // 14 or 30 days, each against the days before; the same three as charts; then what needs doing
@@ -74,7 +74,7 @@ export const DashboardPageNoDeps = Html.component({
 		const period = `vs the ${n} days before`
 		const stat = (label: string, now: number | null, prior: number | null, format?: ChartFormat, trend?: ReadonlyArray<number | null>, kind: "percent" | "absolute" = "percent") => {
 			const c = now === null || prior === null || before.length === 0 ? undefined : kind === "absolute" ? now - prior : change(now, prior)
-			return Stat(h, { label, value: now, loading, locale: "en-US", ...(format === undefined ? {} : { format }), ...(c === undefined ? {} : { change: { value: c, period, as: kind } }), ...(trend === undefined ? {} : { trend }) })
+			return Stat(h, { label, value: now, loading, locale: localeOf(h, undefined) ?? "en-US", ...(format === undefined ? {} : { format }), ...(c === undefined ? {} : { change: { value: c, period, as: kind } }), ...(trend === undefined ? {} : { trend }) })
 		}
 		const sales = sum(shown, "sales") / 100
 		const orders = sum(shown, "orders")
@@ -109,16 +109,16 @@ export const DashboardPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.charts)).children(
 					h.section.attrs({ "aria-labelledby": "sales-chart", ...sx(admin.card) }).children(
 						h.h2.attrs({ id: "sales-chart", ...sx(admin.cardTitle) }).children("Sales"),
-						Chart(h, { key: `sales:${n}`, props: { type: "area", label: "Sales by day", series: [{ id: "sales", label: "Sales", points: shown.map((d) => ({ x: d.date, y: d.sales / 100 })) }], x: { kind: "time", unit: "day" }, format: usd, status, height: 260, legend: false, locale: "en-US", empty: "No sales in this period." }, onEmit: noChart }),
+						Chart(h, { key: `sales:${n}`, props: { type: "area", label: "Sales by day", series: [{ id: "sales", label: "Sales", points: shown.map((d) => ({ x: d.date, y: d.sales / 100 })) }], x: { kind: "time", unit: "day" }, format: usd, status, height: 260, legend: false, locale: localeOf(h, undefined) ?? "en-US", empty: "No sales in this period." }, onEmit: noChart }),
 					),
 					h.section.attrs({ "aria-labelledby": "orders-chart", ...sx(admin.card) }).children(
 						h.h2.attrs({ id: "orders-chart", ...sx(admin.cardTitle) }).children("Orders"),
-						Chart(h, { key: `orders:${n}`, props: { type: "bar", label: "Orders by day", series: [{ id: "orders", label: "Orders", points: shown.map((d) => ({ x: d.date, y: d.orders })) }], x: { kind: "time", unit: "day" }, status, height: 260, legend: false, locale: "en-US", empty: "No orders in this period." }, onEmit: noChart }),
+						Chart(h, { key: `orders:${n}`, props: { type: "bar", label: "Orders by day", series: [{ id: "orders", label: "Orders", points: shown.map((d) => ({ x: d.date, y: d.orders })) }], x: { kind: "time", unit: "day" }, status, height: 260, legend: false, locale: localeOf(h, undefined) ?? "en-US", empty: "No orders in this period." }, onEmit: noChart }),
 					),
 				),
 				h.section.attrs({ "aria-labelledby": "conversion-chart", ...sx(admin.card) }).children(
 					h.h2.attrs({ id: "conversion-chart", ...sx(admin.cardTitle) }).children("Conversion rate"),
-					Chart(h, { key: `conversion:${n}`, props: { type: "line", label: "Orders per visit, by day", series: [{ id: "conversion", label: "Conversion", points: shown.map((d) => ({ x: d.date, y: d.sessions === 0 ? null : d.orders / d.sessions })) }], x: { kind: "time", unit: "day" }, format: { style: "percent", digits: 1 }, status, height: 200, legend: false, locale: "en-US", empty: "No visits in this period." }, onEmit: noChart }),
+					Chart(h, { key: `conversion:${n}`, props: { type: "line", label: "Orders per visit, by day", series: [{ id: "conversion", label: "Conversion", points: shown.map((d) => ({ x: d.date, y: d.sessions === 0 ? null : d.orders / d.sessions })) }], x: { kind: "time", unit: "day" }, format: { style: "percent", digits: 1 }, status, height: 200, legend: false, locale: localeOf(h, undefined) ?? "en-US", empty: "No visits in this period." }, onEmit: noChart }),
 				),
 				h.div.attrs(sx(styles.lists)).children(
 					h.section.attrs({ "aria-labelledby": "top-products", ...sx(admin.card) }).children(

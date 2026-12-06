@@ -22,7 +22,7 @@ import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { eventHref, userHref } from "../../routes.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/events` and `/events/:name`: every event the product sends, with its count and trend in the
 // period; pick one to see it by day against the period before, who sends it, and its latest
@@ -171,7 +171,7 @@ export const EventsPageNoDeps = Html.component({
 									h.span.attrs(sx(styles.figureValue, c >= 0 ? styles.up : styles.down)).children(signedPercent(c))),
 							),
 							Chart(h, { key: `event:${value.summary.name}`, props: {
-								type: "bar", label: `${value.summary.name} by day`, x: { kind: "time", unit: "day" }, height: 240, status: detail.waiting ? "refreshing" : "ready", locale: "en-US",
+								type: "bar", label: `${value.summary.name} by day`, x: { kind: "time", unit: "day" }, height: 240, status: detail.waiting ? "refreshing" : "ready", locale: localeOf(h, undefined) ?? "en-US",
 								series: [
 									{ id: "count", label: "This period", points: value.days.map((d) => ({ x: d.date, y: d.count })) },
 									...(compare && !single ? [{ id: "previous", label: "Period before", color: "quiet" as const, points: value.days.map((d) => ({ x: d.date, y: d.previous })) }] : []),

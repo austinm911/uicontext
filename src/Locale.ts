@@ -58,13 +58,13 @@ const LocaleOwner = Html.component({
  * set `lang` and `dir` on the element `view` returns. It also provides the direction to
  * `DirectionProvider` readers, so arrow keys follow it.
  */
-export const LocaleProvider = <M>(h: Html.H<M>, options: { readonly key?: string; readonly props: LocaleProviderProps; readonly view: (locale: LocaleValue) => View.Content<M> }): View.Content<M> =>
+export const LocaleProvider = <M, R = never>(h: Html.H<M>, options: { readonly key?: string; readonly props: LocaleProviderProps; readonly view: (locale: LocaleValue) => View.Content<M, R> }): View.Content<M, R> =>
 	// what the pieces inside read is optional, so the provider asks nothing of the page around it
 	LocaleOwner(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: options.props,
 		view: (locale) => DirectionProvider(h, { props: { direction: locale.direction }, view: () => options.view(locale) }),
-	}) as View.Content<M>
+	}) as View.Content<M, R>
 
 type Vars<S extends string> = S extends `${string}{${infer V}}${infer Rest}` ? (V extends "" ? never : V) | Vars<Rest> : never
 type VarsArg<K extends LabelKey> = [Vars<(typeof en)[K]>] extends [never] ? [] : [vars: { readonly [V in Vars<(typeof en)[K]>]: string | number | null | undefined }]

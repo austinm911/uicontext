@@ -4,7 +4,7 @@ import { type Block, type Embed, insertDatabase, plainText } from "../../../Bloc
 import type { CommentThread } from "../../../Comments.ts"
 import type { EditorComment } from "../../../Editor.ts"
 import { ancestorsOf, movePage, type TreePage } from "../../../PageTree.ts"
-import { roundTrip, SampleLatency, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, SampleLatency, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import { answerQuestion, type AskScope, type AskTurn, type Corpus, type SearchFilters, type SearchHit, searchWorkspace } from "../domain/Brain.ts"
 import {
 	type Collection,
@@ -70,11 +70,11 @@ export const DocsFixture: Context.Reference<"sample" | "worst"> = Context.Refere
 
 export class Docs extends Context.Service<Docs, {
 	/** the sidebar's tree, the teamspaces and each page's facts */
-	readonly workspace: Effect.Effect<Workspace>
-	readonly page: (id: string) => Effect.Effect<PageDetail, PageNotFound>
+	readonly workspace: Effect.Effect<Workspace, Unreachable>
+	readonly page: (id: string) => Effect.Effect<PageDetail, PageNotFound | Unreachable>
 	/** the person opened a page: count the view, and put it first among recent pages */
 	readonly viewPage: (id: string) => Effect.Effect<void>
-	readonly trash: Effect.Effect<ReadonlyArray<TrashEntry>>
+	readonly trash: Effect.Effect<ReadonlyArray<TrashEntry>, Unreachable>
 	/** the daily note for `day` (YYYY-MM-DD), made with `title` in `section` the first time; answers its id */
 	readonly dailyNote: (note: { readonly day: string; readonly title: string; readonly section: "workspace" | "private" }) => Effect.Effect<string>
 	readonly createPage: (place: { readonly parent: string | null; readonly section: "workspace" | "private" }) => Effect.Effect<Page>
@@ -119,12 +119,12 @@ export class Docs extends Context.Service<Docs, {
 	/** a wiki page lists the pages under it with their owners and verification */
 	readonly setWiki: (id: string, wiki: boolean) => Effect.Effect<void, PageNotFound>
 	/** pages of yours whose verification runs out, and mentions of you */
-	readonly inbox: Effect.Effect<ReadonlyArray<InboxItem>>
+	readonly inbox: Effect.Effect<ReadonlyArray<InboxItem>, Unreachable>
 	// history and reach
 	/** a page's saved versions, newest first */
-	readonly versions: (id: string) => Effect.Effect<ReadonlyArray<PageVersion>, PageNotFound>
+	readonly versions: (id: string) => Effect.Effect<ReadonlyArray<PageVersion>, PageNotFound | Unreachable>
 	readonly restoreVersion: (id: string, version: string) => Effect.Effect<void, PageNotFound>
-	readonly analytics: (id: string) => Effect.Effect<PageAnalytics, PageNotFound>
+	readonly analytics: (id: string) => Effect.Effect<PageAnalytics, PageNotFound | Unreachable>
 	// teamspaces
 	readonly editTeamspace: (id: string, change: TeamspaceChange) => Effect.Effect<void>
 }>()("doc-workspace/Docs") {
@@ -239,7 +239,7 @@ export class Docs extends Context.Service<Docs, {
 		})
 
 		return Docs.of({
-			workspace: roundTrip(Effect.map(Ref.get(state), (s) => ({
+			workspace: read(Effect.map(Ref.get(state), (s) => ({
 				pages: s.pages.map(summary),
 				favorites: s.favorites,
 				trashed: s.trash.length,
@@ -247,7 +247,7 @@ export class Docs extends Context.Service<Docs, {
 				info: Object.fromEntries(s.pages.map((p) => [p.id, infoOf(s, p)])),
 				recent: s.recent.filter((id) => s.pages.some((p) => p.id === id)),
 			}))),
-			page: (page) => roundTrip(Effect.gen(function* () {
+			page: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const found = yield* find(s, page)
 				const ids = found.blocks.flatMap((b) => (b.type === "database" && b.embed !== undefined ? [b.embed.id] : []))
@@ -269,7 +269,7 @@ export class Docs extends Context.Service<Docs, {
 			viewPage: (page) => Ref.update(state, (s) => ({
 				...s, recent: [page, ...s.recent.filter((r) => r !== page)].slice(0, 12), views: { ...s.views, [page]: (s.views[page] ?? 0) + 1 },
 			})),
-			trash: roundTrip(Effect.map(Ref.get(state), (s) => s.trash)),
+			trash: read(Effect.map(Ref.get(state), (s) => s.trash)),
 			dailyNote: ({ day, title, section }) => roundTrip(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const known = s.daily[day]
@@ -421,7 +421,7 @@ export class Docs extends Context.Service<Docs, {
 				const { kind: _, ...rest } = p
 				return wiki ? { ...rest, kind: "wiki", owner: p.owner ?? p.author ?? me.id } : rest
 			})),
-			inbox: roundTrip(Effect.gen(function* () {
+			inbox: read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const at = Date.parse(yield* now)
 				const reminders = s.pages.flatMap((p): ReadonlyArray<InboxItem> => {
@@ -436,7 +436,7 @@ export class Docs extends Context.Service<Docs, {
 						: []))
 				return [...reminders, ...mentions].sort((a, b) => (a.kind === "mention") === (b.kind === "mention") ? b.at.localeCompare(a.at) : a.kind === "mention" ? 1 : -1)
 			})),
-			versions: (page) => roundTrip(Effect.gen(function* () {
+			versions: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				return versionsOf(s, yield* find(s, page))
 			})),
@@ -448,7 +448,7 @@ export class Docs extends Context.Service<Docs, {
 				const label = formatTime(Date.parse(found.at), { locale: "en" }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 				yield* snapshot(page, `Restored from ${label}`)
 			})),
-			analytics: (page) => roundTrip(Effect.gen(function* () {
+			analytics: (page) => read(Effect.gen(function* () {
 				const s = yield* Ref.get(state)
 				const found = yield* find(s, page)
 				const base = analyticsSeed(found, started)

@@ -19,7 +19,7 @@ import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { cancelHref, rescheduleHref, SchedulingRoute, SIDEBAR } from "../../routes.ts"
 import { SchedulingLive } from "../../services/Scheduling.ts"
 import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/bookings`: what people booked on your pages, soonest first, then past and cancelled ones. Each
 // says who, which page, when in your zone and theirs, and links to move or cancel it.
@@ -65,9 +65,9 @@ export const BookingsPageNoDeps = Html.component({
 		const now = millis(h.props.now)
 		const upcoming = all.filter((b) => b.status === "confirmed" && millis(b.end) >= now).sort((a, b) => millis(a.start) - millis(b.start))
 		const rest = all.filter((b) => !upcoming.includes(b)).sort((a, b) => millis(b.start) - millis(a.start))
-		const day = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone })
-		const time = (zone: string) => (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone })
-		const span = (zone: string, start: number, end: number) => formatTimeRange(start, end, { locale: "en-US", timeZone: zone }, { hour: "numeric", minute: "2-digit" })
+		const day = (value: string | number | Date) => formatTime(value, { locale: localeOf(h, undefined) ?? "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone })
+		const time = (zone: string) => (value: string | number | Date) => formatTime(value, { locale: localeOf(h, undefined) ?? "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone })
+		const span = (zone: string, start: number, end: number) => formatTimeRange(start, end, { locale: localeOf(h, undefined) ?? "en-US", timeZone: zone }, { hour: "numeric", minute: "2-digit" })
 		const row = (b: Booking) => {
 			const type = types.find((t) => t.id === b.type)
 			const theirs = b.timeZone === timeZone ? null : `${time(b.timeZone)(millis(b.start))} for them (${zoneCity(b.timeZone).city})`

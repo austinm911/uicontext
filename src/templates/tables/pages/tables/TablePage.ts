@@ -32,7 +32,7 @@ import { ListViews } from "../../queries/ListViews.ts"
 import { recordRoute, SIDEBAR, tableHref, TablesRoute, viewRoute } from "../../routes.ts"
 import { Base, BaseLive } from "../../services/Base.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/tables/:table` and `/tables/:table/views/:view`: one table through one saved view. The View
 // Toolbar holds the saved views, the layout switcher (table, board, list, calendar, form), Sort,
@@ -340,12 +340,12 @@ export const TablePageNoDeps = Html.component({
 						empty: { title: `No ${noun[table][1]} match this view`, hint: "Change the filter or clear the search." } }, onEmit: common })
 				case "calendar":
 					return h.div.attrs(sx(styles.stage)).children(
-						Calendar(h, { key, props: { label: table, agentId, records, fields, view, month, locale: "en-US" },
+						Calendar(h, { key, props: { label: table, agentId, records, fields, view, month, locale: localeOf(h, undefined) ?? "en-US" },
 							onEmit: { ...common, RequestedMonth: ({ month }) => TablePageMessage.ChoseMonth({ month }) } }),
 					)
 				case "form":
 					return h.div.attrs(sx(styles.stage, styles.scroll, styles.form)).children(h.div.attrs(sx(styles.formCard)).children(
-						FormView(h, { key, props: { label: `New ${one}`, agentId, records, fields, view, outcome: model.formOutcome, locale: "en-US" },
+						FormView(h, { key, props: { label: `New ${one}`, agentId, records, fields, view, outcome: model.formOutcome, locale: localeOf(h, undefined) ?? "en-US" },
 							onEmit: { ...common, RequestedSubmit: ({ request, values }) => TablePageMessage.RequestedSubmit({ request, values }) } }),
 					))
 				default:
@@ -375,7 +375,7 @@ export const TablePageNoDeps = Html.component({
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 				key: table,
 				props: { label: table, agentId: `tables-view:${table}`, fields, view, views, active: saved?.id ?? null, layouts: ["table", "board", "list", "calendar", "form"],
-					count: { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: noun[table][1] } }, can: ["editFields"], locale: "en-US" },
+					count: { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: noun[table][1] } }, can: ["editFields"], locale: localeOf(h, undefined) ?? "en-US" },
 				onEmit: only({
 					RequestedView: ({ view }) => TablePageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => TablePageMessage.SelectedView({ view }),
@@ -391,7 +391,7 @@ export const TablePageNoDeps = Html.component({
 			})),
 			framed,
 			FieldEditor(h, {
-				props: { open: model.editingField !== null, agentId: `tables-field-editor:${table}`, field: editing, fields, outcome: model.fieldOutcome, can: ["delete"], locale: "en-US",
+				props: { open: model.editingField !== null, agentId: `tables-field-editor:${table}`, field: editing, fields, outcome: model.fieldOutcome, can: ["delete"], locale: localeOf(h, undefined) ?? "en-US",
 					targets: TableName.literals.map((name) => ({ value: name, label: name, fields: name === table ? fields : AsyncResult.getOrElse(h.queries.otherFields, () => []) })) },
 				onEmit: {
 					RequestedSaveField: (e) => TablePageMessage.RequestedSaveField(e),

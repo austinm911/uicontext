@@ -20,7 +20,7 @@ import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { customerHref } from "../../routes.ts"
 import { DashboardLive } from "../../services/Dashboard.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/customers`, the Customers tab: every account in a data grid, sorted by any column, searched,
 // and narrowed to the ones at risk or on a trial. Enter or a row's open button shows the account in
@@ -117,7 +117,7 @@ export const CustomersPageNoDeps = Html.component({
 				label: "Accounts", agentId: "dashboard-customers-table", records: shown.map(customerItem), fields: customerFields,
 				view: model.view ?? { sort: [{ key: "mrr", direction: "desc" }] },
 				title: { label: "Account", width: 240 }, openable: true, resizable: true, hideable: true, selectable: false, density: "comfortable",
-				loading: !AsyncResult.isSuccess(result), locale: "en-US",
+				loading: !AsyncResult.isSuccess(result), locale: localeOf(h, undefined) ?? "en-US",
 				empty: model.query !== "" ? { title: "No accounts match", hint: "Try a name, a domain or a contact’s email." } : { title: "No accounts here", hint: "Show all accounts instead." },
 				notice: model.query === "" && model.show === "all" ? null : `${count(shown.length, "account")} shown`,
 			},

@@ -25,7 +25,7 @@ import { ListTasks } from "../../queries/ListTasks.ts"
 import { CrmRoute, dealHref, personHref, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/tasks`: what to do today. Overdue first, then today, then the week ahead; each task links to
 // its deal and person. Ticking one off shows at once and stays in place until you leave, so a slip
@@ -192,7 +192,7 @@ export const TasksPageNoDeps = Html.component({
 				h.form.attrs({ novalidate: "", "aria-label": "Add a task", ...sx(styles.add) }).on("submit", TasksPageMessage.SubmittedTask(), { preventDefault: true }).children(
 					h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "New task", placeholder: "Add a task…", autocomplete: "off" }).value(model.title)
 						.on("input", ({ value }) => TasksPageMessage.DraftedTask({ title: value }))),
-					h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "due", props: { label: "Due", hideLabel: true, value: isIsoDate(model.due) ? model.due : null, today, locale: "en-US", id: "task-due" },
+					h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "due", props: { label: "Due", hideLabel: true, value: isIsoDate(model.due) ? model.due : null, today, locale: localeOf(h, undefined) ?? "en-US", id: "task-due" },
 						onEmit: { RequestedChange: ({ value }) => TasksPageMessage.DraftedDue({ due: value ?? "" }) } })),
 					Button(h, { type: "submit" }).children("Add"),
 				),

@@ -23,7 +23,7 @@ import { SettingsPage } from "./pages/settings/SettingsPage.ts"
 import { UsersPage } from "./pages/users/UsersPage.ts"
 import { AnalyticsRoute, SIDEBAR } from "./routes.ts"
 import { AnalyticsFixture, AnalyticsLive } from "./services/Analytics.ts"
-import { localeSource } from "../../Locale.ts"
+import { localeOf, localeSource } from "../../Locale.ts"
 
 // The analytics app's root: it holds the route, the clock, and what every report is narrowed to
 // (the period, whether to compare it with the one before, and the segment), so moving between
@@ -149,7 +149,7 @@ export const AnalyticsNoDeps = Html.component({
 			h.div.attrs(sx(styles.segment)).children(
 				h.div.attrs(sx(styles.period)).children(DateRangePicker(h, {
 					key: "period",
-					props: { label: "Period", hideLabel: true, value: range, today, max: today, locale: "en-US", offerCompare: true, compare: model.compare,
+					props: { label: "Period", hideLabel: true, value: range, today, max: today, locale: localeOf(h, undefined) ?? "en-US", offerCompare: true, compare: model.compare,
 						presets: ["today", "last-7", "last-30", "this-month", "last-month", "this-quarter", "last-quarter"] },
 					onEmit: { RequestedChange: ({ value, compare }) => AnalyticsMessage.PickedRange({ range: value, compare: compare !== null }) },
 				})),
@@ -160,8 +160,8 @@ export const AnalyticsNoDeps = Html.component({
 					clear: AnalyticsMessage.ClearedSegment(),
 				}),
 				model.before !== null && h.div.attrs({ role: "status", ...sx(styles.drill) }).children(
-					`Showing ${formatRange(range, "en-US")}`,
-					Button(h, { size: "sm" }).on("click", AnalyticsMessage.ClickedBackToPeriod()).children(`Back to ${formatRange(model.before.range ?? defaultRange(today), "en-US")}`),
+					`Showing ${formatRange(range, localeOf(h, undefined) ?? "en-US")}`,
+					Button(h, { size: "sm" }).on("click", AnalyticsMessage.ClickedBackToPeriod()).children(`Back to ${formatRange(model.before.range ?? defaultRange(today), localeOf(h, undefined) ?? "en-US")}`),
 				),
 			),
 			content,

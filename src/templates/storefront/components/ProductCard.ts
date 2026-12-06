@@ -10,6 +10,7 @@ import { Dot, Price } from "./Bits.ts"
 import { ProductImage } from "./ProductArt.ts"
 import { cardMarker } from "./shop.stylex.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // A product in a grid: its picture (a second view on hover, where there's a pointer to hover with),
 // a sale or sold-out mark, the title, the price, its colors and its rating. Quick view opens the
@@ -96,7 +97,7 @@ export const ProductCard = <M>(h: Html.H<M>, options: CardOptions<M>) => {
 			h.a.attrs({ href: link, ...sx(styles.title) }).children(product.title),
 			h.div.attrs(sx(styles.row)).children(
 				Price(h, { price: range.min, compareAt: range.compareAt, from: range.min !== range.max }),
-				product.reviews > 0 && RatingDisplay(h, { value: product.rating, count: product.reviews, locale: "en-US" }),
+				product.reviews > 0 && RatingDisplay(h, { value: product.rating, count: product.reviews, locale: localeOf(h, undefined) ?? "en-US" }),
 			),
 			h.div.attrs(sx(styles.row)).children(
 				product.colors.length > 1 && h.span.attrs({ role: "img", "aria-label": `${product.colors.length} colors`, ...sx(styles.dots) }).children(

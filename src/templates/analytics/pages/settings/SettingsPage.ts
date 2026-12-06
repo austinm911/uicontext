@@ -19,7 +19,7 @@ import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute, SIDEBAR } from "../../routes.ts"
 import { Analytics, AnalyticsLive } from "../../services/Analytics.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/settings` and `/settings/:tab`: who's in the workspace, the API keys that send and read data,
 // and the plan with its invoices. Each tab is an app block; this page only wires their requests to
@@ -183,7 +183,7 @@ export const SettingsPageNoDeps = Html.component({
 								{ id: "events", label: "Events this month", used: w.eventsThisMonth, limit: 10_000_000, unit: "events", resets: "Resets Dec 1" },
 								{ id: "seats", label: "Seats", used: w.members.filter((m) => m.role !== "viewer").length, limit: w.plan.seats, unit: "seats" },
 							],
-							outcome: model.outcome, locale: "en-US",
+							outcome: model.outcome, locale: localeOf(h, undefined) ?? "en-US",
 						},
 						onEmit: only({
 							RequestedCancel: () => SettingsPageMessage.RequestedCancel(),

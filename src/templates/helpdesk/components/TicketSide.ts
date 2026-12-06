@@ -15,6 +15,7 @@ import { groups, me, planLabels, priorities, statuses, team, type Ticket, type T
 import { customerHref, orgHref } from "../routes.ts"
 import { count, money, monthYear, theirTime } from "./format.ts"
 import { TicketRows } from "./Tickets.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // A ticket's side: its fields, who asked (their org, plan, what they've paid, their local time),
 // their other tickets, and what changed. Drawn beside the conversation on a wide screen, and in a
@@ -108,7 +109,7 @@ export const TicketSide = <M>(h: Html.H<M>, options: SideOptions<M>) => {
 			}), refusals["tags"] !== undefined && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusals["tags"])),
 			h.div.attrs(sx(styles.fieldStack)).children(DatePicker(h, {
 				key: "due",
-				props: { label: "Due", value: values.due, today, locale: "en-US", description: "The date you promised the customer", disabled: locked },
+				props: { label: "Due", value: values.due, today, locale: localeOf(h, undefined) ?? "en-US", description: "The date you promised the customer", disabled: locked },
 				onEmit: { RequestedChange: ({ value }) => options.pick("due", value) },
 			}), refusals["due"] !== undefined && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(refusals["due"])),
 		),
@@ -145,7 +146,7 @@ export const TicketSide = <M>(h: Html.H<M>, options: SideOptions<M>) => {
 		),
 		h.section.attrs({ "aria-labelledby": "ticket-activity", ...sx(styles.card) }).children(
 			h.h2.attrs({ id: "ticket-activity", ...sx(styles.heading) }).children("History"),
-			Activity(h, { key: "activity", props: { label: "Ticket history", agentId: `helpdesk-ticket-history:${detail.ticket.id}`, entries: events, now, presentation: "compact", order: "oldest-first", shown: 6, locale: "en-US", timeZone } }),
+			Activity(h, { key: "activity", props: { label: "Ticket history", agentId: `helpdesk-ticket-history:${detail.ticket.id}`, entries: events, now, presentation: "compact", order: "oldest-first", shown: 6, locale: localeOf(h, undefined) ?? "en-US", timeZone } }),
 		),
 	)
 }

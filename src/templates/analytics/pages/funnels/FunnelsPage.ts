@@ -17,7 +17,7 @@ import { type Funnels, Segment } from "../../domain/Analytics.ts"
 import { GetFunnels } from "../../queries/GetFunnels.ts"
 import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/funnels`: where people drop off between visiting and paying, against the period before, and
 // how many of each week's signups are still around in the weeks after. Pick a step to see its
@@ -76,7 +76,7 @@ export const FunnelsPageNoDeps = Html.component({
 						steps: steps.map((s) => ({ id: s.id, label: s.label, value: s.users })),
 						...(model.step === null ? {} : { selected: model.step }),
 						select: (id) => FunnelsPageMessage.PickedStep({ id }),
-						locale: "en-US",
+						locale: localeOf(h, undefined) ?? "en-US",
 					}),
 					h.p.attrs({ "aria-live": "polite", ...sx(styles.sub) }).children(picked === undefined
 						? "Pick a step to see how many made it from the one before."
@@ -95,7 +95,7 @@ export const FunnelsPageNoDeps = Html.component({
 								size: c.users,
 								values: c.retained.filter((share) => share !== null).map((share) => Math.round(share * c.users)),
 							})),
-							locale: "en-US",
+							locale: localeOf(h, undefined) ?? "en-US",
 						},
 					}),
 					h.p.attrs(sx(styles.sub)).children("Each row is a week’s signups; each cell, the share of them active that many weeks later."),

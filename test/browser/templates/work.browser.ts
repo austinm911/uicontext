@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { userEvent } from "vitest/browser"
 import { WorkTemplate } from "../../../src/templates/work/App.ts"
 import { WorkRoute } from "../../../src/templates/work/routes.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, spokenName, until } from "../harness.ts"
 
 // Work as a whole app on its in-memory Router, driven by clicks and keys: a task starts from the
@@ -29,6 +29,17 @@ const button = (root: HTMLElement, label: string | RegExp) => {
 }
 
 describe("work template", () => {
+	it("says so when your tasks can't load, instead of loading forever", async () => {
+		const mounted = mount(WorkTemplate, {}, { width: 1440, height: 900, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, true)) })
+		dispose = mounted.dispose
+		const alerts = () => [...mounted.root.querySelectorAll('[role="alert"]')].map((a) => a.textContent ?? "")
+		await until(() => alerts().some((a) => a.includes("Couldn’t load your tasks.")), "the failure shows")
+		const retry = [...mounted.root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => alerts().some((a) => a.includes("Couldn’t load your tasks.")), "it fails again, and says so again")
+	})
+
 	it("starts a task, asks to use Team chat, makes the deck, and pages through it", async () => {
 		const root = start()
 		await userEvent.click(await find(root, "textarea"))

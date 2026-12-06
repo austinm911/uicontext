@@ -33,7 +33,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/projects/:id`: one project. Its summary and properties (status, lead, members, dates, teams),
 // its milestones with their progress, the latest update with its health, and a composer to post the
@@ -286,7 +286,7 @@ export const ProjectPageNoDeps = Html.component({
 						key: `project:${project.id}`,
 						props: {
 							label: `${project.name} issues`, agentId: `issue-tracker-project:${project.id}`, records, fields, view: issueView, shortcuts: issueShortcuts, outcomes: model.outcomes,
-							columns, create: "New issue", locale: "en-US",
+							columns, create: "New issue", locale: localeOf(h, undefined) ?? "en-US",
 							empty: { title: "No issues in this project yet", create: "New issue" },
 						},
 						onEmit: only({
