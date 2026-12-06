@@ -27,5 +27,5 @@ export interface Piece {
 
 /** Pages about the kit as a whole (setup, languages, testing), not a piece put on a screen: no record. */
 export const kitPages: ReadonlySet<string> = new Set([
-	"app-setup", "app-bootstrap", "locale", "german-labels", "theme-spec", "testing",
+	"app-setup", "app-bootstrap", "locale", "german-labels", "french-labels", "spanish-labels", "japanese-labels", "arabic-labels", "theme-spec", "testing",
 ])
