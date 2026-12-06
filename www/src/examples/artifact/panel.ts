@@ -24,7 +24,7 @@ const versions = [page("Coffee, delivered when you need it", false), page("Coffe
 const Message = UiSchema.TaggedEnum({
 	ClickedCard: {},
 	RequestedView: { view: Schema.Literals(["preview", "code"]) },
-	ChoseVersion: { version: Schema.String },
+	PickedVersion: { version: Schema.String },
 	RequestedClose: {},
 })
 
@@ -39,7 +39,7 @@ export const ArtifactPanelDemo = Html.component({
 	update: {
 		ClickedCard: ($) => $.evolve({ open: (open) => !open }),
 		RequestedView: ($, { view }) => $.evolve({ view }),
-		ChoseVersion: ($, { version }) => $.evolve({ version }),
+		PickedVersion: ($, { version }) => $.evolve({ version }),
 		RequestedClose: ($) => $.evolve({ open: false }),
 	},
 	view: (h, model) =>
@@ -61,7 +61,7 @@ export const ArtifactPanelDemo = Html.component({
 					},
 					onEmit: {
 						RequestedView: ({ view }) => Message.RequestedView({ view }),
-						RequestedChooseVersion: ({ version }) => Message.ChoseVersion({ version }),
+						RequestedPickVersion: ({ version }) => Message.PickedVersion({ version }),
 						RequestedClose: () => Message.RequestedClose(),
 					},
 				}),

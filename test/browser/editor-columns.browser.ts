@@ -31,7 +31,7 @@ const Host = Html.component({ name: "ColumnsHost", model: Schema.Struct({ blocks
 					props: { id: "doc", label: "Page", blocks: model.blocks },
 					onEmit: {
 						RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }),
-						RequestedChooseCommand: () => undefined,
+						RequestedPickCommand: () => undefined,
 						RequestedQueryMention: () => undefined,
 						RequestedAction: () => undefined,
 						RequestedOpenLink: () => undefined,

@@ -212,7 +212,7 @@ export const SignInMethod = Schema.Literals(["password", "link", "passkey"])
 export type SignInMethod = typeof SignInMethod.Type
 
 export const AuthMessage = UiSchema.TaggedEnum({
-	ChangedEmail: { email: Schema.String },
+	UpdatedEmail: { email: Schema.String },
 	ChangedName: { name: Schema.String },
 	ChangedPassword: { password: Schema.Redacted(Schema.String) },
 	ToggledShowPassword: {},
@@ -521,7 +521,7 @@ export const AuthScreenNoDeps = Html.component({
 		mode: ($.props.methods ?? ["password"]).find((m) => m !== "passkey") === "link" ? "link" : "password",
 	}),
 	update: {
-		ChangedEmail: ($, { email }) => $.evolve({ email, error: null }),
+		UpdatedEmail: ($, { email }) => $.evolve({ email, error: null }),
 		ChangedName: ($, { name }) => $.evolve({ name, error: null }),
 		ChangedPassword: ($, { password }) => $.evolve({ password: Redacted.value(password), error: null }),
 		ToggledShowPassword: ($) => $.evolve({ showPassword: (s) => !s }),
@@ -615,7 +615,7 @@ export const AuthScreenNoDeps = Html.component({
 									...sx(field.input),
 								})
 								.value(email)
-								.on("input", ({ value }) => AuthMessage.ChangedEmail({ email: value })),
+								.on("input", ({ value }) => AuthMessage.UpdatedEmail({ email: value })),
 					),
 					!byLink &&
 						// the show button sits outside the label, so the field is named "Password" alone

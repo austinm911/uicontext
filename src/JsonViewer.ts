@@ -130,7 +130,7 @@ const JsonViewerMessage = UiSchema.TaggedEnum({
 	ClickedRow: { id: Schema.String },
 	FocusedRow: { id: Schema.String },
 	PressedKey: { id: Schema.String, key: Schema.String },
-	ChangedQuery: { query: Schema.String },
+	UpdatedQuery: { query: Schema.String },
 	ClickedExpandAll: {},
 	ClickedCollapseAll: {},
 })
@@ -302,7 +302,7 @@ export const JsonViewer = Html.component({
 			if (result.focus !== undefined && result.focus !== id) step = step.run(HtmlCommand.focus(Row.at(result.focus), silent))
 			return step
 		},
-		ChangedQuery: ($, { query }) => {
+		UpdatedQuery: ($, { query }) => {
 			// bring the first match into the frame, without taking focus from the search field
 			const first = [...searchJson(flatOf($.props.value).entries, query).matches][0]
 			const step = $.evolve({ query })
@@ -325,8 +325,8 @@ export const JsonViewer = Html.component({
 			: h.div.attrs(sx(styles.bar)).children(
 				h.input
 					.attrs({ type: "search", value: model.query, placeholder: t(h, "jsonViewer.filterKeysAndValues"), "aria-label": t(h, "jsonViewer.filterLabel", { label: props.label }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
-					.on("input", ({ value }) => JsonViewerMessage.ChangedQuery({ query: value }))
-					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? JsonViewerMessage.ChangedQuery({ query: "" }) : undefined)),
+					.on("input", ({ value }) => JsonViewerMessage.UpdatedQuery({ query: value }))
+					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? JsonViewerMessage.UpdatedQuery({ query: "" }) : undefined)),
 				h.span.attrs({ role: "status", ...sx(styles.count) }).children(model.query.trim() === "" ? "" : (found.matches.size === 0 ? t(h, "jsonViewer.noMatches") : countLabel(h, found.matches.size, "match"))),
 				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedExpandAll()).children(t(h, "jsonViewer.expandAll")),
 				h.button.attrs({ type: "button", ...sx(styles.tool) }).on("click", JsonViewerMessage.ClickedCollapseAll()).children(t(h, "jsonViewer.collapseAll")),

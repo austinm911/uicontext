@@ -499,7 +499,7 @@ const ComposerAgent = Agent.contract<ComposerModel, ComposerProps, typeof Compos
 		}),
 	},
 	actions: {
-		ChangedDraft: {
+		UpdatedDraft: {
 			description: 'Write the message (replaces the draft). Mention someone with "@Name" (see mentionable)',
 			enabled: (model, props) => (props.disabledReason ?? null) === null && !isSending(model),
 		},
@@ -744,7 +744,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 						})
 						.disabled(blocked)
 						.value(model.draft)
-						.on("input", ({ value, selectionStart, selectionEnd }) => ComposerMessage.ChangedDraft({ text: value, caret: selectionStart, end: selectionEnd }))
+						.on("input", ({ value, selectionStart, selectionEnd }) => ComposerMessage.UpdatedDraft({ text: value, caret: selectionStart, end: selectionEnd }))
 						.on("selectionchange", ({ selectionStart, selectionEnd }) => ComposerMessage.MovedCaret({ caret: selectionStart, end: selectionEnd }))
 						.on(
 							"keydown",

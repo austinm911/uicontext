@@ -94,10 +94,10 @@ const FileBrowserMessage = UiSchema.TaggedEnum({
 	ClickedSort: { by: SortBy },
 	ClickedOpen: {},
 	ClickedRename: {},
-	ChangedDraft: { name: Schema.String },
+	UpdatedDraft: { name: Schema.String },
 	PressedDraftKey: { key: Schema.String },
 	BlurredDraft: {},
-	ChoseMoveTo: { to: Schema.String },
+	PickedMoveTo: { to: Schema.String },
 	ClickedDelete: {},
 	ClickedNewFolder: {},
 	StartedDrag: { id: Schema.String },
@@ -361,7 +361,7 @@ export const FileBrowser = Html.component({
 			if (item === undefined || $.props.readOnly === true) return $.model
 			return $.evolve({ renaming: item.id, draft: item.name }).run(HtmlCommand.focus(Draft, silent), HtmlCommand.select(Draft, silent, { start: 0, end: item.kind === "file" && item.name.lastIndexOf(".") > 0 ? item.name.lastIndexOf(".") : item.name.length }))
 		},
-		ChangedDraft: ($, { name }) => $.evolve({ draft: name }),
+		UpdatedDraft: ($, { name }) => $.evolve({ draft: name }),
 		PressedDraftKey: ($, { key }) => {
 			if (key === "Escape") return $.evolve({ renaming: null }).run(HtmlCommand.focus(List, silent))
 			if (key !== "Enter") return $.model
@@ -378,7 +378,7 @@ export const FileBrowser = Html.component({
 			const next = $.evolve({ renaming: null })
 			return id === null || name === "" || item === undefined || name === item.name ? next : next.emit(FileBrowserEvents.RequestedRename({ id, name }))
 		},
-		ChoseMoveTo: ($, { to }) => {
+		PickedMoveTo: ($, { to }) => {
 			if ($.model.selected.length === 0 || to === "") return $.model
 			const target = to === TOP ? null : to
 			const ids = $.model.selected.filter((id) => id !== target)
@@ -492,7 +492,7 @@ export const FileBrowser = Html.component({
 							.attrs({ "aria-label": t(h, "fileBrowser.moveTo") })
 							.disabled(model.selected.length === 0)
 							.value("")
-							.on("change", ({ value }) => FileBrowserMessage.ChoseMoveTo({ to: value }))
+							.on("change", ({ value }) => FileBrowserMessage.PickedMoveTo({ to: value }))
 							.children(
 								h.option.attrs({ value: "" }).children(t(h, "fileBrowser.moveTo2")),
 								h.option.attrs({ value: TOP }).children(props.label),
@@ -553,7 +553,7 @@ export const FileBrowser = Html.component({
 													.ref(Draft)
 													.attrs({ "aria-label": t(h, "fileBrowser.renameName", { name: item.name }), autocomplete: "off", spellcheck: "false" })
 													.value(model.draft)
-													.on("input", ({ value }) => FileBrowserMessage.ChangedDraft({ name: value }))
+													.on("input", ({ value }) => FileBrowserMessage.UpdatedDraft({ name: value }))
 													.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? FileBrowserMessage.PressedDraftKey({ key }) : undefined))
 													.on("blur", FileBrowserMessage.BlurredDraft())
 												: h.span.attrs(sx(styles.name)).children(item.name),

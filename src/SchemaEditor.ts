@@ -121,8 +121,8 @@ export const SchemaEditorEvents = UiSchema.TaggedEnum({
 })
 
 const SchemaEditorMessage = UiSchema.TaggedEnum({
-	ChangedField: { id: Schema.String, patch: Schema.Struct({ name: Schema.optional(Schema.String), description: Schema.optional(Schema.String), required: Schema.optional(Schema.Boolean), values: Schema.optional(Schema.Array(Schema.String)) }) },
-	ChoseType: { id: Schema.String, type: Schema.String },
+	UpdatedField: { id: Schema.String, patch: Schema.Struct({ name: Schema.optional(Schema.String), description: Schema.optional(Schema.String), required: Schema.optional(Schema.Boolean), values: Schema.optional(Schema.Array(Schema.String)) }) },
+	PickedType: { id: Schema.String, type: Schema.String },
 	AddedField: { parent: Schema.NullOr(Schema.String), after: Schema.NullOr(Schema.String) },
 	RemovedField: { id: Schema.String },
 	MovedField: { id: Schema.String, by: Schema.Number },
@@ -212,7 +212,7 @@ export const SchemaEditor = Html.component({
 }).make({
 	init: ({ props }) => ({ value: props.value, json: false, made: props.value.length }),
 	update: {
-		ChangedField: ($, { id, patch }) => {
+		UpdatedField: ($, { id, patch }) => {
 			const value = $.model.value.map((f): SchemaField => {
 				if (f.id !== id) return f
 				return {
@@ -225,7 +225,7 @@ export const SchemaEditor = Html.component({
 			})
 			return $.evolve({ value }).emit(changed(value))
 		},
-		ChoseType: ($, { id, type }) => {
+		PickedType: ($, { id, type }) => {
 			const [kind, items] = type.split(":") as [FieldType, SchemaField["items"]]
 			const keepsFields = kind === "object" || (kind === "array" && items === "object")
 			// a field that no longer holds fields lets go of them
@@ -301,7 +301,7 @@ export const SchemaEditor = Html.component({
 									"aria-describedby": problem === undefined ? undefined : `${base}-${f.id}-problem`,
 								})
 								.value(f.name)
-								.on("input", ({ value }) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { name: value } }))
+								.on("input", ({ value }) => SchemaEditorMessage.UpdatedField({ id: f.id, patch: { name: value } }))
 								.on("keydown", ({ key, alt }) =>
 									key === "Enter" ? SchemaEditorMessage.AddedField({ parent: f.parent, after: f.id })
 									: alt && key === "ArrowUp" ? SchemaEditorMessage.MovedField({ id: f.id, by: -1 })
@@ -310,13 +310,13 @@ export const SchemaEditor = Html.component({
 							Select(h, { size: "sm" })
 								.attrs({ "aria-label": t(h, "schemaEditor.typeOfLabel", { label }) })
 								.value(typeValue)
-								.on("change", ({ value }) => SchemaEditorMessage.ChoseType({ id: f.id, type: value }))
+								.on("change", ({ value }) => SchemaEditorMessage.PickedType({ id: f.id, type: value }))
 								.children(
 									(["string", "number", "integer", "boolean", "enum", "object"] as const).map((t) => h.option.key(t).attrs({ value: t }).children(typeNames[t])),
 									(["string", "number", "integer", "boolean", "object"] as const).map((kind) => h.option.key(`a-${kind}`).attrs({ value: `array:${kind}` }).children(t(h, "schemaEditor.listOfValue", { value: itemNames[kind] }))),
 								),
 							h.span.attrs(sx(styles.required)).children(
-								Checkbox(h, { key: `req-${f.id}`, checked: f.required, label: t(h, "schemaEditor.required"), onToggle: (on) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { required: on } }) }),
+								Checkbox(h, { key: `req-${f.id}`, checked: f.required, label: t(h, "schemaEditor.required"), onToggle: (on) => SchemaEditorMessage.UpdatedField({ id: f.id, patch: { required: on } }) }),
 							),
 							h.span.attrs(sx(styles.actions)).children(
 								h.button.attrs({ type: "button", "aria-label": t(h, "schemaEditor.moveLabelUp", { label }), title: t(h, "schemaEditor.moveUpAlt"), ...sx(styles.icon) }).disabled(i === 0).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: -1 })).children(icon(h, "M8 12V4M4.5 7.5L8 4l3.5 3.5")),
@@ -327,12 +327,12 @@ export const SchemaEditor = Html.component({
 						Input(h, { size: "sm" })
 							.attrs({ type: "text", placeholder: t(h, "schemaEditor.whatItSFor"), "aria-label": t(h, "schemaEditor.descriptionOfLabel", { label }) })
 							.value(f.description)
-							.on("input", ({ value }) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { description: value } })),
+							.on("input", ({ value }) => SchemaEditorMessage.UpdatedField({ id: f.id, patch: { description: value } })),
 						f.type === "enum"
 							? TagInput(h, {
 								key: `values-${f.id}`,
 								props: { label: t(h, "schemaEditor.valuesOfLabel", { label }), tags: f.values ?? [], placeholder: t(h, "schemaEditor.typeAValueThen") },
-								onEmit: { RequestedTags: ({ tags }) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { values: tags } }) },
+								onEmit: { RequestedTags: ({ tags }) => SchemaEditorMessage.UpdatedField({ id: f.id, patch: { values: tags } }) },
 							})
 							: null,
 						problem === undefined ? null : h.p.attrs({ id: `${base}-${f.id}-problem`, ...sx(styles.problem) }).children(problem),

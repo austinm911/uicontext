@@ -40,7 +40,7 @@ export const InlineEditEvents = UiSchema.TaggedEnum({
 
 const Message = UiSchema.TaggedEnum({
 	ClickedText: {},
-	ChangedDraft: { value: Schema.String },
+	UpdatedDraft: { value: Schema.String },
 	PressedKey: { key: Schema.String },
 	Blurred: {},
 	Noop: {},
@@ -107,7 +107,7 @@ export const InlineEdit = Html.component({
 	update: {
 		ClickedText: ($) =>
 			$.props.disabled === true ? $.model : $.evolve({ editing: true, draft: $.props.value }).run(HtmlCommand.focus(Field, silent)).run(HtmlCommand.select(Field, silent)),
-		ChangedDraft: ($, { value }) => $.evolve({ draft: value }),
+		UpdatedDraft: ($, { value }) => $.evolve({ draft: value }),
 		PressedKey: ($, { key }) => {
 			if (!$.model.editing) return $.model
 			if (key === "Escape") return $.evolve({ editing: false }).run(HtmlCommand.focus(Text, silent))
@@ -143,7 +143,7 @@ export const InlineEdit = Html.component({
 						...sx(styles.input, size),
 					})
 					.value(model.draft)
-					.on("input", ({ value }) => Message.ChangedDraft({ value }))
+					.on("input", ({ value }) => Message.UpdatedDraft({ value }))
 					.on("keydown", ({ key }) => (key === "Enter" || key === "Escape" ? Message.PressedKey({ key }) : undefined), { preventDefault: true })
 					.on("blur", Message.Blurred()),
 			)

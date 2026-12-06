@@ -81,7 +81,7 @@ const BlockDemo = <M>(h: Html.H<M>, slug: BlockSlug): View.Content<M> => {
 	})
 }
 
-const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, ChoseFile: { file: Schema.String }, ChoseDirection: { direction: PreviewDirection } })
+const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, PickedFile: { file: Schema.String }, PickedDirection: { direction: PreviewDirection } })
 const slugFile = (source: string) => source.slice(source.lastIndexOf("/") + 1)
 
 export const Blocks = Html.component({
@@ -95,8 +95,8 @@ export const Blocks = Html.component({
 	init: () => ({ mode: "Preview", file: null, direction: "ltr" }),
 	update: {
 		ChangedMode: ($, { mode }) => $.evolve({ mode }),
-		ChoseFile: ($, { file }) => $.evolve({ file }),
-		ChoseDirection: ($, { direction }) => $.evolve({ direction }),
+		PickedFile: ($, { file }) => $.evolve({ file }),
+		PickedDirection: ($, { direction }) => $.evolve({ direction }),
 	},
 	view: (h, { mode, file, direction }) => {
 		const { slug } = h.props
@@ -109,7 +109,7 @@ export const Blocks = Html.component({
 				mode,
 				select: (mode) => Message.ChangedMode({ mode }),
 				actions: h.div.attr("class", "block-actions").children(
-					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.ChoseDirection({ direction })),
+					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
 					FullBlockPreview(h, slug),
 				),
 				preview: h.div.attrs({ class: insetFreeClass("block-demo"), dir: direction }).children(Directed(h, direction, () => BlockDemo(h, slug))),
@@ -117,7 +117,7 @@ export const Blocks = Html.component({
 					files.length > 1 && h.div.attrs({ role: "group", "aria-label": "Source files", class: "block-buttons block-files" }).children(
 						files.map((option) => h.button.key(option)
 							.attrs({ type: "button", "aria-pressed": `${shown === option}` })
-							.on("click", Message.ChoseFile({ file: option })).children(slugFile(option))),
+							.on("click", Message.PickedFile({ file: option })).children(slugFile(option))),
 					),
 					BlockSource(h, { key: shown, props: { path: shown } }),
 				),

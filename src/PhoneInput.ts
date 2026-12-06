@@ -172,8 +172,8 @@ export const PhoneInputEvents = UiSchema.TaggedEnum({
 })
 
 const PhoneInputMessage = UiSchema.TaggedEnum({
-	ChangedText: { text: Schema.String },
-	ChoseCountry: { code: Schema.String },
+	UpdatedText: { text: Schema.String },
+	PickedCountry: { code: Schema.String },
 	LeftField: {},
 })
 
@@ -276,7 +276,7 @@ export const PhoneInput = Html.component({
 }).make({
 	init: () => ({ code: null, text: null }),
 	update: {
-		ChangedText: ($, { text }) => {
+		UpdatedText: ($, { text }) => {
 			const current = shownOf($.props, $.model).country
 			const parsed = parsePhone(text, current, offered($.props))
 			// a calling code typed in moves to its country, and the field keeps only the number
@@ -284,7 +284,7 @@ export const PhoneInput = Html.component({
 			return $.evolve({ code: parsed.country.code, text: switched ? formatPhone(parsed.digits, parsed.country) : text })
 				.emit(PhoneInputEvents.RequestedChange({ value: toE164(parsed.digits, parsed.country), country: parsed.country.code, valid: isValidPhone(parsed.digits, parsed.country) }))
 		},
-		ChoseCountry: ($, { code }) => {
+		PickedCountry: ($, { code }) => {
 			const country = countryOf($.props, code)
 			const digits = nationalDigits(shownOf($.props, $.model).text, country)
 			return $.evolve({ code: country.code, text: null })
@@ -315,7 +315,7 @@ export const PhoneInput = Html.component({
 						...sx(styles.select),
 					})
 					.value(country.code)
-					.on("change", ({ value }) => PhoneInputMessage.ChoseCountry({ code: value }))
+					.on("change", ({ value }) => PhoneInputMessage.PickedCountry({ code: value }))
 					.children(list.map((option) => h.option.key(option.code).attrs({ value: option.code }).children(`${flagOf(option.code)} ${countryName(option.code, localeOf(h, props.locale))} +${option.dial}`))),
 			),
 			Input(h, { invalid, style: styles.input })
@@ -332,7 +332,7 @@ export const PhoneInput = Html.component({
 					disabled: props.disabled === true ? "" : undefined,
 				})
 				.value(text)
-				.on("input", ({ value }) => PhoneInputMessage.ChangedText({ text: value }))
+				.on("input", ({ value }) => PhoneInputMessage.UpdatedText({ text: value }))
 				.on("blur", PhoneInputMessage.LeftField()),
 		)
 	},

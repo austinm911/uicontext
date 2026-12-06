@@ -27,7 +27,7 @@ const Message = UiSchema.TaggedEnum({
 	ToggledRefusal: {},
 	ToggledRunning: {},
 	ClickedStop: {},
-	Chose: { choice: Schema.String },
+	Picked: { choice: Schema.String },
 	Answered: { value: Schema.String },
 	RequestedAction: { message: Schema.String, action: Schema.String },
 })
@@ -117,7 +117,7 @@ export const ConversationSection = Html.component({
 			})
 		},
 		ClickedStop: ($) => $.evolve({ streaming: "stopped", running: false }),
-		Chose: ($, { choice }) => $.evolve({ approval: choice }),
+		Picked: ($, { choice }) => $.evolve({ approval: choice }),
 		Answered: ($, { value }) => $.evolve({ answer: value }),
 		// Copy and React are the app's business (the clipboard, a picker); the gallery shows Delete taking effect
 		RequestedAction: ($, { message, action }) =>
@@ -224,7 +224,7 @@ export const ConversationSection = Html.component({
 										? { _tag: "Pending" }
 										: { _tag: "Answered", choice: model.approval, actor: { ...me, name: "Ada" }, at: at(46) },
 							},
-							onEmit: { RequestedChoose: ({ choice }) => Message.Chose({ choice }) },
+							onEmit: { RequestedPick: ({ choice }) => Message.Picked({ choice }) },
 						}),
 					composerExample && h.div.attrs(sx(gallery.row)).children(
 						h.label.attrs(sx(gallery.row)).children(

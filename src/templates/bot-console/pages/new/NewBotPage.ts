@@ -31,9 +31,9 @@ export const NewBotPageMessage = UiSchema.TaggedEnum({
 	RequestedDraft: { sentence: Schema.String },
 	ClickedEditSentence: {},
 	ChangedName: { name: Schema.String },
-	ChangedRole: { role: Schema.String },
+	PickedRole: { role: Schema.String },
 	ChangedInstructions: { instructions: Schema.String },
-	ChangedSchedule: { schedule: Schema.String },
+	UpdatedSchedule: { schedule: Schema.String },
 	ChangedWhere: { where: Schema.String },
 	ToggledTool: { tool: Schema.String, on: Schema.Boolean },
 	ToggledConnection: { connection: Schema.String, on: Schema.Boolean },
@@ -141,7 +141,7 @@ const PageAgent = Agent_.contract({
 	},
 	actions: {
 		RequestedDraft: { description: "Draft a bot from one sentence: what it does, when, and where. The person checks the draft." },
-		ChangedSchedule: { description: "Change the draft's schedule in words, such as 'every weekday at 9 AM'; empty for none" },
+		UpdatedSchedule: { description: "Change the draft's schedule in words, such as 'every weekday at 9 AM'; empty for none" },
 		SubmittedDraft: { description: "Create the drafted bot", consequential: true },
 	},
 })
@@ -185,9 +185,9 @@ export const NewBotPageNoDeps = Html.component({
 		RequestedDraft: ($, { sentence }) => (sentence.trim() === "" ? $.model : fromSentence($.model, sentence)),
 		ClickedEditSentence: ($) => $.evolve({ reviewing: false, outcome: null }),
 		ChangedName: ($, { name }) => $.evolve({ name }),
-		ChangedRole: ($, { role }) => $.evolve({ role }),
+		PickedRole: ($, { role }) => $.evolve({ role }),
 		ChangedInstructions: ($, { instructions }) => $.evolve({ instructions }),
-		ChangedSchedule: ($, { schedule }) => $.evolve({ schedule }),
+		UpdatedSchedule: ($, { schedule }) => $.evolve({ schedule }),
 		ChangedWhere: ($, { where }) => $.evolve({ where }),
 		ToggledTool: ($, { tool, on }) => $.evolve({ tools: (all) => toggle(all, tool, on) }),
 		ToggledConnection: ($, { connection, on }) => $.evolve({ connections: (all) => toggle(all, connection, on) }),
@@ -266,13 +266,13 @@ export const NewBotPageNoDeps = Html.component({
 					FormField(h, { id: "bot-name", label: "Name" }, (attrs) =>
 						Input(h).attrs({ ...attrs, autocomplete: "off" }).value(model.name).on("input", ({ value }) => NewBotPageMessage.ChangedName({ name: value }))),
 					FormField(h, { id: "bot-role", label: "Role" }, (attrs) =>
-						Input(h).attrs({ ...attrs, autocomplete: "off", placeholder: "Research" }).value(model.role).on("input", ({ value }) => NewBotPageMessage.ChangedRole({ role: value }))),
+						Input(h).attrs({ ...attrs, autocomplete: "off", placeholder: "Research" }).value(model.role).on("input", ({ value }) => NewBotPageMessage.PickedRole({ role: value }))),
 				),
 				FormField(h, { id: "bot-instructions", label: "What it does", description: "Its instructions, in your words." }, (attrs) =>
 					Textarea(h).attrs(attrs).value(model.instructions).on("input", ({ value }) => NewBotPageMessage.ChangedInstructions({ instructions: value }))),
 				FormField(h, { id: "bot-schedule", label: "Schedule", optional: true, description: "In words, such as \"every weekday at 9 AM\". Leave it empty to run it only when you ask." }, (attrs) =>
 					Input(h, { invalid: schedule._tag === "Unread" }).attrs({ ...attrs, autocomplete: "off", placeholder: "Every weekday at 9 AM" }).value(model.schedule)
-						.on("input", ({ value }) => NewBotPageMessage.ChangedSchedule({ schedule: value }))),
+						.on("input", ({ value }) => NewBotPageMessage.UpdatedSchedule({ schedule: value }))),
 				h.p.attrs({ "aria-live": "polite", ...sx(styles.parsed, schedule._tag === "Unread" && styles.unparsed, schedule._tag === "None" && styles.none) }).children(
 					schedule._tag === "Read" ? [FrameIcon(h, "clock", 14), scheduleSentence(schedule.schedule)]
 						: schedule._tag === "Unread" ? "Add a time, like \"at 9 AM\" or \"each morning\"."

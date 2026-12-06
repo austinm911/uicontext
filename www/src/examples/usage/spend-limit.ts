@@ -10,7 +10,7 @@ import { only } from "../../../../src/Emit.ts"
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 26rem)" } })
 
 const Message = UiSchema.TaggedEnum({
-	SetLimit: { limit: Schema.NullOr(Schema.Number) },
+	UpdatedLimit: { limit: Schema.NullOr(Schema.Number) },
 	Saved: { limit: Schema.NullOr(Schema.Number) },
 })
 
@@ -25,7 +25,7 @@ export const SpendLimit = Html.component({
 }).make({
 	init: () => ({ limit: 2_000, outcome: null }),
 	update: {
-		SetLimit: ($, { limit }) => $.evolve({ outcome: pending(limit === null ? "clear" : "limit") }).run(SaveLimit.make({ limit })),
+		UpdatedLimit: ($, { limit }) => $.evolve({ outcome: pending(limit === null ? "clear" : "limit") }).run(SaveLimit.make({ limit })),
 		Saved: ($, { limit }) => $.evolve({ limit, outcome: accepted(limit === null ? "clear" : "limit") }),
 	},
 	view: (h, model) =>
@@ -48,8 +48,8 @@ export const SpendLimit = Html.component({
 					...(model.outcome === null ? {} : { outcome: model.outcome }),
 				},
 				onEmit: only({
-					RequestedLimit: ({ limit }) => Message.SetLimit({ limit }),
-					RequestedClearLimit: () => Message.SetLimit({ limit: null }),
+					RequestedLimit: ({ limit }) => Message.UpdatedLimit({ limit }),
+					RequestedClearLimit: () => Message.UpdatedLimit({ limit: null }),
 				}),
 			}),
 		),

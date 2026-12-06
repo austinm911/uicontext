@@ -42,7 +42,7 @@ export type ComposerCommand = typeof ComposerCommand.Type
 
 /** The messages every host shares. A host adds its own: the browser's file picks, drops and pastes. */
 export const ComposerMessageFields = {
-	ChangedDraft: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)), end: Schema.optional(Schema.NullOr(Schema.Number)) },
+	UpdatedDraft: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)), end: Schema.optional(Schema.NullOr(Schema.Number)) },
 	MovedCaret: { caret: Schema.NullOr(Schema.Number), end: Schema.optional(Schema.NullOr(Schema.Number)) },
 	ChangedMode: { mode: Schema.String },
 	SubmittedDraft: {},
@@ -444,7 +444,7 @@ export const ComposerLogic = ComposerDefinition.logic({
 		]
 	},
 	update: {
-		ChangedDraft: ($, { text, caret, end }) =>
+		UpdatedDraft: ($, { text, caret, end }) =>
 			isSending($.model) ? $.model : $.evolve({ draft: text, caret: caret ?? null, end: end ?? caret ?? null, mention: 0 }).emit(ComposerEvents.RequestedDraft({ text })),
 		ClickedFormatting: ($) => $.evolve({ formatting: $.model.formatting !== true }),
 		ClickedFormat: ($, { format }) =>

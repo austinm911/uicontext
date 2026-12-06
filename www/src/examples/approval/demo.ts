@@ -12,7 +12,7 @@ const styles = stylex.create({
 
 const me: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
 
-const Message = UiSchema.TaggedEnum({ ChoseRefund: { choice: Schema.String } })
+const Message = UiSchema.TaggedEnum({ PickedRefund: { choice: Schema.String } })
 
 export const RefundApproval = Html.component({
 	name: "RefundApproval",
@@ -20,7 +20,7 @@ export const RefundApproval = Html.component({
 	message: Message,
 }).make({
 	init: () => ({ choice: null }),
-	update: { ChoseRefund: ($, { choice }) => $.evolve({ choice }) },
+	update: { PickedRefund: ($, { choice }) => $.evolve({ choice }) },
 	view: (h, { choice }) =>
 		h.div.attrs(sx(styles.frame)).children(
 			Approval(h, {
@@ -45,7 +45,7 @@ export const RefundApproval = Html.component({
 					expires: "Expires in 30 minutes",
 					state: choice === null ? { _tag: "Pending" } : { _tag: "Answered", choice, actor: me, at: "2026-12-01T09:45:00Z" },
 				},
-				onEmit: { RequestedChoose: ({ choice }) => Message.ChoseRefund({ choice }) },
+				onEmit: { RequestedPick: ({ choice }) => Message.PickedRefund({ choice }) },
 			}),
 		),
 })

@@ -116,7 +116,7 @@ export const AuditLogProps = Schema.Struct({
 export type AuditLogProps = typeof AuditLogProps.Type
 
 export const AuditLogMessage = UiSchema.TaggedEnum({
-	ChoseFilter: { filter: Schema.String, value: Schema.String },
+	PickedFilter: { filter: Schema.String, value: Schema.String },
 	ClearedFilters: {},
 	ClickedMore: {},
 	ClickedRowAction: { id: Schema.String },
@@ -294,7 +294,7 @@ const AuditLogAgent = Agent.contract({
 	choices: (_model, props) =>
 		(props.filters ?? []).flatMap((f) => f.options.map((o) => ({ value: `${f.id}=${o.value}`, label: `${f.label}: ${o.label}` }))),
 	actions: {
-		ChoseFilter: {
+		PickedFilter: {
 			description: 'Filter by one field: { filter, value } (from page_query "filter=value"); value "" shows all.',
 			enabled: (_model, props) => (props.filters ?? []).length > 0,
 			check: (_model, props, message: { readonly filter: string; readonly value: string }) => {
@@ -490,7 +490,7 @@ export const AuditLog = Html.component({
 	init: () => null,
 	subscriptions: ($) => [AuditLogAgent($)],
 	update: {
-		ChoseFilter: ($, { filter, value }) =>
+		PickedFilter: ($, { filter, value }) =>
 			$.props.filters?.some((f) => f.id === filter) === true
 				? $.emit(AuditLogEvents.RequestedFilters({ selected: { ...selectedOf($.props), [filter]: value } }))
 				: $.model,
@@ -631,7 +631,7 @@ export const AuditLog = Html.component({
 								f.label,
 								h.select
 									.attrs({ name: f.id, "aria-controls": `${base}-table`, ...sx(field.input, styles.select) })
-									.on("change", ({ value }) => AuditLogMessage.ChoseFilter({ filter: f.id, value }))
+									.on("change", ({ value }) => AuditLogMessage.PickedFilter({ filter: f.id, value }))
 									.children(
 										h.option.attrs({ value: "" }).selected((selected[f.id] ?? "") === "").children(t(h, "audit.all")),
 										...f.options.map((o) =>

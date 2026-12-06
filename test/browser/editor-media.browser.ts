@@ -29,7 +29,7 @@ const Host = Html.component({ name: "MediaHost", model: Schema.Struct({}), messa
 					props: { id: "doc", label: "Page", blocks },
 					onEmit: {
 						RequestedChange: () => undefined,
-						RequestedChooseCommand: () => undefined,
+						RequestedPickCommand: () => undefined,
 						RequestedQueryMention: () => undefined,
 						RequestedAction: () => undefined,
 						RequestedOpenLink: () => undefined,

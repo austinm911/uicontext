@@ -107,7 +107,7 @@ type CalendarModel = typeof CalendarModel.Type
 
 export const CalendarMessage = UiSchema.TaggedEnum({
 	ActivatedRecord: { item: Schema.String },
-	ChoseMonth: { month: Schema.String },
+	PickedMonth: { month: Schema.String },
 	PressedPageKey: { key: Schema.String, shift: Schema.Boolean },
 	CompletedReadToday: { today: Schema.String },
 	/** a record's new day: a drop, an arrow key or an agent */
@@ -265,7 +265,7 @@ const CalendarAgent = Agent.contract({
 			check: (_model, props, m: { readonly item: string }) =>
 				props.records.some((i) => i.id === m.item) ? undefined : `There's no record ${m.item}.`,
 		},
-		ChoseMonth: {
+		PickedMonth: {
 			description: 'Show another month, "YYYY-MM"',
 			check: (_model, _props, m: { readonly month: string }) =>
 				MONTH.test(m.month) ? undefined : `${m.month} isn't a month like 2026-12.`,
@@ -577,7 +577,7 @@ export const Calendar = Html.component({
 		return CalendarMessage.match(message, {
 			ActivatedRecord: ({ item }) =>
 				props.records.some((i) => i.id === item) ? $.emit(CalendarEvents.RequestedOpen({ item })) : $.model,
-			ChoseMonth: ({ month }) =>
+			PickedMonth: ({ month }) =>
 				MONTH.test(month) && month !== props.month ? $.emit(CalendarEvents.RequestedMonth({ month })) : $.model,
 			PressedPageKey: ({ key, shift }) => {
 				const today = props.today ?? model.today
@@ -743,7 +743,7 @@ export const Calendar = Html.component({
 					h.div.attrs({ role: "group", "aria-label": t(h, "calendar.month"), ...sx(styles.navGroup) }).children(
 						h.button
 							.attrs({ type: "button", "aria-label": t(h, "calendar.previousMonth"), "aria-keyshortcuts": "PageUp", ...sx(styles.nav) })
-							.on("click", CalendarMessage.ChoseMonth({ month: shiftMonth(month, -1) }))
+							.on("click", CalendarMessage.PickedMonth({ month: shiftMonth(month, -1) }))
 							.children(arrow("‹")),
 						h.button
 							.attrs({
@@ -752,11 +752,11 @@ export const Calendar = Html.component({
 								disabled: today === null ? "" : undefined,
 								...sx(styles.nav, styles.navToday),
 							})
-							.on("click", CalendarMessage.ChoseMonth({ month: today?.slice(0, 7) ?? month }))
+							.on("click", CalendarMessage.PickedMonth({ month: today?.slice(0, 7) ?? month }))
 							.children(t(h, "calendar.today")),
 						h.button
 							.attrs({ type: "button", "aria-label": t(h, "calendar.nextMonth"), "aria-keyshortcuts": "PageDown", ...sx(styles.nav) })
-							.on("click", CalendarMessage.ChoseMonth({ month: shiftMonth(month, 1) }))
+							.on("click", CalendarMessage.PickedMonth({ month: shiftMonth(month, 1) }))
 							.children(arrow("›")),
 					)
 		return h.section

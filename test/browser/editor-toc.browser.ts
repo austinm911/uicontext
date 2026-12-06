@@ -28,7 +28,7 @@ const Host = Html.component({ name: "TocHost", model: Schema.Struct({}), message
 					props: { id: "doc", label: "Page", blocks },
 					onEmit: {
 						RequestedChange: () => undefined,
-						RequestedChooseCommand: () => undefined,
+						RequestedPickCommand: () => undefined,
 						RequestedQueryMention: () => undefined,
 						RequestedAction: () => undefined,
 						RequestedOpenLink: () => undefined,

@@ -296,7 +296,7 @@ const PollComposerMessage = UiSchema.TaggedEnum({
 	MovedChoice: { index: Schema.Number, by: Schema.Number },
 	ToggledMultiple: { on: Schema.Boolean },
 	ToggledAnonymous: { on: Schema.Boolean },
-	ChoseCloses: { closes: Closes },
+	PickedCloses: { closes: Closes },
 	ClickedPost: {},
 	ClickedCancel: {},
 })
@@ -350,7 +350,7 @@ export const PollComposer = Html.component({
 		},
 		ToggledMultiple: ($, { on }) => $.evolve({ multiple: on }),
 		ToggledAnonymous: ($, { on }) => $.evolve({ anonymous: on }),
-		ChoseCloses: ($, { closes }) => $.evolve({ closes }),
+		PickedCloses: ($, { closes }) => $.evolve({ closes }),
 		ClickedPost: ($) => {
 			const choices = $.model.choices.map((c) => c.trim()).filter((c) => c !== "")
 			const unique = new Set(choices.map((c) => c.toLocaleLowerCase()))
@@ -421,7 +421,7 @@ export const PollComposer = Html.component({
 						t(h, "poll.closes"),
 						Select(h, { size: "sm" })
 							.value(model.closes)
-							.on("change", ({ value }) => PollComposerMessage.ChoseCloses({ closes: value === "never" || value === "1h" || value === "1d" || value === "3d" || value === "1w" ? value : "1d" }))
+							.on("change", ({ value }) => PollComposerMessage.PickedCloses({ closes: value === "never" || value === "1h" || value === "1d" || value === "3d" || value === "1w" ? value : "1d" }))
 							.children(
 								h.option.attrs({ value: "1h" }).children(t(h, "poll.inAnHour")),
 								h.option.attrs({ value: "1d" }).children(t(h, "poll.inADay")),

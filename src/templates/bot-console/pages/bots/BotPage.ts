@@ -60,7 +60,7 @@ export const BotPageMessage = UiSchema.TaggedEnum({
 	ClickedTakeOver: {},
 	ClickedHandBack: {},
 	CompletedChangeControl: { request: Schema.String },
-	ChoseCard: { entry: Schema.String, choice: Schema.String },
+	PickedCard: { entry: Schema.String, choice: Schema.String },
 	SucceededAnswer: { entry: Schema.String },
 	FailedAnswer: { entry: Schema.String, reason: Schema.String },
 	ClickedNewRoutine: {},
@@ -365,7 +365,7 @@ export const BotPageNoDeps = Html.component({
 			: $.evolve({ screenOpen: false, control: pending("return") })
 				.run(ChangeControl.make({ bot: $.props.bot.id, who: "agent", request: "return" })),
 		CompletedChangeControl: ($, { request }) => $.evolve({ control: accepted(request) }),
-		ChoseCard: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) })
+		PickedCard: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) })
 			.run(AnswerCard.make({ bot: $.props.bot.id, entry, choice })),
 		SucceededAnswer: ($, { entry }) => $.evolve({ answers: (all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== entry)) }),
 		FailedAnswer: ($, { entry, reason }) => $.evolve({ answers: (all) => ({ ...all, [entry]: refused(entry, reason) }) }),
@@ -430,7 +430,7 @@ export const BotPageNoDeps = Html.component({
 				slots: {
 					content: Conversation(h, {
 						label: `Conversation with ${bot.name}`, entries: session.entries, bots, reports, now, group: false,
-						answer: (entry, choice) => BotPageMessage.ChoseCard({ entry, choice }),
+						answer: (entry, choice) => BotPageMessage.PickedCard({ entry, choice }),
 						followUp: (r) => BotPageMessage.ClickedFollowUp({ report: r }),
 						outcomes: model.answers,
 					}),

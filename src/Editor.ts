@@ -150,7 +150,7 @@ export const EditorProps = Schema.Struct({
 	emptyPlaceholder: Schema.optional(Schema.String),
 	/** the block types the menu offers (default: every type but embed) */
 	blockTypes: Schema.optional(Schema.Array(BlockType)),
-	/** the app's own `/` commands, sent as `RequestedChooseCommand` */
+	/** the app's own `/` commands, sent as `RequestedPickCommand` */
 	commands: Schema.optional(Schema.Array(SlashCommand)),
 	/** `@` opens the mention menu */
 	mentions: Schema.optional(Schema.Boolean),
@@ -217,7 +217,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
 	ClickedLink: { href: Schema.String },
 	ClickedMention: { mention: MentionRef },
 	HoveredBlock: { block: Schema.String },
-	ChoseBlocks: { blocks: Schema.Array(Schema.String) },
+	PickedBlocks: { blocks: Schema.Array(Schema.String) },
 	ClickedComment: { comment: Schema.String },
 	AddedImage: { block: Schema.String, file: ImageFile },
 	// people
@@ -233,7 +233,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
 	ClickedEditLink: {},
 	ClickedOpenLink: {},
 	PressedToolbarEscape: {},
-	ChoseTurnInto: { type: BlockType },
+	PickedTurnInto: { type: BlockType },
 	ClickedAction: { action: Schema.String },
 	CompletedFocus: {},
 	ClickedAddBlock: {},
@@ -253,7 +253,7 @@ export const EditorEvents = UiSchema.TaggedEnum({
 	/** Keep blocks immediately. Native edits include an acknowledgement token in revisioned mode. */
 	RequestedChange: { id: Schema.String, blocks: Schema.Array(Block), change: Schema.optional(EditorChangeToken) },
 	/** one of the app's `/` commands; the `/query` is already gone from the line */
-	RequestedChooseCommand: { id: Schema.String, command: Schema.String, block: Schema.String },
+	RequestedPickCommand: { id: Schema.String, command: Schema.String, block: Schema.String },
 	/** the person typed after `@`: answer with `mentionOptions` */
 	RequestedQueryMention: { id: Schema.String, query: Schema.String },
 	/** a toolbar action on the selection */
@@ -1094,7 +1094,7 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 		case "Hovered":
 			return EditorMessage.HoveredBlock({ block: report.block })
 		case "SelectedBlocks":
-			return EditorMessage.ChoseBlocks({ blocks: report.blocks })
+			return EditorMessage.PickedBlocks({ blocks: report.blocks })
 		case "OpenedComment":
 			return EditorMessage.ClickedComment({ comment: report.comment })
 		case "AddedImage":
@@ -1190,7 +1190,7 @@ export const Editor = Html.component({
 					recent: remember(item),
 				})
 					.emit(changed(cleared.blocks))
-					.emit(EditorEvents.RequestedChooseCommand({ id: p.id, command: item.command.id, block: trigger.block }))
+					.emit(EditorEvents.RequestedPickCommand({ id: p.id, command: item.command.id, block: trigger.block }))
 			}
 			const edit =
 				item.item.columns === undefined
@@ -1271,7 +1271,7 @@ export const Editor = Html.component({
 			}
 			case "HoveredBlock":
 				return $.model.hovered === message.block ? $.model : $.evolve({ hovered: message.block })
-			case "ChoseBlocks":
+			case "PickedBlocks":
 				return $.evolve({ chosen: message.blocks })
 			case "ClickedComment":
 				return $.emit(EditorEvents.RequestedOpenComment({ id: p.id, comment: message.comment }))
@@ -1390,7 +1390,7 @@ export const Editor = Html.component({
 					? $.evolve({ toolbar: "auto", linkRange: null, linkError: false })
 					: $.evolve({ toolbar: "auto", linkRange: null, linkError: false, select: putBack(range), nonce: (n) => n + 1 })
 			}
-			case "ChoseTurnInto": {
+			case "PickedTurnInto": {
 				const range = $.model.selection
 				if (range === null || !editable(p)) return $.model
 				const ids = blocksIn(p.blocks, range).map((b) => b.id)
@@ -1772,7 +1772,7 @@ export const Editor = Html.component({
 									h.select
 										.ref(TurnSelect)
 										.attrs({ "aria-label": t(h, "editor.turnInto"), title: t(h, "editor.turnInto"), ...sx(styles.turn) })
-										.on("change", ({ value }) => EditorMessage.ChoseTurnInto({ type: value as BlockType }))
+										.on("change", ({ value }) => EditorMessage.PickedTurnInto({ type: value as BlockType }))
 										.children(
 											...turnable.flatMap((i) =>
 												(p.blockTypes ?? blockItems.map((x) => x.type)).includes(i.type)

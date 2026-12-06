@@ -13,7 +13,7 @@ const Scene = Schema.Literals(["live", "offered", "person", "booting", "asleep",
 type Scene = typeof Scene.Type
 
 const Message = UiSchema.TaggedEnum({
-	ChoseScene: { scene: Scene },
+	PickedScene: { scene: Scene },
 	Took: {},
 	Returned: {},
 	Recorded: { on: Schema.Boolean },
@@ -56,7 +56,7 @@ export const ComputerSection = Html.component({
 }).make({
 	init: () => ({ scene: "live", recording: false }),
 	update: {
-		ChoseScene: ($, { scene }) => $.evolve({ scene }),
+		PickedScene: ($, { scene }) => $.evolve({ scene }),
 		Took: ($) => $.evolve({ scene: "person" }),
 		Returned: ($) => $.evolve({ scene: "live" }),
 		Recorded: ($, { on }) => $.evolve({ recording: on }),
@@ -124,7 +124,7 @@ export const ComputerSection = Html.component({
 							{ id: "offline", label: "Connection lost" },
 						],
 						current: scene,
-						onCurrentChange: (id) => Message.ChoseScene({ scene: id as Scene }),
+						onCurrentChange: (id) => Message.PickedScene({ scene: id as Scene }),
 					}),
 				),
 				h.div.attrs(sx(gallery.column)).children(

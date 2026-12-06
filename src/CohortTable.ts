@@ -70,7 +70,7 @@ const CohortTableMessage = UiSchema.TaggedEnum({
 	PressedKey: { key: Schema.String, mod: Schema.Boolean },
 	ClickedCell: { row: Schema.Number, col: Schema.Number },
 	OpenedCell: { row: Schema.Number, col: Schema.Number },
-	ChoseShow: { show: Schema.Literals(["percent", "count"]) },
+	PickedShow: { show: Schema.Literals(["percent", "count"]) },
 })
 
 const CellRef = Html.ref("CohortTable.cell", "td")
@@ -165,7 +165,7 @@ export const CohortTable = Html.component({
 }).make({
 	init: ({ props }) => ({ show: props.show ?? "percent", row: 0, col: 0, touched: false }),
 	update: {
-		ChoseShow: ($, { show }) => $.evolve({ show }),
+		PickedShow: ($, { show }) => $.evolve({ show }),
 		ClickedCell: ($, { row, col }) => $.evolve({ row, col, touched: true }),
 		OpenedCell: ($, { row, col }) => {
 			const cohort = $.props.cohorts[row]
@@ -241,8 +241,8 @@ export const CohortTable = Html.component({
 			h.div.attrs(sx(styles.head)).children(
 				h.h3.attrs({ id: `${base}-title`, ...sx(styles.title) }).children(props.label),
 				h.div.attrs({ role: "group", "aria-label": t(h, "cohortTable.show"), ...sx(styles.switch) }).children(
-					h.button.attrs({ type: "button", "aria-pressed": model.show === "percent" ? "true" : "false", ...sx(styles.option) }).on("click", CohortTableMessage.ChoseShow({ show: "percent" })).children(t(h, "cohortTable.share")),
-					h.button.attrs({ type: "button", "aria-pressed": model.show === "count" ? "true" : "false", ...sx(styles.option) }).on("click", CohortTableMessage.ChoseShow({ show: "count" })).children(nouns.charAt(0).toLocaleUpperCase() + nouns.slice(1)),
+					h.button.attrs({ type: "button", "aria-pressed": model.show === "percent" ? "true" : "false", ...sx(styles.option) }).on("click", CohortTableMessage.PickedShow({ show: "percent" })).children(t(h, "cohortTable.share")),
+					h.button.attrs({ type: "button", "aria-pressed": model.show === "count" ? "true" : "false", ...sx(styles.option) }).on("click", CohortTableMessage.PickedShow({ show: "count" })).children(nouns.charAt(0).toLocaleUpperCase() + nouns.slice(1)),
 				),
 			),
 			props.cohorts.length === 0

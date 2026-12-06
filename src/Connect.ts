@@ -606,7 +606,7 @@ export type ConnectorCatalogModel = typeof ConnectorCatalogModel.Type
 
 export const ConnectorCatalogMessage = UiSchema.TaggedEnum({
 	UpdatedQuery: { query: Schema.String },
-	ChoseCategory: { category: Schema.String },
+	PickedCategory: { category: Schema.String },
 	ClearedFilters: {},
 	ConnectorAsked: { id: Schema.String, event: Schema.Literals(["connect", "reconnect", "disconnect", "secondary"]) },
 	ConnectorApplies: { id: Schema.String, values: Schema.Array(Schema.String) },
@@ -672,7 +672,7 @@ const ConnectorCatalogAgent = Agent.contract({
 	choices: (_model, props) => categoriesOf(props.connectors).map((c) => ({ value: c, label: c })),
 	actions: {
 		UpdatedQuery: { description: "Search connectors by name or description" },
-		ChoseCategory: {
+		PickedCategory: {
 			description: 'Show one category (value from page_query), or "" for all',
 			check: (_model, props, message: { readonly category: string }) =>
 				message.category === ALL || categoriesOf(props.connectors).includes(message.category)
@@ -695,7 +695,7 @@ export const ConnectorCatalog = Html.component({
 	subscriptions: ($) => [ConnectorCatalogAgent($)],
 	update: {
 		UpdatedQuery: ($, { query }) => $.evolve({ query }),
-		ChoseCategory: ($, { category }) => $.evolve({ category }),
+		PickedCategory: ($, { category }) => $.evolve({ category }),
 		ClearedFilters: ($) => $.evolve({ query: "", category: ALL }),
 		ConnectorAsked: ($, { id, event }) => {
 			switch (event) {
@@ -762,7 +762,7 @@ export const ConnectorCatalog = Html.component({
 								t(h, "connect.category"),
 								h.select
 									.attrs({ name: `${base}-category`, "aria-controls": `${base}-results`, ...sx(field.input, styles.select) })
-									.on("change", ({ value }) => ConnectorCatalogMessage.ChoseCategory({ category: value }))
+									.on("change", ({ value }) => ConnectorCatalogMessage.PickedCategory({ category: value }))
 									.children(
 										h.option.attrs({ value: ALL }).selected(model.category === ALL).children(t(h, "connect.all")),
 										...categories.map((c) =>
