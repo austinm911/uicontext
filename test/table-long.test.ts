@@ -7,8 +7,9 @@ import { Table } from "../src/Table.ts"
 
 const render = (n: number) => {
 	const rows = Array.from({ length: n }, (_, i) => ({ id: `r${i}`, name: `Account ${i}.` }))
-	const Page = Html.component({ name: "TablePage", props: Schema.Struct({}), model: Schema.Struct({}) }).make({
+	const Page = Html.component({ name: "TablePage", model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
+		update: ($) => $.model,
 		view: (h) => Table(h, { label: "Accounts", rows, rowKey: (row) => row.id, columns: [{ key: "name", heading: "Name", rowHeader: true, cell: (row) => row.name }], empty: "No accounts" }),
 	})
 	return Effect.runPromise(HtmlServer.renderToHtml(Page, {})).then(({ html }) => html)
