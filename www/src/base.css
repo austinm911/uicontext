@@ -346,7 +346,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 }
 .site-footer-brand { display: grid; gap: .75rem; align-content: start; }
 .site-footer-brand p { max-width: 22rem; color: var(--muted); font-size: .8125rem; line-height: 1.6; }
-.site-footer-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+.site-footer-links { display: grid; gap: 1.5rem; }
 .site-footer-links div { display: grid; gap: .5rem; align-content: start; }
 .site-footer-links h2 { font-size: .75rem; font-weight: 500; color: var(--muted); margin-bottom: .25rem; }
 .site-footer-links a { color: var(--text); font-size: .8125rem; text-decoration: none; width: fit-content; transition: color var(--fast) var(--ease); }
@@ -1049,8 +1049,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .blocks-group-heading p { max-width: 44rem; color: var(--muted); font-size: .9375rem; line-height: 1.55; }
 .blocks-group--templates .blocks-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 .blocks-group--templates .blocks-card-body h3 { font-size: 1rem; }
-.blocks-card-meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .375rem; margin: .5rem 0 0; padding: 0; list-style: none; }
-.blocks-card-meta li { padding: .1rem .5rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .75rem; }
+.blocks-card-meta { grid-column: 1 / -1; margin: .25rem 0 0; color: var(--muted); font-size: .75rem; }
 .blocks-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .blocks-card { display: grid; grid-template-rows: auto 1fr; height: 100%; border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; background: var(--surface); text-decoration: none; transition: border-color var(--fast) var(--ease), box-shadow 200ms var(--ease), translate 200ms var(--ease); }
 .blocks-card-image img { transition: scale .2s var(--ease-out); }
@@ -1137,11 +1136,9 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .template-use h2, .template-section h2 { font-size: 1.1875rem; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
 .template-use p, .template-section > p { color: var(--muted); font-size: .9375rem; line-height: 1.6; text-wrap: pretty; }
 .template-use .command-block { max-width: 100%; }
-.template-steps { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
-.template-steps li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: .125rem .75rem; counter-increment: step; color: var(--muted); font-size: .875rem; line-height: 1.6; }
-.template-steps li::before { content: counter(step); grid-row: span 2; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--line); border-radius: 50%; background: var(--subtle); color: var(--ink); font-size: .8125rem; font-weight: 600; }
-.template-steps strong { color: var(--ink); font-weight: 600; }
-.template-steps code, .template-section code { font-size: .8125rem; color: var(--ink); }
+.template-run { color: var(--text); font-size: .875rem; line-height: 1.65; }
+.template-run strong { color: var(--ink); font-weight: 600; }
+.template-run code, .template-section code { font-size: .8125rem; color: var(--ink); }
 .template-file-link { display: inline; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; text-decoration-color: var(--strong-line); text-underline-offset: .2em; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .template-file-link:hover { text-decoration-color: currentColor; } }
 .template-section { display: grid; gap: .75rem; align-content: start; min-width: 0; }
@@ -1220,7 +1217,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 	.block-detail-heading .command-block { width: 100%; }
 	.block-code { padding-block-start: 3rem; }
 	.doc-title-row { align-items: start; }
-	.site-footer-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
 }
 @media (pointer: coarse) {
 	.site-icon-action { width: 2.75rem; height: 2.75rem; }

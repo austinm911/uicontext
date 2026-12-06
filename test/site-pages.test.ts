@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest"
 import { catalog } from "../scripts/catalog.ts"
 import { starters } from "../scripts/starters.ts"
-import { allPaths, pageAt, redirectsFile, robotsTxt, sitemapPaths, sitemapXml } from "../www/src/pages.ts"
+import { allPaths, itemGuides, pageAt, redirectsFile, robotsTxt, sitemapPaths, sitemapXml } from "../www/src/pages.ts"
 import { templateRouteAt } from "../www/src/templateRoots.ts"
 
 describe("site pages", () => {
 	it("prerenders every known page and nothing unknown", () => {
 		for (const path of allPaths) expect(pageAt(path).kind, path).not.toBe("not-found")
 		const slugs = Object.values(catalog).flatMap((entries) => Object.keys(entries))
-		for (const slug of slugs) expect(allPaths).toContain(`/docs/components/${slug}`)
+		for (const slug of slugs) {
+			// an item documented by a guide has no page of its own: its address redirects to the guide
+			if (Object.hasOwn(itemGuides, slug)) expect(allPaths).not.toContain(`/docs/components/${slug}`)
+			else expect(allPaths).toContain(`/docs/components/${slug}`)
+		}
 		for (const slug of Object.keys(starters)) expect(allPaths).toContain(`/blocks/${slug}`)
 		expect(new Set(allPaths).size).toBe(allPaths.length)
 	})
@@ -17,6 +21,8 @@ describe("site pages", () => {
 		expect(pageAt("/blocks/crm/preview/deals/42")).toMatchObject({ path: "/blocks/crm", kind: "preview", index: false })
 		const rules = redirectsFile().trim().split("\n")
 		expect(rules).toContain("/blocks/crm/preview/* /blocks/crm/preview 200")
+		expect(rules).toContain("/docs/components/testing /docs/testing 301")
+		expect(rules).toContain("/templates /blocks#starters 301")
 		expect(rules.indexOf("/blocks/crm/preview/worst /blocks/crm/preview/worst 200")).toBeLessThan(rules.indexOf("/blocks/crm/preview/* /blocks/crm/preview 200"))
 		expect(templateRouteAt("crm", "/deals/42")).toMatchObject({ _tag: "Deal", params: { id: "42" } })
 		expect(templateRouteAt("issue-tracker", "/")).toMatchObject({ _tag: "Issues" })

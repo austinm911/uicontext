@@ -29,7 +29,20 @@ const docs: Crumb = { name: "Docs", path: "/docs" }
 const componentsCrumb: Crumb = { name: "Components", path: "/docs/components" }
 const blocksCrumb: Crumb = { name: "Blocks", path: "/blocks" }
 
-const componentEntries = Object.values(catalog).flatMap((entries) => Object.entries(entries))
+/**
+ * Catalog items whose docs are a guide or another page: they stay installable, but have no component
+ * page of their own, and their old address redirects there.
+ */
+const languages = ["german", "french", "spanish", "japanese", "arabic"].map((language) => [`${language}-labels`, "/docs/components/locale"] as const)
+export const itemGuides: Readonly<Record<string, string>> = { testing: "/docs/testing", ...Object.fromEntries(languages) }
+
+/** Addresses that moved, and where to: the host redirects them, and so does the browser in dev. */
+export const movedPages: ReadonlyArray<readonly [from: string, to: string]> = [
+	["/templates", "/blocks#starters"],
+	...Object.entries(itemGuides).map(([slug, to]) => [`/docs/components/${slug}`, to] as const),
+]
+
+const componentEntries = Object.values(catalog).flatMap((entries) => Object.entries(entries)).filter(([slug]) => !Object.hasOwn(itemGuides, slug))
 const componentCount = componentEntries.length
 
 const componentPage = (slug: string): Page | undefined => {
@@ -281,7 +294,7 @@ export const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/s
  * stress case or an empty workspace keeps its own page, so it comes first.
  */
 export const redirectsFile = () =>
-	Object.entries(starters).flatMap(([slug, starter]) => [
+	movedPages.map(([from, to]) => `${from} ${to} 301`).join("\n") + "\n" + Object.entries(starters).flatMap(([slug, starter]) => [
 		...(starter.preview?.fixtures ?? []).map((fixture) => `/blocks/${slug}/preview/${fixture} /blocks/${slug}/preview/${fixture} 200`),
 		`/blocks/${slug}/preview/* /blocks/${slug}/preview 200`,
 	]).join("\n") + "\n"

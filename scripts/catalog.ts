@@ -435,17 +435,12 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
  * people need the page beside it." The docs show it under When to use.
  */
 export const whenInstead: Readonly<Record<string, readonly [instead: string, when: string]>> = {
+	locale: ["app-bootstrap", "you start the app with createApp: its locale option sets this up for every page"],
 	"app-setup": ["app-bootstrap", "you want routes, sign-in and the shell wired for you, not just the build"],
 	"app-bootstrap": ["app-setup", "you only need the build and the page set up, and will write the app's start yourself"],
 	testing: ["agent-tools", "agents, not your tests, should read and work the page"],
 	themes: ["theme-spec", "you want one sheet that shows a theme, not the tokens themselves"],
 	"theme-spec": ["themes", "you want the tokens themselves, not a sheet that shows them"],
-	locale: ["german-labels", "you also want the German labels to pass it"],
-	"german-labels": ["locale", "you only need the provider, with your own labels"],
-	"french-labels": ["locale", "you only need the provider, with your own labels"],
-	"spanish-labels": ["locale", "you only need the provider, with your own labels"],
-	"japanese-labels": ["locale", "you only need the provider, with your own labels"],
-	"arabic-labels": ["locale", "you only need the provider, with your own labels"],
 	"app-frame": ["app-shell", "you lay out the regions yourself, without the sidebar's links and header row"],
 	button: ["toggle", "the button stays pressed until pressed again"],
 	toggle: ["toggle-group", "several pressed buttons share one value"],

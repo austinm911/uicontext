@@ -53,12 +53,7 @@ export const BlocksCatalog = <M>(h: Html.H<M>) => {
 							h.h3.attr("id", `${slug}-title`).children(entry.title),
 							Icon(h, "arrow", 16),
 							h.p.attr("id", `${slug}-description`).children(entry.description),
-							entry.screens !== undefined && h.ul.attrs({ class: "blocks-card-meta", "aria-label": "Includes" }).children(
-								h.li.children(`${entry.screens.length} ${entry.screens.length === 1 ? "screen" : "screens"}`),
-								h.li.children("Routes"),
-								h.li.children("Services"),
-								h.li.children("Agent tools"),
-							),
+							entry.screens !== undefined && h.p.attr("class", "blocks-card-meta").children(`${entry.screens.length} ${entry.screens.length === 1 ? "screen" : "screens"}`),
 						),
 					),
 				),
