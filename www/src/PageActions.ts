@@ -19,7 +19,7 @@ export const PageActions = <M>(h: Html.H<M>, path: string): View.Content<M> | nu
 			Icon(h, "down", 14),
 		),
 		h.div.attrs({ id: menuId, popover: "auto", class: "page-open-menu", role: "group", "aria-label": "Open this page" }).children(
-			CopyIcon(h, { key: "chat", props: { value: "", page: "chat", label: "Copy this page for an AI chat", text: "Copy for AI chat", className: "page-open-item" } }),
+			CopyIcon(h, { key: "chat", props: { value: "", page: "chat", label: "Copy this page for an AI chat", text: "Copy for AI chat", variant: "menu-item" } }),
 			h.a.attrs({ href: twin, target: "_blank", rel: "noopener", class: "page-open-item" }).children(
 				Icon(h, "file", 15),
 				h.span.children("View as Markdown"),

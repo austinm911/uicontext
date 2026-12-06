@@ -71,8 +71,8 @@ export const CopyIcon = Html.component({
 		text: Schema.optional(Schema.String),
 		/** copy the page's Markdown instead of `value`: as it is, or for an AI chat */
 		page: Schema.optional(Page),
-		/** a class besides `copy-icon`, for a menu item */
-		className: Schema.optional(Schema.String),
+		/** `menu-item` draws it as an item of the page's menu */
+		variant: Schema.optional(Schema.Literals(["menu-item"])),
 	}),
 	model: Schema.Struct({ attempt: Schema.Number, feedback: Schema.Literals(["idle", "copied", "failed"]) }),
 	message: Message,
@@ -91,12 +91,12 @@ export const CopyIcon = Html.component({
 		CompletedFeedbackDelay: ($, { attempt }) => (attempt === $.model.attempt ? $.evolve({ feedback: "idle" }) : $.model),
 	},
 	view: (h, { feedback }) => {
-		const { label, text, className } = h.props
+		const { label, text, variant } = h.props
 		const base = text === undefined ? "copy-icon" : "copy-icon copy-icon--text"
 		return h.button
 			.attrs({
 				type: "button",
-				class: className === undefined ? base : `${base} ${className}`,
+				class: variant === "menu-item" ? `${base} page-open-item` : base,
 				"aria-label": text === undefined ? label : undefined,
 				title: text === undefined ? label : undefined,
 				"data-state": feedback,
