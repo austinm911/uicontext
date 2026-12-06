@@ -60,7 +60,7 @@ export const BoardCards = Html.component({
 		const target = model.issues.find((i) => i.id === model.menu.target)
 		return ContextMenu(h, {
 			state: model.menu,
-			onState: (menu) => Message.ChangedMenu({ menu }),
+			onStateChange: (menu) => Message.ChangedMenu({ menu }),
 			entries: [
 				{ _tag: "Radio", group: "priority", label: "Priority", value: target?.priority ?? null, options: priorities },
 			],

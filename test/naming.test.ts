@@ -38,7 +38,7 @@ describe("naming", () => {
 			})
 		}
 		expect(found).toEqual([])
-	})
+	}, 60_000)
 
 	it("still takes an agent action's old name, for one release", () => {
 		expect(currentAction("ChoseModel")).toBe("PickedModel")

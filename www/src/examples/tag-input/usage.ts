@@ -8,5 +8,5 @@ const Message = UiSchema.TaggedEnum({ RequestedLabels: { tags: Schema.Array(Sche
 export const LabelsField = (h: Html.H<typeof Message.Type>, labels: ReadonlyArray<string>) =>
 	TagInput(h, {
 		props: { label: "Labels", tags: labels, suggestions: ["bug", "design", "docs"] },
-		onEmit: { RequestedTags: ({ tags }) => Message.RequestedLabels({ tags }) },
+		onEmit: { RequestedChange: ({ tags }) => Message.RequestedLabels({ tags }) },
 	})

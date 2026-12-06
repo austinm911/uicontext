@@ -13,6 +13,6 @@ export const AppMenus = (h: Html.H<typeof Message.Type>, state: MenubarState) =>
 			{ name: "Edit", entries: [{ _tag: "Item", value: "undo", label: "Undo", shortcut: "mod+z" }] },
 		],
 		state,
-		onState: (next) => Message.ChangedMenus({ state: next }),
+		onStateChange: (next) => Message.ChangedMenus({ state: next }),
 		onSelect: (event) => (event._tag === "RequestedPick" ? Message.Picked({ value: event.value }) : undefined),
 	})

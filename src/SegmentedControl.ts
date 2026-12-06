@@ -10,7 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 // Segmented Control: a compact row of two to eight mutually exclusive choices, such as List and
 // Board, or Day, Week and Month, with a raised indicator that slides to the picked one. It is a
 // radio group: one Tab stop, the arrow keys move and pick, and screen readers hear "radio, 2 of 3".
-// The caller owns the value: pass `value`, store what `onPick` asks for.
+// The caller owns the value: pass `value`, store what `onChange` asks for.
 //
 //   SegmentedControl(h, { label: "View", value: model.view, options: [{ value: "list", label: "List" },
 //     { value: "board", label: "Board" }], onChange: (value) => Msg.PickedView({ value }) })

@@ -19,7 +19,7 @@ import { only } from "./Emit.ts"
 //
 //   ContextMenu(h, {
 //     state: model.menu,
-//     onState: (menu) => Msg.ChangedMenu({ menu }),
+//     onStateChange: (menu) => Msg.ChangedMenu({ menu }),
 //     entries: entriesFor(model.menu.target),
 //     onSelect: (event, target) => Msg.PickedFileAction({ event, file: target }),
 //     view: (area) => h.ul.children(files.map((f) => area(h.li, f.id).children(f.name))),
@@ -54,7 +54,7 @@ export interface ContextMenuOptions<M, C extends View.Content<M>> {
 	/** Names the menu among others in the same view; needed for more than one. */
 	readonly key?: string
 	readonly state: ContextMenuState
-	readonly onState: (state: ContextMenuState) => M
+	readonly onStateChange: (state: ContextMenuState) => M
 	/** The entries, as Menu takes them: usually built for `state.target`. */
 	readonly entries: ReadonlyArray<MenuEntry>
 	/** An action picked, a checkbox toggled or a radio option chosen, with the area it was for. */
@@ -75,8 +75,8 @@ export const ContextMenu = <M, C extends View.Content<M>>(h: Html.H<M>, options:
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { open: state.open, items: itemsOf(options.entries), disabled: options.disabled === true },
 		onEmit: only({
-			RequestedOpen: ({ triggerId }) => options.onState({ open: true, target: triggerId, submenu: null }),
-			RequestedClose: () => options.onState({ ...state, open: false, submenu: null }),
+			RequestedOpen: ({ triggerId }) => options.onStateChange({ open: true, target: triggerId, submenu: null }),
+			RequestedClose: () => options.onStateChange({ ...state, open: false, submenu: null }),
 			Picked: ({ value, checked }) => {
 				const event = eventOf(options.entries, value, checked)
 				return event === undefined ? undefined : options.onSelect(event, state.target)
@@ -100,8 +100,8 @@ export const ContextMenu = <M, C extends View.Content<M>>(h: Html.H<M>, options:
 										const event = eventOf(options.entries, value, checked)
 										return event === undefined ? undefined : options.onSelect(event, state.target)
 									},
-									openSubmenu: (value) => options.onState({ ...state, submenu: value }),
-									closeSubmenu: (value) => options.onState({ ...state, submenu: state.submenu === value ? null : state.submenu }),
+									openSubmenu: (value) => options.onStateChange({ ...state, submenu: value }),
+									closeSubmenu: (value) => options.onStateChange({ ...state, submenu: state.submenu === value ? null : state.submenu }),
 								})
 							: []),
 					),

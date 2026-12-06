@@ -51,7 +51,7 @@ export const ProductOptions = <M>(h: Html.H<M>, options: ProductOptionsOptions<M
 		hideUnmade: true,
 		hideSummary: true,
 		// the page keeps color and size apart: a new color is that, else the size that changed
-		onPick: (next) => {
+		onChange: (next) => {
 			const c = colorAt === -1 ? null : next[colorAt] ?? null
 			return c !== null && c !== options.color ? options.onColor(c) : options.onSize(next[sizeAt] ?? options.size ?? "")
 		},

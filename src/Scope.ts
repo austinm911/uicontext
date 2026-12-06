@@ -115,7 +115,7 @@ export const ScopeSettingProps = Schema.Struct({
 	consequential: Schema.optional(Schema.Boolean),
 	/**
 	 * the app's answer to the last request: "inherit" for `RequestedInherit`, "value" for
-	 * `RequestedValue`. Pending shows "Saving…"; a refusal shows its reason.
+	 * `RequestedChange`. Pending shows "Saving…"; a refusal shows its reason.
 	 */
 	outcome: Schema.optional(Outcome),
 })
@@ -132,7 +132,7 @@ export const ScopeSettingEvents = UiSchema.TaggedEnum({
 	/** stop setting a value here */
 	RequestedInherit: {},
 	/** set this value at the level being edited */
-	RequestedValue: { value: Schema.String },
+	RequestedChange: { value: Schema.String },
 })
 
 const INHERIT = "\u0000inherit"
@@ -340,7 +340,7 @@ export const ScopeSetting = Html.component({
 				: $.model,
 		PickedValue: ($, { value }) =>
 			editable($.props) && valueProblem($.props, value) === undefined && here($.props).value !== value
-				? $.emit(ScopeSettingEvents.RequestedValue({ value }))
+				? $.emit(ScopeSettingEvents.RequestedChange({ value }))
 				: $.model,
 	},
 	view: (h) => {

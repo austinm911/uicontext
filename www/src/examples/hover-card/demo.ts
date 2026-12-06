@@ -35,7 +35,7 @@ export const MentionPreview = Html.component({
 	view: (h, model) =>
 		HoverCard(h, {
 			state: model.preview,
-			onState: (preview) => Message.ChangedPreview({ preview }),
+			onStateChange: (preview) => Message.ChangedPreview({ preview }),
 			card: (id) => {
 				const person = people[id as keyof typeof people]
 				return h.div.attrs(sx(styles.card)).children(

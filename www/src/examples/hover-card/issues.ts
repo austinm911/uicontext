@@ -34,7 +34,7 @@ export const ReleaseNotes = Html.component({
 	view: (h, model) =>
 		HoverCard(h, {
 			state: model.preview,
-			onState: (preview) => Message.ChangedPreview({ preview }),
+			onStateChange: (preview) => Message.ChangedPreview({ preview }),
 			delay: 300,
 			card: (id) => {
 				const issue = issues[id as keyof typeof issues]

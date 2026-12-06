@@ -46,7 +46,7 @@ export const TeamOverrides = Html.component({
 				},
 				onEmit: {
 					RequestedInherit: () => Message.PickedRetention({ value: null }),
-					RequestedValue: ({ value }) => Message.PickedRetention({ value }),
+					RequestedChange: ({ value }) => Message.PickedRetention({ value }),
 				},
 			}),
 			ScopeSetting(h, {
@@ -64,7 +64,7 @@ export const TeamOverrides = Html.component({
 				},
 				onEmit: {
 					RequestedInherit: () => Message.PickedReview({ value: null }),
-					RequestedValue: ({ value }) => Message.PickedReview({ value }),
+					RequestedChange: ({ value }) => Message.PickedReview({ value }),
 				},
 			}),
 		)

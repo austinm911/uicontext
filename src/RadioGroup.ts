@@ -9,7 +9,7 @@ import { color, corner, density, font, motion, space, stroke } from "./tokens.st
 // Radio Group: pick exactly one of a few options that all stay in view (use a Select for a long list,
 // a Segmented Control for a compact switch between views). The group is one Tab stop; the arrow keys
 // move between options and pick as they go, Space picks, and a name submits the value with its
-// form. The caller owns the value: pass `value`, store what `onPick` asks for.
+// form. The caller owns the value: pass `value`, store what `onChange` asks for.
 //
 //   RadioGroup(h, { id: "plan", label: "Plan", value: model.plan, options: plans,
 //     onChange: (value) => Msg.PickedPlan({ value }) })

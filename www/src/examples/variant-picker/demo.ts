@@ -47,7 +47,7 @@ export const TeePicker = Html.component({
 		const v = variantOf(tee, model.picked)
 		return h.div.attrs(sx(styles.card)).children(
 			h.h3.attrs(sx(styles.title)).children("Harbor Street heavyweight tee"),
-			VariantPicker(h, { id: "tee", value: tee, picked: model.picked, swatches: teeSwatches, missing: model.missing, onPick: (picked) => Message.Picked({ picked }) }),
+			VariantPicker(h, { id: "tee", value: tee, picked: model.picked, swatches: teeSwatches, missing: model.missing, onChange: (picked) => Message.Picked({ picked }) }),
 			Button(h, { tone: "primary" })
 				.attrs({ "aria-disabled": v?.stock === 0 ? "true" : undefined })
 				.on("click", Message.PressedAdd())

@@ -7,9 +7,9 @@ import { localeSource, t } from "./Locale.ts"
 // for ("Work: does the task in your apps", "Ask: answers, changes nothing"); the button shows the
 // current one, and the menu ticks it. Put it in the Composer's `tools` slot, or beside a page title.
 //
-// The mode is the caller's: `value` is the current one, and `onPick` asks for another.
+// The mode is the caller's: `value` is the current one, and `onChange` asks for another.
 //
-//   ModePicker(h, { modes, value: model.mode, onPick: (mode) => Msg.PickedMode({ mode }) })
+//   ModePicker(h, { modes, value: model.mode, onChange: (mode) => Msg.PickedMode({ mode }) })
 
 export interface Mode {
 	readonly id: string
@@ -24,7 +24,7 @@ export interface ModePickerOptions<M> {
 	readonly modes: ReadonlyArray<Mode>
 	/** the current mode's id */
 	readonly value: string
-	readonly onPick: (mode: string) => M
+	readonly onChange: (mode: string) => M
 	/** "sm" in a composer, "md" beside a title */
 	readonly size?: "sm" | "md"
 	readonly disabled?: boolean
@@ -45,7 +45,7 @@ export const ModePicker = <M>(h: Html.H<M>, options: ModePickerOptions<M>) => {
 			}],
 		},
 		onEmit: only({
-			RequestedPickRadio: ({ value }) => options.onPick(value),
+			RequestedPickRadio: ({ value }) => options.onChange(value),
 		}),
 	})
 }

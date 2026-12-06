@@ -22,7 +22,7 @@ const titles = [
 	"Account executive",
 ].map((label) => ({ value: label, label }))
 
-const Message = UiSchema.TaggedEnum({ Changed: { value: Schema.String } })
+const Message = UiSchema.TaggedEnum({ UpdatedTitle: { value: Schema.String } })
 
 // a profile's job title: suggestions from titles people use, but any title is fine
 export const JobTitle = Html.component({
@@ -31,13 +31,13 @@ export const JobTitle = Html.component({
 	message: Message,
 }).make({
 	init: () => ({ title: "" }),
-	update: { Changed: ($, { value }) => $.evolve({ title: value }) },
+	update: { UpdatedTitle: ($, { value }) => $.evolve({ title: value }) },
 	view: (h, model) =>
 		h.div.attrs(sx(styles.wrap)).children(
 			Autocomplete(h, {
 				key: "title",
 				props: { label: "Job title", value: model.title, suggestions: titles, placeholder: "e.g. Product designer", name: "title", autocomplete: "organization-title" },
-				onEmit: { Changed: ({ value }) => Message.Changed({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.UpdatedTitle({ value }) },
 			}),
 		),
 })

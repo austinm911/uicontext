@@ -481,7 +481,7 @@ export const BookingPage = Html.component({
 						],
 						FormField(h, { id: "booking-notes", label: rescheduling ? t(h, "booking.reason") : t(h, "booking.anythingToShareFirst"), optional: true }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3", value: model.details.notes, placeholder: rescheduling ? t(h, "booking.somethingCameUp") : t(h, "booking.whatYouDLike") }).on("input", ({ value }) => BookingPageMessage.ChangedDetail({ field: "notes", value }))),
-						!rescheduling && TagInput(h, { key: "guests", props: { label: t(h, "booking.addGuests"), tags: model.details.guests, kind: "email", placeholder: t(h, "booking.nameExampleCom"), max: 10 }, onEmit: { RequestedTags: ({ tags }) => BookingPageMessage.RequestedGuests({ tags }) } }),
+						!rescheduling && TagInput(h, { key: "guests", props: { label: t(h, "booking.addGuests"), tags: model.details.guests, kind: "email", placeholder: t(h, "booking.nameExampleCom"), max: 10 }, onEmit: { RequestedChange: ({ tags }) => BookingPageMessage.RequestedGuests({ tags }) } }),
 						h.div.attrs(sx(styles.actions)).children(
 							h.button.attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", BookingPageMessage.ClickedBack()).children(t(h, "booking.back")),
 							h.button.attrs({ type: "submit", disabled: pending ? "" : undefined, "aria-disabled": pending ? "true" : undefined, ...sx(...buttonStyle({ tone: "primary" })) })

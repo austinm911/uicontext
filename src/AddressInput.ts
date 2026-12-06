@@ -280,7 +280,7 @@ export const AddressInput = Html.component({
 							autocomplete: autofill.line1,
 							empty: t(h, "addressInput.noAddressesFoundKeep"),
 						},
-						onEmit: { Changed: ({ value }) => AddressInputMessage.ChangedLine1({ text: value }) },
+						onEmit: { RequestedChange: ({ value }) => AddressInputMessage.ChangedLine1({ text: value }) },
 					}),
 				)
 			}

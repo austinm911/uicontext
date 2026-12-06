@@ -37,7 +37,7 @@ export const EmptyChat = Html.component({
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(
 			h.h2.attrs(sx(styles.greeting)).children("What can I help with?"),
-			PromptSuggestions(h, { suggestions, onPick: (s) => Message.PickedSuggestion({ prompt: promptOf(s) }) }),
+			PromptSuggestions(h, { suggestions, onSelect: (s) => Message.PickedSuggestion({ prompt: promptOf(s) }) }),
 			h.p.attrs({ role: "status", ...sx(styles.picked) }).children(model.picked === "" ? "" : `Sends “${model.picked}”`),
 		),
 })

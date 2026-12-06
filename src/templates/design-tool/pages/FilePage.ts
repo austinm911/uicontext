@@ -1422,8 +1422,8 @@ export const FilePageNoDeps = Html.component({
 						tool: viewing === null ? tool : "select",
 						groups: phone ? designTools.filter((g) => g.id === "pointer" || g.id === "comment") : designTools,
 						shown: m.shown as Readonly<Record<string, CanvasTool>>,
-						onPick: (picked) => FilePageMessage.PickedTool({ tool: picked }),
-						...(m.layout === "desktop" && { mode: { value: m.mode, options: ["design", "prototype", "inspect"] as const, onPick: (mode: CanvasMode) => FilePageMessage.PickedMode({ mode }) } }),
+						onToolChange: (picked) => FilePageMessage.PickedTool({ tool: picked }),
+						...(m.layout === "desktop" && { mode: { value: m.mode, options: ["design", "prototype", "inspect"] as const, onChange: (mode: CanvasMode) => FilePageMessage.PickedMode({ mode }) } }),
 						...(canEdit && { end: [
 							h.button.key("undo").attrs({ type: "button", "aria-label": "Undo", title: "Undo (⌘Z)", ...sx(undoStyles.button) }).disabled(!canUndo(m.canvas.history)).on("click", FilePageMessage.ClickedUndo()).children(UndoIcon(h, false)),
 							h.button.key("redo").attrs({ type: "button", "aria-label": "Redo", title: "Redo (⇧⌘Z)", ...sx(undoStyles.button) }).disabled(!canRedo(m.canvas.history)).on("click", FilePageMessage.ClickedRedo()).children(UndoIcon(h, true)),
