@@ -33,6 +33,9 @@ export const LocaleProviderProps = Schema.Struct({
 })
 export type LocaleProviderProps = typeof LocaleProviderProps.Type
 
+// Whether a provider has rendered, so a piece that ignores it can be told (in development only).
+let provided = false
+
 const valueOf = (props: LocaleProviderProps): LocaleValue => ({
 	locale: props.locale,
 	direction: props.direction ?? directionOf(props.locale),
@@ -50,7 +53,10 @@ const LocaleOwner = Html.component({
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
-	parts: (p) => valueOf(p.props),
+	parts: (p) => {
+		provided = true
+		return valueOf(p.props)
+	},
 })
 
 /**
@@ -80,9 +86,26 @@ type English = Readonly<Record<string, string>>
 type VarsArg<D extends English, K extends keyof D> = true extends IsUnion<K> ? [vars?: Readonly<Record<string, Value>>]
 	: [Vars<D[K] & string>] extends [never] ? [] : [vars: { readonly [V in Vars<D[K] & string>]: Value }]
 
+const warned = new Set<string>()
+
+// The component behind an `h`, `$` or parts helper, for a warning: its path's last name, else its own.
+const componentOf = (from: object): string => {
+	const { at, "~self": self } = from as { readonly at?: unknown; readonly "~self"?: { readonly definition?: { readonly name?: string } } }
+	const path = typeof at === "string" ? at : (at as { readonly path?: unknown } | undefined)?.path
+	const last = typeof path === "string" ? path.split("/").at(-1)?.split(/[[:(]/u)[0] : undefined
+	return last || self?.definition?.name || "A component"
+}
+
 /** The locale a piece's `h` or `$` reads, if its component lists `localeSource` in `reads`. */
 export const localeRead = (from: object): LocaleValue | undefined => {
 	const reads = (from as { readonly reads?: { readonly locale?: LocaleValue } }).reads
+	if (import.meta.env?.DEV && provided && (reads === undefined || !("locale" in reads))) {
+		const name = componentOf(from)
+		if (!warned.has(name)) {
+			warned.add(name)
+			console.warn(`${name} ignores the LocaleProvider above it, so its labels and formats stay English. Add \`reads: { locale: localeSource }\` to ${name}.`)
+		}
+	}
 	return reads?.locale
 }
 

@@ -574,6 +574,7 @@ export const localization: Guide = {
 			{ words: "Set the locale once: `createApp`'s `locale` option, or `LocaleProvider` around your own root. Every piece inside takes its language, number, date and money formats, time zone, reading direction and screen-reader labels from it. A piece's own `locale` prop still wins." },
 			{ demo: "locale" },
 			{ code: localeExample, label: "One locale for the app" },
+			{ words: "A view function such as `QueryView` or `Button` takes its labels through the component that calls it, so that component needs `reads: { locale: localeSource }`. Without it the labels stay English, and in development the console names the component." },
 		] },
 		{ id: "switch", title: "Switch at runtime", blocks: [
 			{ words: "Keep the language in a component's Model and pass the picked one to `LocaleProvider`. Every piece inside changes at once, and keeps its state." },
