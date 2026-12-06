@@ -22,6 +22,19 @@ const records = collectionKeymap(sample).filter((row) => !row.does.startsWith("C
 const shortcutRow: KeyRow = { keys: ["s", "p", "a"], does: "Open the picker for a field the app gives a shortcut, on the focused or selected records" }
 const recordView = (own: ReadonlyArray<KeyRow>): ReadonlyArray<KeyRow> => [...own, ...records, shortcutRow]
 
+// the charts move a highlight through their points, which the plot reads out
+const chartEnds: ReadonlyArray<KeyRow> = [
+	{ keys: ["home", "end"], does: "Go to the first or the last" },
+	{ keys: ["pagedown", "pageup"], does: "Go a tenth of the way on or back" },
+]
+const chartKeys: ReadonlyArray<KeyRow> = [
+	{ keys: ["arrowright", "arrowleft"], does: "Move to the next or the previous point" },
+	{ keys: ["arrowdown", "arrowup"], does: "On sideways bars, move to the next or the previous bar" },
+	...chartEnds,
+	{ keys: ["enter", "space"], does: "Select the point" },
+	{ keys: ["escape"], does: "Clear the highlight" },
+]
+
 const overlayClose: KeyRow = { keys: ["escape"], does: "Close it, and put focus back on what opened it" }
 
 const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
@@ -529,6 +542,211 @@ const handwritten: Readonly<Record<string, ReadonlyArray<KeyRow>>> = {
 	"flow-diagram": [
 		{ keys: ["arrowdown", "arrowup"], does: "Move to the next or the previous step" },
 		{ keys: ["home", "end"], does: "Go to the first or the last step" },
+	],	"line-chart": chartKeys,
+	"area-chart": chartKeys,
+	"bar-chart": chartKeys,
+	"combo-chart": chartKeys,
+	"donut-chart": [
+		{ keys: ["arrowright", "arrowdown"], does: "Move to the next slice" },
+		{ keys: ["arrowleft", "arrowup"], does: "Move to the previous slice" },
+		...chartEnds,
+		{ keys: ["enter", "space"], does: "Select the slice" },
+		{ keys: ["escape"], does: "Clear the highlight" },
+	],
+	"activity-heatmap": [
+		{ keys: ["arrowright", "arrowleft"], does: "Go a week later or earlier" },
+		{ keys: ["arrowdown", "arrowup"], does: "Go a day later or earlier" },
+		{ keys: ["home", "end"], does: "Go to the first or the last day" },
+		{ keys: ["pagedown", "pageup"], does: "Go four weeks later or earlier" },
+		{ keys: ["enter", "space"], does: "Select the day" },
+		{ keys: ["escape"], does: "Clear the highlight" },
+	],
+	"radar-chart": [
+		{ keys: ["arrowright", "arrowdown"], does: "Read the next measure" },
+		{ keys: ["arrowleft", "arrowup"], does: "Read the previous measure" },
+		{ keys: ["home", "end"], does: "Go to the first or the last measure" },
+	],
+	"scatter-chart": [
+		{ keys: ["arrowright", "arrowup"], does: "Move to the next dot" },
+		{ keys: ["arrowleft", "arrowdown"], does: "Move to the previous dot" },
+		...chartEnds,
+		{ keys: ["enter", "space"], does: "Select the dot" },
+		{ keys: ["escape"], does: "Clear the highlight" },
+	],
+	histogram: [
+		{ keys: ["arrowright", "arrowleft"], does: "Move to the next or the previous bin" },
+		...chartEnds,
+		{ keys: ["enter", "space"], does: "With a range, narrow it to the bin" },
+	],
+	"color-picker": [
+		{ keys: ["arrowright", "arrowleft"], does: "In the color area, more or less saturated; on a slider, move it" },
+		{ keys: ["arrowup", "arrowdown"], does: "In the color area, lighter or darker; on a slider, move it" },
+		{ keys: ["shift+arrowright", "shift+arrowup"], does: "Take a bigger step" },
+		{ keys: ["enter"], does: "In a field, apply the value" },
+	],
+	"number-scrubber": [
+		{ keys: ["arrowup", "arrowdown"], does: "Raise or lower the value a step" },
+		{ keys: ["shift+arrowup"], does: "Take ten steps" },
+		{ keys: ["alt+arrowup"], does: "Take a tenth of a step" },
+		{ keys: ["enter"], does: "Apply what's typed: a number, a sum, or +n to add to it" },
+		{ keys: ["escape"], does: "Drop what's typed" },
+	],
+	"app-shell": [
+		{ keys: ["mod+b", "mod+\\"], does: "Show or hide the sidebar" },
+		{ keys: ["mod+."], does: "Show or hide the side panel" },
+		{ keys: ["f6", "shift+f6"], does: "Move to the next or the previous region" },
+		{ keys: ["mod+/"], does: "Show the keyboard shortcuts" },
+		{ keys: ["arrowleft", "arrowright"], does: "On a resize handle, make the side narrower or wider" },
+		{ keys: ["home", "end"], does: "On a resize handle, go to the narrowest or the widest" },
+		{ keys: ["enter"], does: "On the sidebar's handle, hide the sidebar" },
+		{ keys: ["escape"], does: "Close the side panel when it covers the page" },
+	],
+	search: [
+		{ keys: ["arrowdown", "arrowup"], does: "Move through the results, or recent searches before anything's typed" },
+		{ keys: ["enter"], does: "Open the result, or run the recent search" },
+	],
+	"channel-sidebar": [
+		{ keys: ["alt+arrowdown", "alt+arrowup"], does: "Open the next or the previous channel" },
+		{ keys: ["alt+shift+arrowdown", "alt+shift+arrowup"], does: "Open the next or the previous unread channel; on a row that moves, move it instead" },
+	],
+	"video-player": [
+		{ keys: ["k", "space"], does: "Play or pause" },
+		{ keys: ["j", "l"], does: "Go back or ahead 10 seconds" },
+		{ keys: ["arrowleft", "arrowright"], does: "Go back or ahead 5 seconds" },
+		{ keys: ["digits"], does: "Jump to that tenth of the video" },
+		{ keys: ["m"], does: "Mute or unmute" },
+		{ keys: ["c"], does: "Turn captions on or off" },
+		{ keys: ["f"], does: "Full screen" },
+	],
+	poll: [
+		{ keys: ["enter"], does: "In a choice, go to the next one, adding one at the end" },
+		{ keys: ["alt+arrowup", "alt+arrowdown"], does: "Move the choice up or down" },
+	],
+	"schema-editor": [
+		{ keys: ["enter"], does: "In a field's name, add a field after it" },
+		{ keys: ["alt+arrowup", "alt+arrowdown"], does: "Move the field up or down" },
+	],
+	"shortcut-editor": [
+		{ keys: ["enter", "space"], does: "On a shortcut, start recording a new one", native: true },
+		{ keys: ["letters"], does: "Recording, press the keys to use" },
+		{ keys: ["escape"], does: "Recording, stop without a change" },
+		{ keys: ["backspace", "delete"], does: "Recording, remove the shortcut" },
+	],
+	"repeating-fields": [
+		{ keys: ["arrowup", "arrowdown"], does: "On a row's handle, move the row up or down" },
+		{ keys: ["escape"], does: "Dragging a row, put it back" },
+	],
+	"image-crop": [
+		{ keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], does: "Move the crop; with Shift, further" },
+		{ keys: ["+", "="], does: "Zoom in" },
+		{ keys: ["-"], does: "Zoom out" },
+		{ keys: ["0"], does: "Fit the frame to the picture again" },
+	],
+	cart: [
+		{ keys: ["arrowup", "arrowdown"], does: "In a quantity, one more or one fewer" },
+	],
+	"line-items": [
+		{ keys: ["enter"], does: "Go to the next line; on the last, start a new one" },
+	],
+	"variant-editor": [
+		{ keys: ["enter", "shift+enter"], does: "In a cell, go to the same cell a row down or up" },
+		{ keys: ["enter"], does: "In a bulk price or stock, apply it to the selected rows" },
+	],
+	timesheet: [
+		{ keys: ["arrowdown", "arrowup", "enter"], does: "Go to the same day a row down or up" },
+		{ keys: ["escape"], does: "Drop what's typed in the cell" },
+	],
+	"time-tracker": [
+		{ keys: ["enter", "escape"], does: "Renaming an entry, keep the name or cancel" },
+	],
+	"booking-page": [
+		{ keys: ["arrowleft", "arrowright"], does: "Go a day earlier or later" },
+		{ keys: ["arrowup", "arrowdown"], does: "Go a week earlier or later" },
+		{ keys: ["enter", "space"], does: "Pick the day and show its times" },
+	],
+	"log-viewer": [
+		{ keys: ["escape"], does: "In the search, clear it" },
+	],
+	"conversation-list": [
+		{ keys: ["escape"], does: "In the search, clear it" },
+		{ keys: ["enter", "escape"], does: "Renaming a chat, keep the name or cancel" },
+	],
+	"voice-input": [
+		{ keys: ["enter"], does: "While listening, finish and keep the words" },
+		{ keys: ["escape"], does: "Stop listening without keeping them" },
+	],
+	"record-detail": [
+		{ keys: ["j", "k"], does: "Open the next or the previous record" },
+		{ keys: ["mod+z", "mod+shift+z"], does: "Undo or redo the last edit made here" },
+		{ keys: ["enter"], does: "In the comment box, post it" },
+		{ keys: ["escape"], does: "Stop editing a field" },
+	],
+	"view-toolbar": [
+		{ keys: ["enter", "escape"], does: "Renaming a view, keep the name or cancel" },
+	],
+	"code-review": [
+		{ keys: ["mod+enter"], does: "Add the comment" },
+		{ keys: ["escape"], does: "Close the comment box" },
+	],
+	sharing: [
+		{ keys: ["arrowdown", "arrowup"], does: "Move through the suggestions" },
+		{ keys: ["enter", "tab", ","], does: "Add the suggestion, or the address typed" },
+		{ keys: ["enter"], does: "With nothing typed, send the invite" },
+		{ keys: ["backspace"], does: "In an empty field, remove the last person added" },
+		{ keys: ["escape"], does: "Clear what's typed; in a confirmation, keep things as they are" },
+	],
+	conversation: [
+		{ keys: ["enter"], does: "Editing a message, save it" },
+		{ keys: ["shift+enter"], does: "Editing a message, start a new line", native: true },
+		{ keys: ["escape"], does: "Cancel the edit, or close the feedback form" },
+	],
+	approval: [
+		{ keys: ["mod+enter"], does: "Give the main answer" },
+		{ keys: ["escape"], does: "Give the answer that turns it down" },
+	],
+	question: [
+		{ keys: ["mod+enter"], does: "In a long answer, send it" },
+	],
+	channel: [
+		{ keys: ["enter"], does: "Editing a message, save it; in the emoji search, react with the first match" },
+		{ keys: ["shift+enter"], does: "Editing a message, start a new line", native: true },
+		{ keys: ["escape"], does: "Cancel the edit" },
+	],
+	"channel-header": [
+		{ keys: ["arrowleft", "arrowright"], does: "Show the previous or the next tab" },
+		{ keys: ["home", "end"], does: "Show the first or the last tab" },
+	],
+	"project-knowledge": [
+		{ keys: ["escape"], does: "Stop editing the instructions" },
+	],
+	terminal: [
+		{ keys: ["mod+s"], does: "In the file editor, save" },
+	],
+	routines: [
+		{ keys: ["mod+s"], does: "Save the routine" },
+	],
+	memory: [
+		{ keys: ["escape"], does: "In the search, clear it" },
+	],
+	skills: [
+		{ keys: ["escape"], does: "In the search, clear it" },
+	],
+	"inline-ai": [
+		{ keys: ["mod+enter"], does: "Keep the suggestion" },
+		{ keys: ["escape"], does: "Stop it while it writes, or discard the suggestion" },
+	],
+	"agent-permissions": [
+		{ keys: ["mod+enter"], does: "Add the rule being written" },
+		{ keys: ["escape"], does: "Stop writing it" },
+	],
+	members: [
+		{ keys: ["escape"], does: "In a confirmation, keep things as they are" },
+	],
+	connections: [
+		{ keys: ["escape"], does: "In a confirmation, keep things as they are" },
+	],
+	secrets: [
+		{ keys: ["escape"], does: "In a confirmation, keep things as they are" },
 	],
 }
 

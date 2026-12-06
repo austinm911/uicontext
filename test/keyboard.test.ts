@@ -63,6 +63,20 @@ describe("Keyboard tables", () => {
 		for (const slug of slugs) expect(hasKeyboard(slug), slug).toBe(keyboardOf(slug) !== undefined)
 	})
 
+	it("cover every piece that takes keys", () => {
+		// pieces whose own source handles keydown but whose page has no table, each with why
+		const noTable: Readonly<Record<string, string>> = {
+			"theme-spec": "its keys belong to the sample screens it renders, not to the theme spec",
+		}
+		const own = (slug: string) => Object.values(catalog).flatMap((entries) => entries[slug]?.slice(2) ?? []).filter((path) => path.endsWith(".ts"))
+		const slugs = Object.values(catalog).flatMap((entries) => Object.keys(entries))
+		const missing = slugs.filter((slug) =>
+			!hasKeyboard(slug) && !Object.hasOwn(noTable, slug)
+			&& own(slug).some((path) => /\.on\(\s*"keydown"/u.test(readFileSync(new URL(`../${path}`, import.meta.url), "utf8"))))
+		expect(missing).toEqual([])
+		for (const slug of Object.keys(noTable)) expect(hasKeyboard(slug), slug).toBe(false)
+	})
+
 	it("share the record views' legend", () => {
 		const does = (slug: string) => (keyboardOf(slug) ?? []).map((row) => row.does)
 		expect(does("record-list")).toContain("Next record")
