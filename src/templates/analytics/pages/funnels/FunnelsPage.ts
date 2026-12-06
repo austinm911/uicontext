@@ -6,21 +6,23 @@ import { AsyncResult } from "effect/reactivity"
 import { chart } from "../../../../charts/chart.stylex.ts"
 import { Funnel, funnelRates } from "../../../../charts/Funnel.ts"
 import { DateRange } from "../../../../dates/DateMath.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame } from "../../../../AppFrame.ts"
 import { count, day, localDate, number, percent, signedPercent } from "../../components/format.ts"
-import { Segment } from "../../domain/Analytics.ts"
+import { type Funnels, Segment } from "../../domain/Analytics.ts"
 import { GetFunnels } from "../../queries/GetFunnels.ts"
+import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsLive } from "../../services/Analytics.ts"
 
 // `/funnels`: where people drop off between visiting and paying, against the period before, and
 // how many of each week's signups are still around in the weeks after. Pick a step to see its
 // conversion from the one before.
 
-const FunnelsPageMessage = UiSchema.TaggedEnum({ PickedStep: { id: Schema.String } })
+const FunnelsPageMessage = UiSchema.TaggedEnum({ PickedStep: { id: Schema.String }, ClickedRetry: {} })
 
 const narrow = "@container (max-width: 640px)"
 const styles = stylex.create({
@@ -63,66 +65,76 @@ export const FunnelsPageNoDeps = Html.component({
 	queries: { funnels: { query: GetFunnels, args: ({ props }) => ({ range: props.range, segment: props.segment }) } },
 }).make({
 	init: () => ({ step: null }),
-	update: { PickedStep: ($, { id }) => $.evolve({ step: $.model.step === id ? null : id }) },
+	update: {
+		PickedStep: ($, { id }) => $.evolve({ step: $.model.step === id ? null : id }),
+		ClickedRetry: ($) => $.run(ReloadReports.make()),
+	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
 		const result = h.queries.funnels
-		if (!AsyncResult.isSuccess(result)) return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
-			h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the funnel", shape: "block" })),
-			h.div.attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading retention", shape: "rows", count: 8 })),
-		))
-		const { steps, previous, cohorts } = result.value
-		if (steps[0]?.users === 0) return h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
-			EmptyState(h, { heading: "h2", title: "No visits in this period", hint: "Pick a longer period, or clear the segment." })))
-		const overall = (list: typeof steps) => (list[0]!.users === 0 ? 0 : list.at(-1)!.users / list[0]!.users)
-		const now = overall(steps)
-		const before = previous[0]?.users === 0 ? null : overall(previous)
-		const rates = funnelRates(steps.map((s) => ({ id: s.id, label: s.label, value: s.users })))
-		const picked = model.step === null ? undefined : rates.find((r) => r.id === model.step)
-		return h.div.attrs({ "aria-busy": result.waiting ? "true" : undefined, ...sx(frame.scroll) }).children(h.div.attrs(sx(styles.body)).children(
-			h.section.attrs({ "aria-labelledby": "funnel", ...sx(styles.card) }).children(
-				h.div.attrs(sx(styles.head)).children(
-					h.h2.attrs({ id: "funnel", ...sx(styles.title) }).children("Signup to paid"),
-					h.p.attrs(sx(styles.sub)).children(
-						h.span.attrs(sx(styles.figure)).children(percent(now, 2)), " of visitors upgrade",
-						h.props.compare && before !== null && h.span.attrs(sx(now >= before ? styles.up : styles.down)).children(` (${signedPercent(before === 0 ? 0 : (now - before) / before)} vs the period before)`),
+		const ready = ({ steps, previous, cohorts }: Funnels) => {
+			const overall = (list: typeof steps) => (list[0]!.users === 0 ? 0 : list.at(-1)!.users / list[0]!.users)
+			const now = overall(steps)
+			const before = previous[0]?.users === 0 ? null : overall(previous)
+			const rates = funnelRates(steps.map((s) => ({ id: s.id, label: s.label, value: s.users })))
+			const picked = model.step === null ? undefined : rates.find((r) => r.id === model.step)
+			return [
+				h.section.key("funnel").attrs({ "aria-labelledby": "funnel", ...sx(styles.card) }).children(
+					h.div.attrs(sx(styles.head)).children(
+						h.h2.attrs({ id: "funnel", ...sx(styles.title) }).children("Signup to paid"),
+						h.p.attrs(sx(styles.sub)).children(
+							h.span.attrs(sx(styles.figure)).children(percent(now, 2)), " of visitors upgrade",
+							h.props.compare && before !== null && h.span.attrs(sx(now >= before ? styles.up : styles.down)).children(` (${signedPercent(before === 0 ? 0 : (now - before) / before)} vs the period before)`),
+						),
 					),
+					Funnel(h, {
+						label: "Signup to paid funnel",
+						steps: steps.map((s) => ({ id: s.id, label: s.label, value: s.users })),
+						...(model.step === null ? {} : { selected: model.step }),
+						select: (id) => FunnelsPageMessage.PickedStep({ id }),
+						locale: "en-US",
+					}),
+					h.p.attrs({ "aria-live": "polite", ...sx(styles.sub) }).children(picked === undefined
+						? "Pick a step to see how many made it from the one before."
+						: `${count(steps.find((s) => s.id === picked.id)?.users ?? 0, "person", "people")} reached “${picked.label}”.`),
 				),
-				Funnel(h, {
-					label: "Signup to paid funnel",
-					steps: steps.map((s) => ({ id: s.id, label: s.label, value: s.users })),
-					...(model.step === null ? {} : { selected: model.step }),
-					select: (id) => FunnelsPageMessage.PickedStep({ id }),
-					locale: "en-US",
-				}),
-				h.p.attrs({ "aria-live": "polite", ...sx(styles.sub) }).children(picked === undefined
-					? "Pick a step to see how many made it from the one before."
-					: `${count(steps.find((s) => s.id === picked.id)?.users ?? 0, "person", "people")} reached “${picked.label}”.`),
-			),
-			h.section.attrs({ "aria-labelledby": "retention", ...sx(styles.card) }).children(
-				h.div.attrs(sx(styles.head)).children(
-					h.h2.attrs({ id: "retention", ...sx(styles.title) }).children("Weekly retention"),
-					h.div.attrs({ "aria-hidden": "true", ...sx(styles.legend) }).children("Fewer", [styles.l0, styles.l1, styles.l2, styles.l3, styles.l4, styles.l5].map((l, i) => h.span.key(String(i)).attrs(sx(styles.swatch, l))), "More"),
-				),
-				h.p.attrs(sx(styles.sub)).children("Each row is a week’s signups; each cell, the share of them active that many weeks later."),
-				h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
-					h.caption.attrs(sx(styles.srOnly)).children("Weekly retention by signup week"),
-					h.thead.children(h.tr.children(
-						h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Signed up"),
-						h.th.attrs({ scope: "col", ...sx(styles.th) }).children("People"),
-						Array.from({ length: 8 }, (_, w) => h.th.key(String(w)).attrs({ scope: "col", ...sx(styles.th) }).children(w === 0 ? "Week 0" : `${w}`)),
+				h.section.key("retention").attrs({ "aria-labelledby": "retention", ...sx(styles.card) }).children(
+					h.div.attrs(sx(styles.head)).children(
+						h.h2.attrs({ id: "retention", ...sx(styles.title) }).children("Weekly retention"),
+						h.div.attrs({ "aria-hidden": "true", ...sx(styles.legend) }).children("Fewer", [styles.l0, styles.l1, styles.l2, styles.l3, styles.l4, styles.l5].map((l, i) => h.span.key(String(i)).attrs(sx(styles.swatch, l))), "More"),
+					),
+					h.p.attrs(sx(styles.sub)).children("Each row is a week’s signups; each cell, the share of them active that many weeks later."),
+					h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
+						h.caption.attrs(sx(styles.srOnly)).children("Weekly retention by signup week"),
+						h.thead.children(h.tr.children(
+							h.th.attrs({ scope: "col", ...sx(styles.th, styles.thStart) }).children("Signed up"),
+							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("People"),
+							Array.from({ length: 8 }, (_, w) => h.th.key(String(w)).attrs({ scope: "col", ...sx(styles.th) }).children(w === 0 ? "Week 0" : `${w}`)),
+						)),
+						h.tbody.children(cohorts.map((c) => h.tr.key(c.week).children(
+							h.th.attrs({ scope: "row", ...sx(styles.week) }).children(`Week of ${day(c.week, today)}`),
+							h.td.attrs(sx(styles.users)).children(number(c.users)),
+							c.retained.map((share, w) => h.td.key(String(w)).attrs({
+								title: share === null ? "Not yet" : `${percent(share, 1)} active in week ${w}`,
+								...sx(styles.cell, share === null ? styles.empty : level(share)),
+							}).children(share === null ? "" : percent(share, 0))),
+						))),
 					)),
-					h.tbody.children(cohorts.map((c) => h.tr.key(c.week).children(
-						h.th.attrs({ scope: "row", ...sx(styles.week) }).children(`Week of ${day(c.week, today)}`),
-						h.td.attrs(sx(styles.users)).children(number(c.users)),
-						c.retained.map((share, w) => h.td.key(String(w)).attrs({
-							title: share === null ? "Not yet" : `${percent(share, 1)} active in week ${w}`,
-							...sx(styles.cell, share === null ? styles.empty : level(share)),
-						}).children(share === null ? "" : percent(share, 0))),
-					))),
-				)),
-			),
-		))
+				),
+			]
+		}
+		return h.div.attrs({ "aria-busy": AsyncResult.isSuccess(result) && result.waiting ? "true" : undefined, ...sx(frame.scroll) }).children(h.div.attrs(sx(styles.body)).children(QueryView(h, result, {
+			label: "Loading the funnel",
+			loading: () => [
+				h.div.key("funnel").attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading the funnel", shape: "block" })),
+				h.div.key("retention").attrs(sx(styles.card)).children(SkeletonList(h, { label: "Loading retention", shape: "rows", count: 8 })),
+			],
+			isEmpty: ({ steps }) => steps[0]?.users === 0,
+			empty: () => EmptyState(h, { heading: "h2", title: "No visits in this period", hint: "Pick a longer period, or clear the segment." }),
+			copy: { Unreachable: "Couldn’t load the funnel." },
+			retry: FunnelsPageMessage.ClickedRetry(),
+			ready,
+		})))
 	},
 })
 

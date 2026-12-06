@@ -2,12 +2,12 @@ import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Redacted, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { ApiAccess, ApiKeys } from "../../../../blocks/saas/ApiKeys.ts"
 import { Billing } from "../../../../blocks/saas/Billing.ts"
 import { TeamSettings } from "../../../../blocks/saas/TeamSettings.ts"
 import { accepted, Outcome, pending, refused } from "../../../../domain/Outcome.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { sx } from "../../../../Sx.ts"
@@ -15,6 +15,7 @@ import { space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { me, project, SettingsTag } from "../../domain/Analytics.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ReloadReports } from "../../queries/ReloadReports.ts"
 import { AnalyticsRoute, SIDEBAR } from "../../routes.ts"
 import { Analytics, AnalyticsLive } from "../../services/Analytics.ts"
 import { only } from "../../../../Emit.ts"
@@ -39,6 +40,7 @@ const SettingsPageMessage = UiSchema.TaggedEnum({
 	RequestedResume: {},
 	SucceededChange: { request: Schema.String, secret: Schema.NullOr(Schema.Redacted(Schema.String)) },
 	FailedChange: { request: Schema.String, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 const Change = Schema.Union([
@@ -126,64 +128,69 @@ export const SettingsPageNoDeps = Html.component({
 				created: (c) => (secret === null ? c : { name: $.model.draftKey ?? "New key", value: secret }),
 			}),
 		FailedChange: ($, { request, reason }) => $.evolve({ outcome: refused(request, reason) }),
+		ClickedRetry: ($) => $.run(ReloadReports.make()),
 	},
 	view: (h, model) => {
 		const tab: Tab = Schema.is(Tab)(h.props.tab) ? h.props.tab : "team"
 		const result = h.queries.workspace
-		const panel = (value: Tab) => {
-			if (!AsyncResult.isSuccess(result)) return SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 })
-			const w = result.value
-			switch (value) {
-				case "team": return TeamSettings(h, {
-					props: {
-						people: w.members,
-						roles: [
-							{ value: "owner", label: "Owner", description: "Everything, including billing." },
-							{ value: "admin", label: "Admin", description: "Manage members, keys and settings." },
-							{ value: "member", label: "Member", description: "Build reports and dashboards." },
-							{ value: "viewer", label: "Viewer", description: "Read reports. Doesn’t take a seat." },
-						],
-						me: me.id,
-						editable: w.members.filter((m) => m.id !== me.id).map((m) => m.id),
-						removable: w.members.filter((m) => m.id !== me.id).map((m) => m.id),
-						invitations: w.invitations,
-						inviteRoles: ["member", "admin", "viewer"],
-						seats: { used: w.members.filter((m) => m.role !== "viewer").length, limit: w.plan.seats },
-						invitation: model.outcome?._tag === "Accepted" && model.outcome.request === "invite" ? Redacted.make("https://larkspur.example/join/7Qm2-k9Xp") : null,
-						outcome: model.outcome,
-					},
-					onEmit: only({
-						RequestedInvite: ({ email, role }) => SettingsPageMessage.RequestedInvite({ email, role }),
-						RequestedRole: ({ person, role }) => SettingsPageMessage.RequestedRole({ person, role }),
-						RequestedRemove: ({ person }) => SettingsPageMessage.RequestedRemove({ person }),
-						RequestedRevoke: ({ invitation }) => SettingsPageMessage.RequestedRevokeInvitation({ invitation }),
-						RequestedAddSeats: () => SettingsPageMessage.SelectedTab({ tab: "billing" }),
-					}),
-				})
-				case "keys": return ApiKeys(h, {
-					props: { keys: w.keys, created: model.created === null ? null : model.created, outcome: model.outcome },
-					onEmit: {
-						RequestedCreate: ({ name, access, expires }) => SettingsPageMessage.RequestedCreateKey({ name, access, expires }),
-						RequestedRevoke: ({ id }) => SettingsPageMessage.RequestedRevokeKey({ id }),
-						RequestedForgetCreated: () => SettingsPageMessage.RequestedForgetKey(),
-					},
-				})
-				case "billing": return Billing(h, {
-					props: {
-						currency: "USD", plan: w.plan, card: { brand: "Visa", last4: "4242", expires: "08/28" }, billingEmail: "billing@larkspur.studio", invoices: w.invoices,
-						usage: [
-							{ id: "events", label: "Events this month", used: w.eventsThisMonth, limit: 10_000_000, unit: "events", resets: "Resets Dec 1" },
-							{ id: "seats", label: "Seats", used: w.members.filter((m) => m.role !== "viewer").length, limit: w.plan.seats, unit: "seats" },
-						],
-						outcome: model.outcome, locale: "en-US",
-					},
-					onEmit: only({
-						RequestedCancel: () => SettingsPageMessage.RequestedCancel(),
-						RequestedResume: () => SettingsPageMessage.RequestedResume(),
-					}),
-				})
-			}
-		}
+		const panel = (value: Tab) => QueryView(h, result, {
+			label: "Loading settings",
+			loading: () => SkeletonList(h, { label: "Loading settings", shape: "rows", count: 5 }),
+			copy: { Unreachable: "Couldn’t load settings." },
+			retry: SettingsPageMessage.ClickedRetry(),
+			ready: (w) => {
+				switch (value) {
+					case "team": return TeamSettings(h, {
+						props: {
+							people: w.members,
+							roles: [
+								{ value: "owner", label: "Owner", description: "Everything, including billing." },
+								{ value: "admin", label: "Admin", description: "Manage members, keys and settings." },
+								{ value: "member", label: "Member", description: "Build reports and dashboards." },
+								{ value: "viewer", label: "Viewer", description: "Read reports. Doesn’t take a seat." },
+							],
+							me: me.id,
+							editable: w.members.filter((m) => m.id !== me.id).map((m) => m.id),
+							removable: w.members.filter((m) => m.id !== me.id).map((m) => m.id),
+							invitations: w.invitations,
+							inviteRoles: ["member", "admin", "viewer"],
+							seats: { used: w.members.filter((m) => m.role !== "viewer").length, limit: w.plan.seats },
+							invitation: model.outcome?._tag === "Accepted" && model.outcome.request === "invite" ? Redacted.make("https://larkspur.example/join/7Qm2-k9Xp") : null,
+							outcome: model.outcome,
+						},
+						onEmit: only({
+							RequestedInvite: ({ email, role }) => SettingsPageMessage.RequestedInvite({ email, role }),
+							RequestedRole: ({ person, role }) => SettingsPageMessage.RequestedRole({ person, role }),
+							RequestedRemove: ({ person }) => SettingsPageMessage.RequestedRemove({ person }),
+							RequestedRevoke: ({ invitation }) => SettingsPageMessage.RequestedRevokeInvitation({ invitation }),
+							RequestedAddSeats: () => SettingsPageMessage.SelectedTab({ tab: "billing" }),
+						}),
+					})
+					case "keys": return ApiKeys(h, {
+						props: { keys: w.keys, created: model.created === null ? null : model.created, outcome: model.outcome },
+						onEmit: {
+							RequestedCreate: ({ name, access, expires }) => SettingsPageMessage.RequestedCreateKey({ name, access, expires }),
+							RequestedRevoke: ({ id }) => SettingsPageMessage.RequestedRevokeKey({ id }),
+							RequestedForgetCreated: () => SettingsPageMessage.RequestedForgetKey(),
+						},
+					})
+					case "billing": return Billing(h, {
+						props: {
+							currency: "USD", plan: w.plan, card: { brand: "Visa", last4: "4242", expires: "08/28" }, billingEmail: "billing@larkspur.studio", invoices: w.invoices,
+							usage: [
+								{ id: "events", label: "Events this month", used: w.eventsThisMonth, limit: 10_000_000, unit: "events", resets: "Resets Dec 1" },
+								{ id: "seats", label: "Seats", used: w.members.filter((m) => m.role !== "viewer").length, limit: w.plan.seats, unit: "seats" },
+							],
+							outcome: model.outcome, locale: "en-US",
+						},
+						onEmit: only({
+							RequestedCancel: () => SettingsPageMessage.RequestedCancel(),
+							RequestedResume: () => SettingsPageMessage.RequestedResume(),
+						}),
+					})
+				}
+			},
+		})
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: project.name, href: AnalyticsRoute.print(AnalyticsRoute.Overview()) }, { label: "Settings" }] }),
 			h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(Tabs(h, {
