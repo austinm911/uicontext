@@ -315,7 +315,7 @@ export const PromptTemplate = Html.component({
 								h.div.attrs(sx(styles.varInfo)).children(
 									h.div.attrs(sx(styles.varTop)).children(
 										h.button
-											.attrs({ type: "button", "data-insert": v.name, "aria-label": t(h, "promptTemplate.insertName", { name: v.name }), ...sx(styles.insert) })
+											.attrs({ type: "button", "data-insert": v.name, "aria-label": t(h, "promptTemplate.insertName", { token: `{{${v.name}}}` }), ...sx(styles.insert) })
 											.children(h.span.attrs({ "aria-hidden": "true", ...sx(styles.plus) }).children("+"), `{{${v.name}}}`),
 										v.unknown ? h.span.attrs(sx(styles.unknownTag)).children("Unknown") : null,
 										h.span.attrs(sx(styles.uses, n === 0 && styles.unused)).children(n === 0 ? "Not used" : `Used ${formatCount(n, "time", undefined, props.locale)}`),

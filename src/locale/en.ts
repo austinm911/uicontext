@@ -625,7 +625,7 @@ export const en = {
 	"projectKnowledge.remove": "Remove",
 	"projectKnowledge.removeName": "Remove {name}",
 	"promptSuggestions.suggestions": "Suggestions",
-	"promptTemplate.insertName": "Insert {{{name}}}",
+	"promptTemplate.insertName": "Insert {token}",
 	"promptTemplate.sampleForName": "Sample for {name}",
 	"promptTemplate.sampleValue": "Sample value",
 	"property.beingFilled": "Being filled",

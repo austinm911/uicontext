@@ -626,7 +626,7 @@ export const de: Translation = {
 	"projectKnowledge.remove": "Entfernen",
 	"projectKnowledge.removeName": "{name} entfernen",
 	"promptSuggestions.suggestions": "Vorschläge",
-	"promptTemplate.insertName": "{{{name}}} einfügen",
+	"promptTemplate.insertName": "{token} einfügen",
 	"promptTemplate.sampleForName": "Beispiel für {name}",
 	"promptTemplate.sampleValue": "Beispielwert",
 	"property.beingFilled": "Wird ausgefüllt",
