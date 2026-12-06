@@ -2026,6 +2026,7 @@ export const ja: Translation = {
 	"pullRequest.thingBlocksMerging": "マージを妨げている項目が 1 件あります",
 	"qrCode.thisIsTooLong": "QR コードにするには長すぎます。リンクまたはテキストを短くしてください。",
 	"queryView.checkYourConnectionThen": "接続を確認してから、もう一度お試しください。",
+	"queryView.couldnTLoadThis": "読み込めませんでした。",
 	"queryView.loadMore": "さらに読み込む",
 	"queryView.loading": "読み込み中…",
 	"queryView.tryAgain": "再試行",

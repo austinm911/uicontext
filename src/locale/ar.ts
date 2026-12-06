@@ -2299,6 +2299,7 @@ export const ar: Translation = {
 	"pullRequest.thingBlocksMerging": "أمر واحد يمنع الدمج",
 	"qrCode.thisIsTooLong": "النص طويل جدًا لرمز QR. اختصر الرابط أو النص.",
 	"queryView.checkYourConnectionThen": "تحقق من اتصالك، ثم أعد المحاولة.",
+	"queryView.couldnTLoadThis": "تعذّر التحميل.",
 	"queryView.loadMore": "تحميل المزيد",
 	"queryView.loading": "جارٍ التحميل…",
 	"queryView.tryAgain": "إعادة المحاولة",

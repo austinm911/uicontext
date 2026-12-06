@@ -5,7 +5,7 @@ import { Option } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import { Button } from "./Button.ts"
 import { SkeletonList } from "./Skeleton.ts"
-import { EmptyState, type RejectionCopy, sentenceOf } from "./States.ts"
+import { EmptyState, type RejectionCopy, rejectionTag } from "./States.ts"
 import { sx } from "./Sx.ts"
 import { space } from "./tokens.stylex.ts"
 import { labels, localeSource } from "./Locale.ts"
@@ -33,7 +33,7 @@ export interface QueryViewOptions<A, E, M, R = never> {
 	readonly isEmpty?: (value: A) => boolean
 	/** what shows when `isEmpty` holds, such as an EmptyState */
 	readonly empty?: () => View.Input<M, R>
-	/** the app's words for its failures, by rejection tag, as `sentenceOf` takes them */
+	/** the app's words for its failures, by rejection tag: a sentence, or one with its `nextStep` and the retry button's `action` */
 	readonly copy?: Readonly<Record<string, string | RejectionCopy>>
 	/** draws the failure yourself; the default says what failed and offers `retry` */
 	readonly failure?: (error: Option.Option<E>) => View.Input<M, R>
@@ -59,10 +59,13 @@ export const QueryView = <M, A, E, R = never>(h: Html.H<M>, result: AsyncResult.
 	if (AsyncResult.isFailure(result)) {
 		const error = AsyncResult.error(result)
 		if (options.failure !== undefined) return options.failure(error)
+		const tag = rejectionTag(Option.getOrUndefined(error))
+		const found = tag !== undefined && options.copy !== undefined && Object.hasOwn(options.copy, tag) ? options.copy[tag] : undefined
+		const copy = typeof found === "string" ? { sentence: found } : found
 		return h.div.attrs({ role: "alert", ...sx(options.fill && styles.fill) }).children(EmptyState(h, {
-			title: sentenceOf(options.copy ?? {}, Option.getOrUndefined(error), "Couldn't load this."),
-			hint: t(h, "queryView.checkYourConnectionThen"),
-			...(options.retry === undefined ? {} : { actions: [Button(h, { size: "sm" }).on("click", options.retry).children(t(h, "queryView.tryAgain"))] }),
+			title: copy?.sentence ?? t(h, "queryView.couldnTLoadThis"),
+			hint: copy?.nextStep ?? t(h, "queryView.checkYourConnectionThen"),
+			...(options.retry === undefined ? {} : { actions: [Button(h, { size: "sm" }).on("click", options.retry).children(copy?.action ?? t(h, "queryView.tryAgain"))] }),
 		}))
 	}
 	return options.loading?.() ?? SkeletonList(h, { label: options.label, shape: "rows", count: 6 })

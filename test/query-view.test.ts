@@ -32,6 +32,23 @@ describe("query view", () => {
 		expect(html).not.toContain("No notes yet")
 	})
 
+	it("says the app's next step and names its button, when its copy has them", async () => {
+		const Message = UiSchema.TaggedEnum({ ClickedRetry: {} })
+		const html = await ssr(Html.component({ name: "Page", model: Schema.Struct({}), message: Message }).make({
+			init: () => ({}),
+			update: { ClickedRetry: ($) => $.model },
+			view: (h) => h.div.children(QueryView(h, AsyncResult.fail({ _tag: "Unreachable" } as const), {
+				label: "Loading notes",
+				copy: { Unreachable: { sentence: "Couldn't reach the clinic.", nextStep: "Check the VPN.", action: "Reconnect" } },
+				retry: Message.ClickedRetry(),
+				ready: () => h.p.children("ready"),
+			})),
+		}), {})
+		expect(textOf(html)).toContain("Check the VPN.")
+		expect(textOf(html)).toContain("Reconnect")
+		expect(textOf(html)).not.toContain("Check your connection")
+	})
+
 	it("shows the empty state when the value is empty, and the content when it isn't", async () => {
 		expect(await show(AsyncResult.success([]))).toContain("No notes yet")
 		const ready = await show(AsyncResult.success(["Call Ana"], { waiting: true }))
