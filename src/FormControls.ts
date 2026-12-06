@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { iconStroke } from "./IconStroke.ts"
+import { FieldMessage } from "./FieldMessage.ts"
 import { labels, localeSource } from "./Locale.ts"
 import { formControlsLabels } from "./locale/en/formControls.ts"
 
@@ -18,9 +18,6 @@ const chevron =
 
 // the hover hairline: a step from the resting one toward the text color
 const controlHover = `color-mix(in srgb, ${color.controlLine} 50%, ${color.fg})`
-
-
-const spin = stylex.keyframes({ to: { transform: "rotate(360deg)" } })
 
 const styles = stylex.create({
 	field: { display: "grid", gap: space.sm, minInlineSize: 0 },
@@ -43,23 +40,8 @@ const styles = stylex.create({
 	hintOver: { color: color.danger },
 	mark: { marginInlineStart: space.xxs, color: color.danger, fontWeight: 500 },
 	optional: { marginInlineStart: space.xs, color: color.muted, fontWeight: 400 },
-	status: { display: "flex", alignItems: "center", gap: space.xs, margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
-	statusSuccess: { color: color.success },
-	icon: { flexShrink: 0 },
-	errorIcon: { marginBlockStart: 2 },
-	spin: {
-		animationName: { default: spin, "@media (prefers-reduced-motion: reduce)": "none" },
-		animationDuration: "0.8s",
-		animationTimingFunction: "linear",
-		animationIterationCount: "infinite",
-	},
 	inlineLabel: { gridRow: "1", fontWeight: 400, fontSize: font.base, lineHeight: 1.4, cursor: "pointer" },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
-	error: { display: "flex", alignItems: "flex-start", gap: space.xs, margin: 0, color: color.danger, fontSize: font.sm, overflowWrap: "anywhere" },
-	// the error's line, held open while there's no error, so the first error doesn't move what's below
-	// a line of its text, or the 14px icon nudged 2px down where that is taller
-	reserved: { margin: 0, fontSize: font.sm, minBlockSize: "max(1lh, 16px)" },
-	empty: { position: "absolute", margin: 0, width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" },
 	// inside InputAddons or InputGroup (marked `data-control-frame` with StyleX's default marker) the
 	// group draws the frame and focus ring, so the field drops its own and fills the group
 	control: {
@@ -344,28 +326,7 @@ export const FormField = <M, C extends View.Input<M, unknown>>(
 			? null
 			: h.p.attrs({ id: descriptionId, ...sx(styles.description, text) }).children(description),
 		// one live line under the control: the error, or while there's none, where a check stands
-		h.p.attrs({
-			id: `${id}-error`,
-			role: "status",
-			...sx(
-				tone === undefined ? (reserve ? styles.reserved : styles.empty) : tone === "error" ? styles.error : styles.status,
-				tone === "success" && styles.statusSuccess,
-				tone !== undefined && text,
-			),
-		}).children(tone === undefined ? null : [StatusIcon(h, tone), h.span.children(error ?? status?.text ?? "")]),
+		FieldMessage(h, { id: `${id}-error`, text: error || status?.text, tone: tone ?? "error", reserve, style: text || undefined }),
 	)
 }
 
-const StatusIcon = <M>(h: Pick<Html.H<M>, "svg" | "path" | "circle">, tone: "pending" | "success" | "error") =>
-	h.svg
-		.attrs({ width: "14", height: "14", viewBox: "0 0 14 14", fill: "none", "aria-hidden": "true", ...sx(styles.icon, tone === "error" && styles.errorIcon, tone === "pending" && styles.spin) })
-		.children(
-			tone === "pending"
-				? h.path.attrs({ d: "M12 7a5 5 0 1 1-5-5", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160) })
-				: tone === "success"
-					? h.path.attrs({ d: "M3 7.4l2.6 2.6L11 4.6", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", ...sx(iconStroke.w180) })
-					: [
-							h.circle.attrs({ cx: "7", cy: "7", r: "5.5", stroke: "currentColor", "stroke-width": "1.4", ...sx(iconStroke.w140) }),
-							h.path.attrs({ d: "M7 4.2v3.3M7 9.6v.1", stroke: "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", ...sx(iconStroke.w160) }),
-						],
-		)

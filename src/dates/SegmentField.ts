@@ -1,4 +1,5 @@
 import { Component, UiSchema } from "effect/ui"
+import { FieldMessage } from "../FieldMessage.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
@@ -148,7 +149,6 @@ const styles = stylex.create({
 	},
 	clearHidden: { visibility: "hidden" },
 	description: { margin: 0, color: color.muted, fontSize: font.sm, overflowWrap: "anywhere" },
-	message: { margin: 0, color: color.danger, fontSize: font.sm, overflowWrap: "anywhere" },
 })
 
 /** Field width: each part's placeholder plus its padding, so the field never jumps as it fills. */
@@ -585,7 +585,7 @@ export const makeSegmentField = (name: string, kind: FieldKind) =>
 						h.div.attrs(sx(styles.end)).children(h.slots.end),
 					),
 				p.description === undefined ? null : h.p.attrs({ id: descriptionId, ...sx(styles.description) }).children(p.description),
-				h.p.attrs({ id: messageId, "aria-live": "polite", ...sx(invalid ? styles.message : styles.hidden) }).children(invalid ? shown : ""),
+				FieldMessage(h, { id: messageId, text: shown, reserve: p.required === true }),
 				p.name === undefined ? null : h.input.attrs({ type: "hidden", name: p.name, value: kind === "date" || kind === "time" ? (p.value ?? "") : "" }).disabled(disabled),
 			)
 		},

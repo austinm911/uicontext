@@ -9,6 +9,7 @@ import { sx } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatTimeOfDay, IsoTime, minutesOf, parseTime, timeSlots, uses12Hour } from "./dates/DateMath.ts"
 import { makeSegmentField } from "./dates/SegmentField.ts"
+import { FieldMessage } from "./FieldMessage.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { labels, localeSource, withLocale } from "./Locale.ts"
@@ -128,7 +129,6 @@ const styles = stylex.create({
 	check: { color: color.muted, fontSize: font.sm },
 	empty: { paddingBlock: { default: space.md, ":empty": 0 }, paddingInline: space.md, fontSize: font.sm, color: color.muted },
 	description: { margin: 0, color: color.muted, fontSize: font.sm },
-	message: { margin: 0, color: color.danger, fontSize: font.sm },
 })
 
 export const TimePickerProps = Schema.Struct({
@@ -330,7 +330,8 @@ export const TimePicker = Html.component({
 					combobox.inputGroup(h.div.attrs({ "data-field-control": id, ...sx(styles.group, (p.readOnly === true || p.disabled === true) && styles.groupQuiet, problem != null && styles.groupInvalid) })).children(
 						h.span.attrs(sx(styles.icon)).children(svg("M8 4.5V8l2.25 1.5M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0z")),
 						combobox.input(h.input.attrs({
-							placeholder: p.placeholder ?? (hour12 ? t(h, "timePicker.am") : "09:30"),
+							// the locale's shape with no digits ("--:--", "--:-- AM"), so it can't pass for a value
+							placeholder: p.placeholder ?? label(withLocale(h, p), "09:30").replace(/\p{Nd}+/gu, "--"),
 							autocomplete: "off",
 							spellcheck: "false",
 							enterkeyhint: "done",
@@ -343,7 +344,7 @@ export const TimePicker = Html.component({
 						),
 					),
 					p.description === undefined ? null : h.p.attrs({ id: `${id}-description`, ...sx(styles.description) }).children(p.description),
-					h.p.attrs({ id: `${id}-message`, "aria-live": "polite", ...sx(problem != null ? styles.message : styles.hidden) }).children(problem ?? ""),
+					FieldMessage(h, { id: `${id}-message`, text: problem, reserve: p.required === true }),
 					combobox.positioner(h.div.attrs(sx(styles.positioner))).children(
 						combobox.popup(h.div.attrs({ "data-instant": model.instant ? "" : undefined, ...sx(motionStyles.popup, styles.popup) })).children(
 							combobox.empty(h.div.attrs(sx(styles.empty))).children(t(h, "timePicker.typeATimeLike", { value: (hour12 ? t(h, "timePicker.pmP") : "21:30") })),
