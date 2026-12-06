@@ -743,7 +743,7 @@ const styles = stylex.create({
 	eventLine: { fontSize: font.xs, lineHeight: "14px", color: color.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontVariantNumeric: "tabular-nums" },
 	// a 15-minute event is 10 to 12px tall: no padding, a tighter line, centered, and a corner small
 	// enough that the color bar stays straight
-	eventTiny: { paddingBlock: 0, gap: 0, fontSize: 10, lineHeight: "11px", justifyContent: "center", borderRadius: 2 },
+	eventTiny: { paddingBlock: 0, gap: 0, fontSize: 10, lineHeight: "11px", justifyContent: "center", borderRadius: `calc(${corner.tag} / 2)` },
 	eventOneLineTiny: { fontSize: 10, lineHeight: "11px" },
 	eventOneLine: { display: "flex", alignItems: "baseline", gap: space.xs, minWidth: 0, fontSize: font.xs, lineHeight: "14px", whiteSpace: "nowrap", overflow: "hidden" },
 	eventOneTitle: { fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flexShrink: 1, flexGrow: 0 },
