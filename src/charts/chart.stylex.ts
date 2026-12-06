@@ -38,5 +38,8 @@ export const chart = stylex.defineVars({
 	quiet: "light-dark(#c4c4cc, #4b4b55)",
 })
 
-/** The color of the series being drawn. Each slot theme sets it for the marks inside. */
+/**
+ * The color of the series being drawn. Each slot theme sets it for the marks inside.
+ * @styling
+ */
 export const series = stylex.defineVars({ color: "light-dark(#257de0, #338ced)" })
