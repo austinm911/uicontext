@@ -120,6 +120,32 @@ describe("time grid", () => {
 	})
 })
 
+const ViewsHost = Html.component({ name: "ViewsHost", model: Schema.Struct({}), message: GridMessage }).make({
+	init: () => ({}),
+	update: { CreatedGrid: ($) => $.model, ChangedGrid: ($) => $.model },
+	view: (h) =>
+		h.div.attrs({ style: "display:flex;flex-direction:column;height:100%" }).children(
+			TimeGrid(h, {
+				// the now line crosses the review, which runs 10:00 to 11:00 on the 7th
+				props: { label: "Week", views: ["day", "week"], occurrences: expandEvents(events, "2026-12-01T00:00:00Z", "2026-12-20T00:00:00Z"), date: "2026-12-07", view: "week", timeZone: NY, now: at("2026-12-07", "10:20"), weekStart: 1, locale: "en-US", scrollTo: 0 },
+				onEmit: { RequestedDate: () => undefined, RequestedView: () => undefined },
+			}),
+		),
+})
+
+describe("time grid views and now line", () => {
+	it("offers only the spans it's given, and draws the now line beneath events", async () => {
+		const mounted = mount(ViewsHost, {}, { width: 1100, height: 1400 })
+		dispose = mounted.dispose
+		const review = await find<HTMLElement>(mounted.root, '[data-tg-occurrence="review"]')
+		const radios = [...mounted.root.querySelectorAll('[role="radio"]')].map((r) => r.textContent)
+		expect(radios).toEqual(["Day", "Week"])
+		const line = mounted.root.querySelector("[data-tg-now]")
+		const z = (el: Element | null | undefined) => Number(el === null || el === undefined ? NaN : getComputedStyle(el).zIndex)
+		expect(z(line)).toBeLessThan(z(review))
+	})
+})
+
 const BookMessage = UiSchema.TaggedEnum({
 	RequestedBooking: { request: Schema.String, start: Schema.String, end: Schema.String, duration: Schema.Int, timeZone: Schema.String, details: BookingDetails },
 })
