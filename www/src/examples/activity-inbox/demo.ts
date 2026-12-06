@@ -13,7 +13,7 @@ const styles = stylex.create({
 })
 
 const Message = UiSchema.TaggedEnum({
-	ChoseFilter: { filter: ActivityFilter },
+	PickedFilter: { filter: ActivityFilter },
 	ReadItems: { ids: Schema.Array(Schema.String) },
 })
 
@@ -25,14 +25,14 @@ export const MyActivity = Html.component({
 }).make({
 	init: () => ({ items: activity, filter: "all" as const }),
 	update: {
-		ChoseFilter: ($, { filter }) => $.evolve({ filter }),
+		PickedFilter: ($, { filter }) => $.evolve({ filter }),
 		ReadItems: ($, { ids }) => $.evolve({ items: (all) => all.map((i) => (ids.includes(i.id) ? { ...i, unread: false } : i)) }),
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(ActivityInbox(h, {
 			props: { items: model.items, filter: model.filter, now },
 			onEmit: {
-				RequestedFilter: ({ filter }) => Message.ChoseFilter({ filter }),
+				RequestedFilter: ({ filter }) => Message.PickedFilter({ filter }),
 				RequestedMarkRead: ({ id }) => Message.ReadItems({ ids: [id] }),
 				RequestedMarkAllRead: ({ ids }) => Message.ReadItems({ ids }),
 			},

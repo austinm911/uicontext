@@ -17,7 +17,7 @@ import { UsageMeter } from "../../../../Usage.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Tabs } from "../../../../Tabs.ts"
 import { Switch } from "../../../../Switch.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { frame, PageBar, FrameIcon } from "../../../../AppFrame.ts"
@@ -368,7 +368,7 @@ export const HistoryPageNoDeps = Html.component({
 				style: styles.page,
 				toolbarStyle: styles.tabs,
 				panelStyle: styles.panel,
-				beforePanels: model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(Callout(h, { tone: "neutral" }, model.notice)),
+				beforePanels: h.div.key("notice").attrs({ ...sx(liveRegion.quiet), role: "status" }).children(model.notice !== null ? Callout(h, { tone: "neutral" }, model.notice) : null),
 				panel: (tab) => tab === "usage"
 				? UsageTab(h, h.queries.usage, now, retry)
 				: [
@@ -390,8 +390,8 @@ export const HistoryPageNoDeps = Html.component({
 					),
 					h.div.key("split").attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list, search.run !== undefined && styles.away)).children(
-							AsyncResult.isSuccess(history) && h.p.attrs({ role: "status", ...sx(styles.count) }).children(
-								`${plural(shown.length, "run", "runs", localeOf(h, undefined) ?? "en-US")}${chips.length > 0 ? ` of ${formatNumber(entries.length, localeOf(h, undefined) ?? "en-US")}` : ""}`),
+							h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.count) }).children(
+								AsyncResult.isSuccess(history) ? `${plural(shown.length, "run", "runs", localeOf(h, undefined) ?? "en-US")}${chips.length > 0 ? ` of ${formatNumber(entries.length, localeOf(h, undefined) ?? "en-US")}` : ""}` : null),
 							QueryView(h, history, {
 								label: "Loading runs",
 								fill: true,

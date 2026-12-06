@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { DeliverableCard, DeliverableViewer } from "../../../../src/Deliverable.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, corner, space } from "../../../../src/tokens.stylex.ts"
 import { deck } from "./files.ts"
 
@@ -37,7 +37,7 @@ export const UpdatedDeck = Html.component({
 	},
 	view: (h, model) => h.div.attrs(sx(styles.frame)).children(
 		DeliverableCard(h, { name: "Halden-Account-Plan.pptx", content: deck, open: model.open, onOpen: Message.ClickedOpen(), onDownload: Message.ClickedDownload() }),
-		model.downloads > 0 && h.p.attrs({ role: "status", ...sx(styles.note) }).children(`Downloaded ${model.downloads === 1 ? "once" : `${model.downloads} times`}.`),
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(model.downloads > 0 ? `Downloaded ${model.downloads === 1 ? "once" : `${model.downloads} times`}.` : null),
 		model.open && h.div.attrs(sx(styles.viewer, model.expanded && styles.tall)).children(DeliverableViewer(h, {
 			props: { id: "deck", name: "Halden-Account-Plan.pptx", title: "Halden account plan", content: deck, initialPage: 3, changed: [3], expanded: model.expanded },
 			onEmit: { RequestedClose: () => Message.RequestedClose(), RequestedDownload: () => Message.ClickedDownload(), RequestedExpand: ({ expanded }) => Message.RequestedExpand({ expanded }) },

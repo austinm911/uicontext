@@ -6,7 +6,7 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { CopyButton } from "./CopyButton.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { relativeTime } from "./domain/Time.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -622,7 +622,7 @@ type ViewerModel = typeof ViewerModel.Type
 
 export const ArtifactViewerMessage = UiSchema.TaggedEnum({
 	ClickedAction: { action: Schema.String },
-	ChoseVersion: { version: Schema.String },
+	PickedVersion: { version: Schema.String },
 	ToggledMenu: { open: Schema.Boolean },
 })
 
@@ -630,7 +630,7 @@ export const ArtifactViewerEvents = UiSchema.TaggedEnum({
 	/** the person picked an action, a notice's action, Save or Discard */
 	RequestedAction: { id: Schema.String, action: Schema.String },
 	/** the person picked another version from `versions` */
-	RequestedChooseVersion: { id: Schema.String, version: Schema.String },
+	RequestedPickVersion: { id: Schema.String, version: Schema.String },
 })
 
 const SAVE: ArtifactAction = { id: "save", label: "Save", tone: "accent" }
@@ -682,7 +682,7 @@ const ArtifactViewerAgent = contract({
 				viewerActions(props).find((a) => a.id === m.action)?.consequential === true,
 			target: (_model, props) => ({ id: props.id, version: props.version ?? null, pendingEdits: props.pendingEdits ?? 0 }),
 		},
-		ChoseVersion: {
+		PickedVersion: {
 			description: "Show another version, by id",
 			enabled: (_model, props) => (props.versions ?? []).length > 1,
 			check: (_model, props, m: { readonly version: string }) =>
@@ -708,9 +708,9 @@ export const ArtifactViewer = Html.component({
 			viewerActions($.props).some((a) => a.id === action)
 				? $.evolve({ menuOpen: false }).emit(ArtifactViewerEvents.RequestedAction({ id: $.props.id, action }))
 				: $.evolve({ menuOpen: false }),
-		ChoseVersion: ($, { version }) =>
+		PickedVersion: ($, { version }) =>
 			($.props.versions ?? []).some((v) => v.id === version) && version !== $.props.version
-				? $.emit(ArtifactViewerEvents.RequestedChooseVersion({ id: $.props.id, version }))
+				? $.emit(ArtifactViewerEvents.RequestedPickVersion({ id: $.props.id, version }))
 				: $.model,
 		ToggledMenu: ($, { open }) => $.evolve({ menuOpen: open }),
 	},
@@ -799,7 +799,7 @@ export const ArtifactViewer = Html.component({
 				versions.length > 1 &&
 					h.select
 						.attrs({ "aria-label": t(h, "artifact.version"), ...sx(styles.select) })
-						.on("change", ({ value }) => ArtifactViewerMessage.ChoseVersion({ version: value }))
+						.on("change", ({ value }) => ArtifactViewerMessage.PickedVersion({ version: value }))
 						.children(...versions.map((v) => h.option.key(v.id).attrs({ value: v.id }).selected(v.id === p.version).children(v.label))),
 				...rest.slice(0, 2).map((a) => button(a, "ghost")),
 				rest.length > 2 &&
@@ -833,8 +833,7 @@ export const ArtifactViewer = Html.component({
 							? h.span.attrs(sx(styles.meta)).children(p.origin.label)
 							: h.a.attrs({ href: safeHref(p.origin.href), ...sx(styles.meta, styles.origin) }).children(p.origin.label)),
 					h.span.attrs(sx(styles.spacer)),
-					(p.pendingEdits ?? 0) > 0 &&
-						h.span.attrs({ role: "status", ...sx(styles.meta) }).children(countLabel(h, p.pendingEdits ?? 0, "unsavedEdit")),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.meta) }).children((p.pendingEdits ?? 0) > 0 ? countLabel(h, p.pendingEdits ?? 0, "unsavedEdit") : null),
 					(p.pendingEdits ?? 0) > 0 && button(DISCARD, "ghost", t(h, "artifact.discard")),
 					(p.pendingEdits ?? 0) > 0 && button(SAVE, "solid", t(h, "artifact.save")),
 				),
@@ -1017,7 +1016,7 @@ export const ArtifactPanelEvents = UiSchema.TaggedEnum({
 	/** show the preview or the code */
 	RequestedView: { id: Schema.String, view: Schema.Literals(["preview", "code"]) },
 	/** show another version */
-	RequestedChooseVersion: { id: Schema.String, version: Schema.String },
+	RequestedPickVersion: { id: Schema.String, version: Schema.String },
 	RequestedClose: { id: Schema.String },
 })
 
@@ -1162,7 +1161,7 @@ export const ArtifactPanel = Html.component({
 		ClickedVersion: ($, { direction }) => {
 			const { versions, index } = versionAt($.props)
 			const next = versions[index + (direction === "previous" ? -1 : 1)]
-			return next === undefined ? $.model : $.emit(ArtifactPanelEvents.RequestedChooseVersion({ id: $.props.id, version: next.id }))
+			return next === undefined ? $.model : $.emit(ArtifactPanelEvents.RequestedPickVersion({ id: $.props.id, version: next.id }))
 		},
 		ClickedClose: ($) => $.emit(ArtifactPanelEvents.RequestedClose({ id: $.props.id })),
 	},

@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Progress } from "../../../Progress.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { FREE_SHIPPING, money, moneyExact, type Totals, variantLabel } from "../domain/Shop.ts"
 import type { CartLine } from "../domain/Store.ts"
@@ -108,7 +108,7 @@ export const BagLines = <M>(h: Html.H<M>, options: LinesOptions<M>) =>
 				options.onRemove !== undefined && h.button.attrs({ type: "button", "aria-label": `Remove ${line.title}${label === "" ? "" : `, ${label}`}`, ...sx(styles.remove) })
 					.on("click", options.onRemove(line, index)).children("Remove"),
 			),
-			over && h.p.attrs({ role: "status", ...sx(styles.warn) }).children(line.stock === 0 ? "Sold out. Remove it to check out." : `Only ${line.stock} left. Lower the quantity to check out.`),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.warn) }).children(over ? line.stock === 0 ? "Sold out. Remove it to check out." : `Only ${line.stock} left. Lower the quantity to check out.` : null),
 		)
 	}))
 

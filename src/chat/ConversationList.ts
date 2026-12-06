@@ -8,7 +8,7 @@ import { ChatProject, ConversationSummary } from "../domain/Chat.ts"
 import { conversationRow } from "./chat.stylex.ts"
 import { formatNumber } from "../domain/Format.ts"
 import { motionStyles } from "../Motion.ts"
-import { sx } from "../Sx.ts"
+import { sx, liveRegion } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
@@ -47,7 +47,7 @@ export type ConversationListProps = typeof ConversationListProps.Type
 const RowAction = Schema.Literals(["rename", "pin", "unpin", "share", "delete"])
 
 const ConversationListMessage = UiSchema.TaggedEnum({
-	ChangedQuery: { query: Schema.String },
+	UpdatedQuery: { query: Schema.String },
 	PressedSearchKey: { key: Schema.String },
 	RequestedOpenRowMenu: { trigger: Schema.NullOr(Schema.String) },
 	RequestedCloseRowMenu: {},
@@ -356,7 +356,7 @@ const ConversationListAgent = Agent.contract({
 	},
 	choices: (_model, props) => props.conversations.map((c) => ({ value: c.id, label: c.title })),
 	actions: {
-		ChangedQuery: { description: "Search the chats by title" },
+		UpdatedQuery: { description: "Search the chats by title" },
 		PickedRowAction: {
 			description: "Rename (pass title), pin, unpin, share or delete a chat by its id",
 			consequential: (_model, _props, m: { readonly action: string }) => m.action === "delete",
@@ -390,7 +390,7 @@ export const ConversationList = Html.component({
 	init: () => ({ query: "", menuFor: null, renaming: null, folded: [] }),
 	subscriptions: ($) => [ConversationListAgent($)],
 	update: {
-		ChangedQuery: ($, { query }) => $.evolve({ query }),
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
 		PressedSearchKey: ($, { key }) => (key === "Escape" && $.model.query !== "" ? $.evolve({ query: "" }) : $.model),
 		RequestedOpenRowMenu: ($, { trigger }) => {
 			const id = trigger?.startsWith("conversation-menu-") === true ? trigger.slice("conversation-menu-".length) : null
@@ -581,23 +581,21 @@ export const ConversationList = Html.component({
 							.ref(SearchField)
 							.attrs({ type: "search", placeholder: t(h, "conversationList.searchChats"), "aria-label": t(h, "conversationList.searchChats"), autocomplete: "off", ...sx(styles.search) })
 							.value(model.query)
-							.on("input", ({ value }) => ConversationListMessage.ChangedQuery({ query: value }))
+							.on("input", ({ value }) => ConversationListMessage.UpdatedQuery({ query: value }))
 							.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? ConversationListMessage.PressedSearchKey({ key }) : undefined), { preventDefault: true }),
 					),
 					h.div.attrs(sx(styles.sections)).children(
-						conversations.length === 0
-							? h.p.key("none").attrs(sx(styles.empty)).children(t(h, "conversationList.noChatsYetYour"))
-							: shown.length === 0
-								? h.p.key("none").attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "conversationList.noChatsMatchQuery", { query }))
-								: [
+						conversations.length === 0 && h.p.key("none").attrs(sx(styles.empty)).children(t(h, "conversationList.noChatsYetYour")),
+						h.p.key("no-match").attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(conversations.length > 0 && shown.length === 0 ? t(h, "conversationList.noChatsMatchQuery", { query }) : null),
+						conversations.length > 0 && shown.length > 0 && [
 									section("pinned", "Pinned", pinned),
 									projects.length > 0 && projectSections.some((p) => p !== null) && h.section.key("projects").attrs({ "aria-label": t(h, "conversationList.projects"), ...sx(styles.section) }).children(
 										h.h3.attrs(sx(styles.heading)).children(t(h, "conversationList.projects")),
 										h.ul.attrs(sx(styles.list)).children(...projectSections),
 									),
 									...groups.map((group) => section(`date:${group.label}`, group.label, group.items)),
-								],
-						query !== "" && shown.length > 0 && h.span.key("found").attrs({ role: "status", ...sx(styles.srOnly) }).children(countLabel(h, shown.length, "chat")),
+						],
+						h.span.key("found").attrs({ role: "status", ...sx(liveRegion.quiet, styles.srOnly) }).children((query !== "" && shown.length > 0) ? countLabel(h, shown.length, "chat") : null),
 					),
 					menu.positioner(h.div).attrs(sx(styles.positioner)).children(
 						menu.popup(h.div).attrs(sx(motionStyles.popup, styles.popup)).children(...popup),

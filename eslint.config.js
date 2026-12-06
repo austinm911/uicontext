@@ -407,6 +407,43 @@ const noReachIn = {
 }
 
 /**
+ * A screen reader announces changes to a live region already in the page; one inserted along with its
+ * text is often not heard. Keep a status region mounted and change its text: `.children(done ? msg : null)`, with `liveRegion.quiet`.
+ * `role: "alert"` may arrive with its message.
+ */
+const liveMounted = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const keyName = (p) => (p.key.type === "Identifier" ? p.key.name : p.key.type === "Literal" ? String(p.key.value) : "")
+		const live = (o) => o?.type === "ObjectExpression" && o.properties.some((p) => p.type === "Property" && (
+			(keyName(p) === "role" && p.value.type === "Literal" && p.value.value === "status") || (keyName(p) === "aria-live" && !(p.value.type === "Literal" && p.value.value === "off"))))
+		// the element a branch builds with its text: `h.p.key(k).attrs({ role: "status" }).children(text)`;
+		// a placeholder named only by its label has no text to announce
+		const builtLive = (node) => {
+			let isLive = false
+			let text = false
+			for (let at = node; at?.type === "CallExpression" && at.callee.type === "MemberExpression"; at = at.callee.object) {
+				if (at.callee.property.name === "attrs" && at.arguments.some(live)) isLive = true
+				if (at.callee.property.name === "children") text = true
+			}
+			return isLive && text
+		}
+		const check = (branch) => {
+			if (builtLive(branch)) context.report({ node: branch, message: "Keep the status region in the page and change its text, so its first message is announced too: .children(cond ? message : null), with sx(liveRegion.quiet, ...) so it takes no room while empty." })
+		}
+		return {
+			"LogicalExpression[operator='&&']"(node) { check(node.right) },
+			// a region in both branches stays in the page
+			ConditionalExpression(node) {
+				if (builtLive(node.consequent) && builtLive(node.alternate)) return
+				check(node.consequent)
+				check(node.alternate)
+			},
+		}
+	},
+}
+
+/**
  * Pieces speak the reader's language: English in an aria-label, title, placeholder or alt, or in an
  * element's text, comes from the locale (`t(h, "piece.key")`, with the text in src/locale/en.ts).
  */
@@ -452,8 +489,9 @@ export default [
 			parser: babelParser,
 			parserOptions: { requireConfigFile: false, babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ["typescript"] } } },
 		},
-		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } }, styles: { rules: { "one-sx": oneSx, "no-style-call": noStyleCall, "token-values": tokenValues, "no-style-prop": noStyleProp, "no-class-name": noClassName, "no-reach-in": noReachIn } } },
+		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } }, styles: { rules: { "one-sx": oneSx, "no-style-call": noStyleCall, "token-values": tokenValues, "no-style-prop": noStyleProp, "no-class-name": noClassName, "no-reach-in": noReachIn } }, live: { rules: { mounted: liveMounted } } },
 		rules: {
+			"live/mounted": "error",
 			"styles/one-sx": "error",
 			"styles/no-style-call": "error",
 			"styles/no-style-prop": "error",

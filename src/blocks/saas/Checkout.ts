@@ -89,7 +89,7 @@ export const CheckoutMessage = UiSchema.TaggedEnum({
 	ClickedRemovePromo: {},
 	UpdatedField: { field: Field, value: Schema.String },
 	UpdatedSecret: { field: Schema.Literals(["number", "cvc"]), value: Schema.Redacted(Schema.String) },
-	ChoseCountry: { country: Schema.String },
+	PickedCountry: { country: Schema.String },
 	SubmittedForm: {},
 })
 
@@ -313,7 +313,7 @@ export const Checkout = Html.component({
 			field === "number"
 				? $.evolve({ number: formatCardNumber(Redacted.value(value)) })
 				: $.evolve({ cvc: Redacted.value(value).replaceAll(/\D/gu, "").slice(0, 4) }),
-		ChoseCountry: ($, { country }) => $.evolve({ country }),
+		PickedCountry: ($, { country }) => $.evolve({ country }),
 		SubmittedForm: ($) => {
 			if (isPending($.props.outcome)) return $.model
 			const found = problemsOf($.model, $.props)
@@ -394,7 +394,7 @@ export const Checkout = Html.component({
 								FormField(h, { id: "checkout-country", label: "Country" }, (attrs) =>
 									Select(h)
 										.attrs({ ...attrs, name: "country", autocomplete: "country" })
-										.on("change", ({ value }) => CheckoutMessage.ChoseCountry({ country: value }))
+										.on("change", ({ value }) => CheckoutMessage.PickedCountry({ country: value }))
 										.children(props.countries.map((c) => h.option.key(c.value).attrs({ value: c.value, selected: c.value === country ? "" : undefined }).children(c.label))),
 								),
 								text("postal", "Postal code", { name: "postal-code", autocomplete: "postal-code" }, model.postal, found.postal),

@@ -9,7 +9,7 @@ import { buttonStyle } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { Avatar } from "./Glyph.ts"
 import { KeepFocus } from "./KeepFocus.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
@@ -110,10 +110,10 @@ const MembersModel = Schema.Struct({
 type MembersModel = typeof MembersModel.Type
 
 export const MembersMessage = UiSchema.TaggedEnum({
-	ChangedEmail: { email: Schema.String },
-	ChoseInviteRole: { role: Schema.String },
+	UpdatedEmail: { email: Schema.String },
+	PickedInviteRole: { role: Schema.String },
 	SubmittedInvite: {},
-	ChangedRole: { person: Schema.String, role: Schema.String },
+	PickedRole: { person: Schema.String, role: Schema.String },
 	ClickedRemove: { person: Schema.String },
 	ClickedKeep: {},
 	PressedConfirmKey: { key: Schema.String },
@@ -225,8 +225,8 @@ const MembersAgent = Agent.contract({
 	choices: (_model, props) => (props.people ?? []).slice(0, 200).map((p) => ({ value: p.id, label: `${p.name} (${roleLabel(props, p.role)})` })),
 	actions: {
 		UpdatedQuery: { description: "Search people by name, email or role; the snapshot lists who matches" },
-		ChangedEmail: { description: "Type the email an invitation is for (optional)", enabled: (_m, p) => p.invite !== undefined },
-		ChoseInviteRole: {
+		UpdatedEmail: { description: "Type the email an invitation is for (optional)", enabled: (_m, p) => p.invite !== undefined },
+		PickedInviteRole: {
 			description: "Choose the role an invitation gives (see inviteRoles)",
 			enabled: (_m, p) => p.invite !== undefined,
 			check: (_m, p, m: { readonly role: string }) =>
@@ -238,7 +238,7 @@ const MembersAgent = Agent.contract({
 			target: (model, props) => ({ email: model.email.trim(), role: inviteRoleOf(props, model) }),
 			enabled: (_m, p) => p.invite !== undefined && !invitingOf(p),
 		},
-		ChangedRole: {
+		PickedRole: {
 			description: "Change a person's role, by id. Target: { person, role } as it is now",
 			consequential: true,
 			targetOf: (_m, props, m: { readonly person: string }) => ({
@@ -391,15 +391,15 @@ export const Members = Html.component({
 	init: () => ({ email: "", role: null, removing: null, copied: null, query: "", shown: PAGE }),
 	subscriptions: ($) => [MembersAgent($)],
 	update: {
-		ChangedEmail: ($, { email }) => $.evolve({ email }),
-		ChoseInviteRole: ($, { role }) => ($.props.invite?.roles.includes(role) === true ? $.evolve({ role }) : $.model),
+		UpdatedEmail: ($, { email }) => $.evolve({ email }),
+		PickedInviteRole: ($, { role }) => ($.props.invite?.roles.includes(role) === true ? $.evolve({ role }) : $.model),
 		SubmittedInvite: ($) =>
 			$.props.invite === undefined || invitingOf($.props)
 				? $.model
 				: $.evolve({ copied: null }).emit(
 						MembersEvents.RequestedInvite({ email: $.model.email.trim(), role: inviteRoleOf($.props, $.model) }),
 					),
-		ChangedRole: ($, { person, role }) =>
+		PickedRole: ($, { person, role }) =>
 			roleProblem($.props, person, role) === undefined && personOf($.props, person)?.role !== role && pendingOf($.props.outcome) !== person
 				? $.emit(MembersEvents.RequestedRole({ person, role }))
 				: $.model,
@@ -490,12 +490,12 @@ export const Members = Html.component({
 										.children(`Remove ${p.name.split(" ")[0] ?? ""}`.trim()),
 								)
 						: h.div.attrs(sx(styles.controls)).children(
-								busy && h.span.attrs({ role: "status", ...sx(styles.tag) }).children(t(h, "members.saving")),
+								h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.tag) }).children(busy ? t(h, "members.saving") : null),
 								canEdit
 									? h.select
 											// held, not disabled, while it saves: disabling the focused control drops focus to the page
 											.attrs({ "aria-label": t(h, "members.nameSRole", { name: p.name }), "aria-disabled": busy ? "true" : undefined, ...sx(field.input, styles.select, busy && styles.held) })
-											.on("change", ({ value }) => MembersMessage.ChangedRole({ person: p.id, role: value }))
+											.on("change", ({ value }) => MembersMessage.PickedRole({ person: p.id, role: value }))
 											.children(
 												...props.roles.map((r) =>
 													h.option.key(r.value).attrs({ value: r.value }).selected(r.value === p.role).children(r.label),
@@ -596,7 +596,7 @@ export const Members = Html.component({
 											: inv.sent !== undefined && h.span.attrs(sx(styles.email)).children(inv.sent),
 									),
 								h.div.attrs(sx(styles.controls)).children(
-									busy && h.span.attrs({ role: "status", ...sx(styles.tag) }).children(t(h, "members.saving")),
+									h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.tag) }).children(busy ? t(h, "members.saving") : null),
 									h.span.attrs(sx(styles.role)).children(roleLabel(props, inv.role)),
 									props.invite !== undefined &&
 										h.button
@@ -629,7 +629,7 @@ export const Members = Html.component({
 								h.input
 									.attrs({ id: emailId, type: "email", autocomplete: "off", placeholder: t(h, "members.nameExampleCom"), ...sx(field.input) })
 									.value(model.email)
-									.on("input", ({ value }) => MembersMessage.ChangedEmail({ email: value })),
+									.on("input", ({ value }) => MembersMessage.UpdatedEmail({ email: value })),
 							),
 						props.invite.roles.length > 1 &&
 							h.div
@@ -638,7 +638,7 @@ export const Members = Html.component({
 									h.label.attrs({ for: roleId, ...sx(styles.label) }).children(t(h, "members.role")),
 									h.select
 										.attrs({ id: roleId, "aria-describedby": roleDescription === undefined ? undefined : `${roleId}-d`, ...sx(field.input) })
-										.on("change", ({ value }) => MembersMessage.ChoseInviteRole({ role: value }))
+										.on("change", ({ value }) => MembersMessage.PickedInviteRole({ role: value }))
 										.children(
 											...props.invite.roles.map((value) =>
 												h.option.key(value).attrs({ value }).selected(value === inviteRole).children(roleLabel(props, value)),
@@ -654,14 +654,13 @@ export const Members = Html.component({
 						props.invite.roles.length > 1 &&
 						h.p.attrs({ id: `${roleId}-d`, ...sx(styles.note, styles.link) }).children(roleDescription),
 					props.invite.note !== undefined && h.p.attrs(sx(styles.note, styles.link)).children(props.invite.note),
-					props.invitation !== undefined &&
-						props.invitation !== null &&
-						h.div.attrs({ role: "status", ...sx(styles.link) }).children(
-							h.span.attrs(sx(styles.linkText)).children(Redacted.value(props.invitation)),
+					h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.link) }).children(
+							(props.invitation !== undefined &&
+						props.invitation !== null) ? [h.span.attrs(sx(styles.linkText)).children(Redacted.value(props.invitation)),
 							h.button
 								.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })
 								.on("click", MembersMessage.ClickedCopy())
-								.children(model.copied === true ? t(h, "members.copied") : t(h, "members.copyLink")),
+								.children(model.copied === true ? t(h, "members.copied") : t(h, "members.copyLink"))] : null,
 						),
 					model.copied === false &&
 						h.p.attrs({ role: "alert", ...sx(styles.error, styles.link) }).children(t(h, "members.couldnTCopySelect")),

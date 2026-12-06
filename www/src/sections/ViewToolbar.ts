@@ -15,7 +15,7 @@ import {
 	sortItems,
 	ValueView,
 } from "../../../src/Property.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 import { only } from "../../../src/Emit.ts"
@@ -521,7 +521,7 @@ export const ViewToolbarSection = Html.component({
 					},
 				}),
 				RecordPreview(h, { records: deals, fields: model.fields, view: model.view, label: "Deals", locale: "en-US" }),
-				model.said !== "" && h.p.attrs({ role: "status", ...sx(gallery.note) }).children(model.said),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note) }).children(model.said !== "" ? model.said : null),
 				h.h3.attrs(sx(styles.subhead)).children("Without saved views"),
 				ViewToolbar(h, {
 					key: "plain",

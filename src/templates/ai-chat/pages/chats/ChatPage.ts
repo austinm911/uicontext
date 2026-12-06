@@ -23,7 +23,7 @@ import { ConversationViewport } from "../../../../ConversationViewport.ts"
 import { EmptyState } from "../../../../States.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, FrameIcon } from "../../../../AppFrame.ts"
 import { ProjectHome } from "../../components/ProjectHome.ts"
@@ -76,7 +76,7 @@ export const ChatPageMessage = UiSchema.TaggedEnum({
 	RequestedLinkShare: { showName: Schema.Boolean },
 	RequestedDeleteShare: {},
 	RequestedViewPanel: { view: Schema.Literals(["preview", "code"]) },
-	ChoseVersionPanel: { version: Schema.String },
+	PickedVersionPanel: { version: Schema.String },
 	RequestedClosePanel: {},
 	ClickedClosePanel: {},
 	ClickedClosePreview: {},
@@ -721,7 +721,7 @@ export const ChatPageNoDeps = Html.component({
 		RequestedDeleteShare: ($) => $.evolve({ shareBusy: true }).run(ShareChat.make({ id: $.props.id, showName: null })),
 		SucceededShare: ($) => $.evolve({ shareBusy: false }),
 		RequestedViewPanel: ($, { view }) => $.evolve({ panel: (panel) => (panel?._tag === "Artifact" ? { ...panel, view, following: false } : panel) }),
-		ChoseVersionPanel: ($, { version }) => $.evolve({ panel: (panel) => (panel?._tag === "Artifact" ? { ...panel, version: Number(version), following: false } : panel) }),
+		PickedVersionPanel: ($, { version }) => $.evolve({ panel: (panel) => (panel?._tag === "Artifact" ? { ...panel, version: Number(version), following: false } : panel) }),
 		RequestedClosePanel: ($) => $.evolve({ panel: null }),
 		ClickedClosePanel: ($) => $.evolve({ panel: null }),
 		ClickedClosePreview: ($) => $.evolve({ preview: null }),
@@ -847,9 +847,9 @@ export const ChatPageNoDeps = Html.component({
 			model.notice,
 			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ChatPageMessage.ClickedDismissNotice()).children("Dismiss"),
 		)
-		const queued = model.queued !== null && h.p.key("queued").attrs({ role: "status", ...sx(styles.queued) }).children(
-			h.span.attrs(sx(styles.queuedText)).children(`Sends next: ${model.queued.text}`),
-			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ChatPageMessage.ClickedCancelQueued()).children("Cancel"),
+		const queued = h.p.key("queued").attrs({ role: "status", ...sx(liveRegion.quiet, styles.queued) }).children(
+			model.queued !== null ? [h.span.attrs(sx(styles.queuedText)).children(`Sends next: ${model.queued.text}`),
+			Button(h, { size: "sm", emphasis: "ghost" }).on("click", ChatPageMessage.ClickedCancelQueued()).children("Cancel")] : null,
 		)
 		const title = conversation?.title ?? (isFresh ? (project !== undefined ? "" : "New chat") : "")
 		const projectId = conversation?.project ?? undefined
@@ -896,7 +896,7 @@ export const ChatPageNoDeps = Html.component({
 					},
 					onEmit: {
 						RequestedView: ({ view }) => ChatPageMessage.RequestedViewPanel({ view }),
-						RequestedChooseVersion: ({ version: picked }) => ChatPageMessage.ChoseVersionPanel({ version: picked }),
+						RequestedPickVersion: ({ version: picked }) => ChatPageMessage.PickedVersionPanel({ version: picked }),
 						RequestedClose: () => ChatPageMessage.RequestedClosePanel(),
 					},
 				}),

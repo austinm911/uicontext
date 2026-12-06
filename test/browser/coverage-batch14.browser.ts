@@ -46,11 +46,11 @@ it("labels words picked by keyboard, and changes a label by clicking it", async 
 	text.focus()
 	// "Hi team, I'm Ada Okafor from Harbor Street Bakery. On 3 March" — "3" is the 11th word
 	await userEvent.keyboard("{ArrowRight>10/}{Shift>}{ArrowRight}{/Shift}")
-	await until(() => m.root.querySelector("[role=status]")?.textContent?.includes("Selected “3 March”") === true, "Shift and an arrow selects")
+	await until(() => m.root.querySelector("[role=status]:not(:empty)")?.textContent?.includes("Selected “3 March”") === true, "Shift and an arrow selects")
 	await userEvent.keyboard("4")
 	await until(() => m.root.textContent?.includes("4 labels") === true && [...m.root.querySelectorAll("mark")].some((mk) => mk.textContent?.startsWith("3 March") === true), "a number labels it, without the trailing comma")
 	await userEvent.click(m.root.querySelector<HTMLElement>("mark")!)
-	await until(() => m.root.querySelector("[role=status]")?.textContent?.includes("is Person") === true, "clicking a label picks it")
+	await until(() => m.root.querySelector("[role=status]:not(:empty)")?.textContent?.includes("is Person") === true, "clicking a label picks it")
 	await userEvent.click([...m.root.querySelectorAll<HTMLButtonElement>("[role=toolbar] button")].find((b) => b.textContent?.startsWith("Reference") === true)!)
 	await until(() => m.root.textContent?.includes("Reference1") === true, "a label button changes it")
 	await userEvent.click([...m.root.querySelectorAll("button")].find((b) => b.textContent === "Remove label")!)

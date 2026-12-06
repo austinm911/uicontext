@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, liveRegion } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { Spoken } from "./Spoken.ts"
 import { countLabel, localeSource, t } from "./Locale.ts"
@@ -152,7 +152,7 @@ export const RunSummary = <M>(h: Html.H<M>, options: RunSummaryOptions<M>) => {
 			: null,
 		h.span.children(label),
 		...Spoken(h, `, ${countLabel(h, options.receipts.length, "step")}`),
-		options.running && options.current !== undefined && h.span.attrs({ "aria-live": "polite", ...sx(styles.current) }).children(`· ${options.current}…`),
+		h.span.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.current) }).children((options.running && options.current !== undefined) ? `· ${options.current}…` : null),
 		h.span.attrs(sx(styles.chevron, open && styles.chevronOpen)).children(Glyph(h, "M9 6l6 6-6 6", 13)),
 	)
 	const details = h.details.attrs(sx(styles.root, options.style)).open(open)

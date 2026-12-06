@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { Button } from "./Button.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import type { Tone } from "./variants.ts"
 import { ConfirmDialog } from "./Dialog.ts"
@@ -650,11 +650,10 @@ export const ComputerView = Html.component({
 										.on("click", ComputerViewMessage.ClickedTakeControl())
 										.children(pending === "take" ? t(h, "computer.takingOver") : t(h, "computer.takeOver")),
 							),
-					p.control === "person" &&
-						h.div
-							.attrs({ role: "status", ...sx(styles.banner, styles.bannerPerson) })
+					h.div
+							.attrs({ role: "status", ...sx(liveRegion.quiet, styles.banner, styles.bannerPerson) })
 							.children(
-								h.p
+								p.control === "person" ? [h.p
 									.attrs(sx(styles.bannerText))
 									.children(
 										h.span.attrs(sx(styles.bannerStrong)).children(t(h, "computer.youHaveControl")),
@@ -664,7 +663,7 @@ export const ComputerView = Html.component({
 									Button(h, { size: "sm", tone: "primary" })
 										.disabled(!canReturn(p))
 										.on("click", ComputerViewMessage.ClickedReturnControl())
-										.children(pending === "return" ? t(h, "computer.handingBack") : t(h, "computer.handBack")),
+										.children(pending === "return" ? t(h, "computer.handingBack") : t(h, "computer.handBack"))] : null,
 							),
 					p.control === "agent" &&
 						p.can.includes("take") &&
@@ -767,7 +766,7 @@ export const ComputerPreview = <M>(h: Html.H<M>, options: ComputerPreviewOptions
 			? h.div.attrs(sx(previewStyles.frame, previewStyles.still)).children(...screen)
 			: h.button.attrs({ type: "button", "aria-label": t(h, "computer.openLabel", { label: options.label }), ...sx(previewStyles.frame) }).on("click", options.onOpen).children(...screen),
 		h.figcaption.attrs(sx(previewStyles.caption)).children(options.label),
-		options.control === "offered" && options.note !== undefined && h.p.attrs({ role: "status", ...sx(previewStyles.note) }).children(options.note),
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, previewStyles.note) }).children((options.control === "offered" && options.note !== undefined) ? options.note : null),
 		h.div.attrs(sx(previewStyles.actions)).children(
 			person
 				? options.onHandBack !== undefined && Button(h, { size: "sm", tone: "primary" }).disabled(busy).on("click", options.onHandBack).children(t(h, "computer.handBack"))

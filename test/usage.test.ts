@@ -19,7 +19,7 @@ const withRequest = <P extends object>(canEdit: boolean, sent: boolean, props: P
 	canEdit ? props : { ...props, request: { label: "Request more", sent } }
 
 const PageMessage = UiSchema.TaggedEnum({
-	SetLimit: { limit: Schema.Number },
+	UpdatedLimit: { limit: Schema.Number },
 	ClearedLimit: {},
 	Requested: {},
 })
@@ -32,7 +32,7 @@ const Page = Html.component({
 }).make({
 	init: () => ({ limit: 2000, requested: false }),
 	update: {
-		SetLimit: ($, { limit }) => $.evolve({ limit }),
+		UpdatedLimit: ($, { limit }) => $.evolve({ limit }),
 		ClearedLimit: ($) => $.evolve({ limit: null }),
 		Requested: ($) => $.evolve({ requested: true }),
 	},
@@ -50,7 +50,7 @@ const Page = Html.component({
 				max: 500000,
 			}),
 			onEmit: {
-				RequestedLimit: ({ limit }) => PageMessage.SetLimit({ limit }),
+				RequestedLimit: ({ limit }) => PageMessage.UpdatedLimit({ limit }),
 				RequestedClearLimit: () => PageMessage.ClearedLimit(),
 				RequestedMore: () => PageMessage.Requested(),
 			},

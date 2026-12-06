@@ -41,7 +41,7 @@ const chatConnector: ConnectorCardProps = {
 const PageMessage = UiSchema.TaggedEnum({
 	Disconnected: {},
 	Connected: {},
-	SetApplies: { values: Schema.Array(Schema.String) },
+	UpdatedApplies: { values: Schema.Array(Schema.String) },
 })
 
 const Page = Html.component({
@@ -54,7 +54,7 @@ const Page = Html.component({
 	update: {
 		Disconnected: ($) => $.evolve({ connected: false }),
 		Connected: ($) => $.evolve({ connected: true }),
-		SetApplies: ($, { values }) => $.evolve({ applies: values }),
+		UpdatedApplies: ($, { values }) => $.evolve({ applies: values }),
 	},
 	view: (h, model) =>
 		ConnectorCard(h, {
@@ -71,7 +71,7 @@ const Page = Html.component({
 				RequestedReconnect: () => undefined,
 				RequestedDisconnect: () => PageMessage.Disconnected(),
 				RequestedSecondary: () => undefined,
-				RequestedApplies: ({ values }) => PageMessage.SetApplies({ values }),
+				RequestedApplies: ({ values }) => PageMessage.UpdatedApplies({ values }),
 			},
 		}),
 })
@@ -213,7 +213,7 @@ describe("K-CONNECT", () => {
 				expect(searched.results[0].after.shown).toEqual([{ id: "connector:mail", name: "Mail", status: "Expired" }])
 				const card = yield* snapshot("connector:mail")
 				expect(card.actions.map((a: { name: string }) => a.name)).toEqual(["ClickedReconnect"])
-				const bad = yield* act([{ id: "catalog", action: "ChoseCategory", input: { category: "Games" } }])
+				const bad = yield* act([{ id: "catalog", action: "PickedCategory", input: { category: "Games" } }])
 				expect(bad.results[0].error).toBe("There's no category Games.")
 				yield* TestHost.settle
 			}),

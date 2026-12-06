@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { formatMoney } from "./domain/Format.ts"
 import { Select } from "./FormControls.ts"
 import { isDark } from "./SwatchPicker.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
 import type { ProductVariant, VariantSet } from "./VariantEditor.ts"
@@ -270,9 +270,9 @@ export const VariantPicker = <M>(h: Html.H<M>, options: VariantPickerOptions<M>)
 		: h.span.children(t(h, "variantPicker.inStock"))
 	return h.div.attrs({ "data-variant-picker": options.id, ...sx(styles.root, options.style) }).children(
 		set.options.map((_, i) => group(i)),
-		options.hideSummary !== true && h.p.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
-			price !== null && h.span.attrs(sx(styles.price)).children(price),
-			stock,
+		h.p.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.summary) }).children(
+			options.hideSummary !== true ? [price !== null && h.span.attrs(sx(styles.price)).children(price),
+			stock] : null,
 		),
 	)
 }

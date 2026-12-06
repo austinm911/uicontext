@@ -8,7 +8,7 @@ import { buttonStyle } from "../../../Button.ts"
 import { Dialog } from "../../../Dialog.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { Menu, type MenuEntry } from "../../../Menu.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { since } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
@@ -247,7 +247,7 @@ export const SearchModalNoDeps = Html.component({
 					}).value(model.query)
 						.on("input", ({ value }) => SearchModalMessage.UpdatedQuery({ query: value }))
 						.on("keydown", ({ key, shift }) => (key === "ArrowDown" || key === "ArrowUp" || key === "Enter" ? SearchModalMessage.PressedFieldKey({ key, shift }) : undefined), { preventDefault: true }),
-					loading && h.span.attrs({ role: "status", ...sx(styles.shimmer) }).children("Searching…"),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.shimmer) }).children(loading ? "Searching…" : null),
 				),
 				h.div.attrs({ role: "group", "aria-label": "Filters", ...sx(styles.filters) }).children(
 					chip(`Sort: ${sortLabels[filters.sort]}`, "sort", filters.sort, [{ value: "best", label: "Best match" }, { value: "edited", label: "Last edited" }, { value: "created", label: "Created" }], filters.sort !== "best"),

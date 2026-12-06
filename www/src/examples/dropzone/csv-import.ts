@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect"
 import { Button } from "../../../../src/Button.ts"
 import { formatCount } from "../../../../src/domain/Format.ts"
 import { formatBytes } from "../../../../src/domain/Upload.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { Dropzone } from "../../../../src/upload/Dropzone.ts"
 import { only } from "../../../../src/Emit.ts"
@@ -87,7 +87,7 @@ export const ContactImport = Html.component({ name: "ContactImport", model: Mode
 					}),
 				}),
 			model._tag === "Failed" && h.p.attrs({ role: "alert", ...sx(styles.note) }).children(`${model.name} couldn't be read. Try saving it again as CSV.`),
-			model._tag === "Reading" && h.p.attrs({ role: "status", ...sx(styles.note) }).children(`Reading ${model.name}…`),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(model._tag === "Reading" ? `Reading ${model.name}…` : null),
 			model._tag === "Previewing" && [
 				h.p.key("summary").attrs(sx(styles.note)).children(
 					h.span.attrs(sx(styles.strong)).children(model.preview.name),

@@ -7,7 +7,7 @@ import { Bubble } from "../../../Messaging.ts"
 import { PermissionRequest } from "../../../PermissionSheet.ts"
 import { RunSummary } from "../../../RunSummary.ts"
 import { Thinking } from "../../../Stream.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, font, motion, space } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
 import { FrameIcon } from "../../../AppFrame.ts"
@@ -115,7 +115,7 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
 						can: ["answer"], state: entry.state, timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
-					onEmit: { RequestedChoose: ({ choice }) => options.onAnswer(entry.id, choice) },
+					onEmit: { RequestedPick: ({ choice }) => options.onAnswer(entry.id, choice) },
 				}))
 			case "Scheduled":
 				return item(entry.id).children(h.a.attrs({ href: scheduledHref(), ...sx(styles.event) }).children(
@@ -127,6 +127,6 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 	}
 	return h.ol.attrs({ "aria-label": options.task.title, ...sx(styles.list) }).children(
 		detail.entries.map(row),
-		reading && lastRun === undefined && h.li.key("reading").attrs({ "aria-live": "polite", ...sx(styles.working) }).children(Thinking(h, "Reading your request…")),
+		h.li.key("reading").attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.working) }).children((reading && lastRun === undefined) ? Thinking(h, "Reading your request…") : null),
 	)
 }

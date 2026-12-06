@@ -162,7 +162,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 						choices: [{ id: "approve", label: "Run it", primary: true }, { id: "deny", label: "Don’t run", dismiss: true }],
 						can: ["answer"], state: { _tag: "Pending" }, timeZone: o.timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: o.gateOutcome,
 					},
-					onEmit: { RequestedChoose: ({ choice }) => o.answeredGate(choice === "approve") },
+					onEmit: { RequestedPick: ({ choice }) => o.answeredGate(choice === "approve") },
 				})),
 				turn.state !== "running" && files.length > 0 && ChangeSummary(h, {
 					key: `${turn.id}:changes`,

@@ -8,7 +8,7 @@ import { buttonStyle } from "./Button.ts"
 import { Outcome } from "./domain/Outcome.ts"
 import { FieldShortcut, Item, Property, RecordViewEvents, Value } from "./domain/Record.ts"
 import { GlyphView } from "./Glyph.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { showToast, ToastProvider } from "./Toast.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
@@ -967,10 +967,9 @@ export const Detail = Html.component({
 							.on("click", DetailMessage.ClickedDismissRefusal({ request: titleShown.request }))
 							.children("×"),
 					),
-				props.banner !== null &&
-					props.banner !== undefined &&
-					h.div.attrs({ role: "status", ...sx(styles.banner, bannerTone[props.banner.tone]) }).children(
-						h.span.attrs(sx(styles.bannerText)).children(props.banner.text),
+				h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.banner, props.banner != null && bannerTone[props.banner.tone]) }).children(
+						(props.banner !== null &&
+					props.banner !== undefined) ? [h.span.attrs(sx(styles.bannerText)).children(props.banner.text),
 						props.banner.action !== undefined &&
 							h.button
 								.attrs({
@@ -980,7 +979,7 @@ export const Detail = Html.component({
 									),
 								})
 								.on("click", DetailMessage.ClickedBannerAction())
-								.children(props.banner.action.label),
+								.children(props.banner.action.label)] : null,
 					),
 				h.slots.body,
 				h.div.attrs(sx(styles.activity)).children(h.slots.activity),

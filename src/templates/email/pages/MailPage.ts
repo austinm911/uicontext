@@ -13,7 +13,7 @@ import { KeymapLegend } from "../../../RecordKeys.ts"
 import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, liveRegion } from "../../../Sx.ts"
 import { showToast, ToastProvider } from "../../../Toast.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import { timeZone } from "../../shared/clock.ts"
@@ -797,7 +797,7 @@ const MailView = MailPageDef.view((h, model) => {
 		: query !== null
 			? h.div.attrs(sx(styles.title)).children(
 				h.h1.attrs(sx(styles.titleText)).children("Search"),
-				loaded && h.span.attrs({ "aria-live": "polite", ...sx(styles.titleCount) }).children(count(flat.length, "result", "results", locale)),
+				h.span.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.titleCount) }).children(loaded ? count(flat.length, "result", "results", locale) : null),
 			)
 			: box === "inbox"
 				? null

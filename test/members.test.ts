@@ -125,18 +125,18 @@ describe("K-MEMBERS", () => {
 				expect(state.invitationMade).toBe(true)
 				expect(JSON.stringify(state)).not.toContain("secret")
 				const stale = yield* act([
-					{ id: "members", action: "ChangedRole", input: { person: "u2", role: "admin" }, target: { person: "u2", role: "admin" } },
+					{ id: "members", action: "PickedRole", input: { person: "u2", role: "admin" }, target: { person: "u2", role: "admin" } },
 				])
 				expect(stale.results[0].error).toBeDefined()
 				const notYours = yield* act([
-					{ id: "members", action: "ChangedRole", input: { person: "u1", role: "member" }, target: { person: "u1", role: "owner" } },
+					{ id: "members", action: "PickedRole", input: { person: "u1", role: "member" }, target: { person: "u1", role: "owner" } },
 				])
 				expect(notYours.results[0].error).toContain("can't change Ana Lima's role")
 				const yourself = yield* act([
 					{ id: "members", action: "ConfirmedRemove", input: { person: "u1" }, target: { person: "u1", name: "Ana Lima" } },
 				])
 				expect(yourself.results[0].error).toContain("can't remove Ana Lima")
-				const role = yield* act([{ id: "members", action: "ChoseInviteRole", input: { role: "owner" } }])
+				const role = yield* act([{ id: "members", action: "PickedInviteRole", input: { role: "owner" } }])
 				expect(role.results[0].error).toContain("can't give owner")
 			}),
 		))

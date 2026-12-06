@@ -60,10 +60,10 @@ const ImageAnnotatorMessage = UiSchema.TaggedEnum({
 	ClickedAddNote: {},
 	MovedDraft: { key: Schema.String },
 	PlacedDraft: {},
-	ChangedDraft: { text: Schema.String },
+	UpdatedDraft: { text: Schema.String },
 	ClickedSave: {},
 	ClickedCancel: {},
-	ChoseNote: { id: Schema.String },
+	PickedNote: { id: Schema.String },
 	ClickedResolve: { id: Schema.String, resolved: Schema.Boolean },
 	ToggledResolved: {},
 })
@@ -307,14 +307,14 @@ export const ImageAnnotator = Html.component({
 			return $.evolve({ draft: { ...draft, x: clamp(draft.x + dx), y: clamp(draft.y + dy) } })
 		},
 		PlacedDraft: ($) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, placing: false } }).run(HtmlCommand.focus(DraftText, silent))),
-		ChangedDraft: ($, { text }) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, text } })),
+		UpdatedDraft: ($, { text }) => ($.model.draft === null ? $.model : $.evolve({ draft: { ...$.model.draft, text } })),
 		ClickedSave: ($) => {
 			const draft = $.model.draft
 			if (draft === null || draft.text.trim() === "") return $.model
 			return $.evolve({ draft: null }).emit(ImageAnnotatorEvents.RequestedAdd({ x: draft.x, y: draft.y, text: draft.text.trim() }))
 		},
 		ClickedCancel: ($) => $.evolve({ draft: null }),
-		ChoseNote: ($, { id }) => $.evolve({ chosen: $.model.chosen === id ? null : id }),
+		PickedNote: ($, { id }) => $.evolve({ chosen: $.model.chosen === id ? null : id }),
 		ClickedResolve: ($, { id, resolved }) => $.emit(ImageAnnotatorEvents.RequestedResolve({ id, resolved })),
 		ToggledResolved: ($) => $.evolve({ showResolved: (on) => !on }),
 	},
@@ -347,7 +347,7 @@ export const ImageAnnotator = Html.component({
 									"aria-pressed": model.chosen === note.id ? "true" : "false",
 									...sx(styles.pin, note.resolved && styles.pinResolved, model.chosen === note.id && styles.pinChosen, values.at(pct(note.x), pct(note.y))),
 								})
-								.on("click", ImageAnnotatorMessage.ChoseNote({ id: note.id }))
+								.on("click", ImageAnnotatorMessage.PickedNote({ id: note.id }))
 								.children(h.span.attrs(sx(styles.pinLabel)).children(String(n)))),
 						draft === null
 							? null
@@ -377,7 +377,7 @@ export const ImageAnnotator = Html.component({
 										.ref(DraftText)
 										.attrs({ "aria-label": t(h, "imageAnnotator.noteDraftnumber", { draftNumber }), placeholder: t(h, "imageAnnotator.whatShouldChangeHere"), rows: "3", ...sx(styles.textarea) })
 										.value(draft.text)
-										.on("input", ({ value }) => ImageAnnotatorMessage.ChangedDraft({ text: value }))
+										.on("input", ({ value }) => ImageAnnotatorMessage.UpdatedDraft({ text: value }))
 										.on("keydown", ({ key, meta, ctrl }) => (key === "Escape" ? ImageAnnotatorMessage.ClickedCancel() : key === "Enter" && (meta || ctrl) ? ImageAnnotatorMessage.ClickedSave() : undefined)),
 									h.div.attrs(sx(styles.formActions)).children(
 										h.button.attrs({ type: "button", ...sx(styles.button) }).on("click", ImageAnnotatorMessage.ClickedCancel()).children(t(h, "imageAnnotator.cancel")),
@@ -400,7 +400,7 @@ export const ImageAnnotator = Html.component({
 							h.li.key(note.id).attrs({ ...(model.chosen === note.id ? { "data-chosen": "" } : {}), ...sx(styles.note, note.resolved && styles.noteResolved) }).children(
 								h.button
 									.attrs({ type: "button", "aria-label": t(h, "imageAnnotator.showNoteNOn", { n }), "aria-pressed": model.chosen === note.id ? "true" : "false", ...sx(styles.number, note.resolved && styles.numberResolved) })
-									.on("click", ImageAnnotatorMessage.ChoseNote({ id: note.id }))
+									.on("click", ImageAnnotatorMessage.PickedNote({ id: note.id }))
 									.children(String(n)),
 								h.div.attrs(sx(styles.noteBody)).children(
 									note.author === undefined && note.when === undefined

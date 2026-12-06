@@ -7,7 +7,7 @@ import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { allows, Can } from "./domain/Permission.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import type { Style } from "./Sx.ts"
 import { color, corner, font, space } from "./tokens.stylex.ts"
 import { localeSource, t } from "./Locale.ts"
@@ -411,12 +411,11 @@ export const UsageLimit = Html.component({
 							Button(h, { emphasis: "ghost" }).on("click", UsageLimitMessage.ClickedCancel()).children(t(h, "usage.cancel")),
 							model.error !== null &&
 								h.p.attrs({ id: errorId, role: "alert", ...sx(field.error) }).children(model.error),
-							model.error === null &&
+							h.p
+									.attrs({ role: "status", ...sx(liveRegion.quiet, styles.warn) })
+									.children((model.error === null &&
 								Number.isFinite(draft) &&
-								draft < props.used &&
-								h.p
-									.attrs({ role: "status", ...sx(styles.warn) })
-									.children(t(h, "usage.numberUnitAreAlready", { number: number(props.used), unit: props.unit })),
+								draft < props.used) ? t(h, "usage.numberUnitAreAlready", { number: number(props.used), unit: props.unit }) : null),
 						)
 				: h.div.attrs(sx(styles.row)).children(
 						canEdit(props) &&
@@ -435,7 +434,7 @@ export const UsageLimit = Html.component({
 								.disabled(props.request.sent === true)
 								.on("click", UsageLimitMessage.ClickedRequestMore())
 								.children(props.request.sent === true ? t(h, "usage.requestSent") : props.request.label),
-						pending && h.span.attrs({ role: "status", ...sx(styles.note) }).children(t(h, "usage.saving")),
+						h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(pending ? t(h, "usage.saving") : null),
 					),
 			refusal !== null && h.p.attrs({ role: "alert", ...sx(field.error) }).children(refusal),
 			props.note !== undefined && h.p.attrs(sx(styles.note)).children(props.note),

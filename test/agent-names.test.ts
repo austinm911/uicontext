@@ -3,6 +3,7 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { declaredContracts } from "../src/agent/Agent.ts"
 import { type AllowList, allowList, unknownEntries } from "../src/agent/AgentPage.ts"
+import { naming } from "./naming.ts"
 
 // The kit's agent names, for checking allow lists as they're typed. src/agent/kitContracts.ts is
 // written from the contracts the kit's modules declare; UPDATE=1 rewrites it.
@@ -64,6 +65,16 @@ describe("agent names", () => {
 			if (unknown.length > 0) dead[name] = unknown
 		}
 		expect(dead).toEqual({})
+	}, 300_000)
+
+	it("names every action, the kit's and the templates', as test/naming.ts says", async () => {
+		await Promise.all(modules("src").map((path) => import(join(root, path))))
+		const templates = readdirSync(join(root, "src/templates"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+		await Promise.all(templates.flatMap((name) => templateModules(`src/templates/${name}`)).map((path) => import(join(root, path))))
+		const rows = naming.filter((row) => row.in === "actions")
+		const off = [...declaredContracts()].flatMap(([component, actions]) =>
+			actions.flatMap((action) => rows.filter((row) => row.not.some((re) => re.test(action))).map((row) => `${component}.${action} (write ${row.name})`)))
+		expect(off).toEqual([])
 	}, 300_000)
 
 	it("names the closest declared name for an entry that matches nothing", () => {

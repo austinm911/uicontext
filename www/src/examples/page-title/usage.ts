@@ -5,8 +5,8 @@ import { PageTitle } from "../../../../src/PageTitle.ts"
 
 const Message = UiSchema.TaggedEnum({
 	RenamedPage: { title: Schema.String },
-	ChoseIcon: { icon: Schema.NullOr(Schema.String) },
-	ChoseCover: { cover: Schema.NullOr(Schema.String) },
+	PickedIcon: { icon: Schema.NullOr(Schema.String) },
+	PickedCover: { cover: Schema.NullOr(Schema.String) },
 })
 
 export const Title = (h: Html.H<typeof Message.Type>, page: { title: string; icon: string | null; cover: string | null }) =>
@@ -14,7 +14,7 @@ export const Title = (h: Html.H<typeof Message.Type>, page: { title: string; ico
 		props: { id: "page-title", title: page.title, icon: page.icon, cover: page.cover },
 		onEmit: {
 			RequestedTitle: ({ title }) => Message.RenamedPage({ title }),
-			RequestedIcon: ({ icon }) => Message.ChoseIcon({ icon }),
-			RequestedCover: ({ cover }) => Message.ChoseCover({ cover }),
+			RequestedIcon: ({ icon }) => Message.PickedIcon({ icon }),
+			RequestedCover: ({ cover }) => Message.PickedCover({ cover }),
 		},
 	})

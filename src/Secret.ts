@@ -8,7 +8,7 @@ import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { allows, Can } from "./domain/Permission.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { EmptyState } from "./States.ts"
 import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
@@ -694,10 +694,9 @@ export const SecretField = Html.component({
 					),
 			refusalOf(props.outcome) !== null &&
 				h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusalOf(props.outcome)),
-			props.closed !== undefined && h.p.attrs({ role: "status", ...sx(styles.closed) }).children(props.closed),
-			props.closed === undefined &&
-				state === "saving" &&
-				h.p.attrs({ role: "status", ...sx(styles.status) }).children(t(h, "secret.savingSecurely")),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.closed) }).children(props.closed !== undefined ? props.closed : null),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children((props.closed === undefined &&
+				state === "saving") ? t(h, "secret.savingSecurely") : null),
 			props.closed === undefined &&
 				state === "entering" &&
 				entryForm(h, {
@@ -1030,9 +1029,8 @@ export const Vault = Html.component({
 																.join(" · "),
 														),
 												),
-											itemPending(item)
-												? h.span.attrs({ role: "status", ...sx(styles.status) }).children(t(h, "secret.saving"))
-												: item.lockedReason !== undefined
+											h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.status) }).children(itemPending(item) ? t(h, "secret.saving") : null),
+											!(itemPending(item)) && (item.lockedReason !== undefined
 													? h.span.attrs(sx(styles.locked)).children(item.lockedReason)
 													: !replacing &&
 														!removing &&
@@ -1058,7 +1056,7 @@ export const Vault = Html.component({
 																		.attrs({ "aria-label": t(h, "secret.removeName2", { name: item.name }) })
 																		.on("click", VaultMessage.ClickedRemove({ id: item.id }))
 																		.children(t(h, "secret.remove")),
-															),
+															)),
 										),
 									item.agentNote !== undefined &&
 										h.p
@@ -1217,11 +1215,10 @@ export const ShownOnce = Html.component({
 				.attrs(sx(styles.actions, styles.onceFoot))
 				.children(
 					model.copied === null && h.span.attrs(sx(styles.usedBy)).children(t(h, "secret.notCopiedYet")),
-					model.copied === true && h.span.attrs({ role: "status", ...sx(styles.copied) }).children(t(h, "secret.copied")),
-					model.copied === false &&
-						h.span
-							.attrs({ role: "status", ...sx(styles.copyFailed) })
-							.children(t(h, "secret.couldnTCopySelect")),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.copied) }).children(model.copied === true ? t(h, "secret.copied") : null),
+					h.span
+							.attrs({ role: "status", ...sx(liveRegion.quiet, styles.copyFailed) })
+							.children(model.copied === false ? t(h, "secret.couldnTCopySelect") : null),
 					props.doneLabel !== undefined &&
 						Button(h, {}).on("click", ShownOnceMessage.ClickedDone()).children(props.doneLabel),
 				),

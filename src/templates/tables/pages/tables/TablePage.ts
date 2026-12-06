@@ -57,7 +57,7 @@ export const TablePageMessage = UiSchema.TaggedEnum({
 	RequestedOpen: { item: Schema.String },
 	RequestedCreate: { group: Schema.optional(Schema.String) },
 	RequestedSubmit: { request: Schema.String, values: Schema.Record(Schema.String, Schema.Unknown) },
-	ChoseMonth: { month: Schema.String },
+	PickedMonth: { month: Schema.String },
 	ClosedDialog: {},
 	DraftedTitle: { title: Schema.String },
 	SubmittedCreate: {},
@@ -280,7 +280,7 @@ export const TablePageNoDeps = Html.component({
 		RequestedSubmit: ($, { request, values }) =>
 			$.evolve({ formOutcome: pending(request) }).run(SubmitForm.make({ table: $.props.table, request, values }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededSubmitForm: ($, { request }) => $.evolve({ formOutcome: accepted(request) }),
-		ChoseMonth: ($, { month }) => $.evolve({ month }),
+		PickedMonth: ($, { month }) => $.evolve({ month }),
 		ClosedDialog: ($) => $.evolve({ creating: null }),
 		DraftedTitle: ($, { title }) => $.evolve({ draft: title }),
 		SubmittedCreate: ($) => {
@@ -342,7 +342,7 @@ export const TablePageNoDeps = Html.component({
 				case "calendar":
 					return h.div.attrs(sx(styles.stage)).children(
 						Calendar(h, { key, props: { label: table, agentId, records, fields, view, month, locale: localeOf(h, undefined) ?? "en-US" },
-							onEmit: { ...common, RequestedMonth: ({ month }) => TablePageMessage.ChoseMonth({ month }) } }),
+							onEmit: { ...common, RequestedMonth: ({ month }) => TablePageMessage.PickedMonth({ month }) } }),
 					)
 				case "form":
 					return h.div.attrs(sx(styles.stage, styles.scroll, styles.form)).children(h.div.attrs(sx(styles.formCard)).children(

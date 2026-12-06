@@ -22,7 +22,7 @@ import { FormField, Input, Select, Textarea } from "./FormControls.ts"
 import { Menu, type MenuEntry } from "./Menu.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
 import { SegmentedControl } from "./SegmentedControl.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { Switch } from "./Switch.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { formatDate, formatNumber, kindGlyph, kindLabel, Pill, ratingMax } from "./Property.ts"
@@ -1317,10 +1317,9 @@ export const FieldEditor = Html.component({
 						),
 						settings,
 						resultFormat && numberFormat("Result format"),
-						notes.length > 0 &&
-							h.div.attrs({ role: "status", ...sx(styles.warning) }).children(
-								h.p.attrs(sx(styles.warningTitle)).children(t(h, "fieldEditor.whenYouSave")),
-								...notes.map((note, i) => h.p.key(String(i)).attrs(sx(styles.warningText)).children(note)),
+						h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.warning) }).children(
+								notes.length > 0 ? [h.p.attrs(sx(styles.warningTitle)).children(t(h, "fieldEditor.whenYouSave")),
+								...notes.map((note, i) => h.p.key(String(i)).attrs(sx(styles.warningText)).children(note))] : null,
 							),
 						model.refused !== null && h.p.attrs({ role: "alert", ...sx(styles.alert) }).children(model.refused),
 					),

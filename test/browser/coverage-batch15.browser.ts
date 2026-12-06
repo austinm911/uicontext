@@ -109,7 +109,7 @@ it("marks the folder dragged over, and moves onto it", async () => {
 it("builds a schedule from days, times and cron", async () => {
 	const m = mount(WeeklyReport, {}, { width: 900 })
 	mounted.push(m)
-	const status = await find<HTMLElement>(m.root, "[role=status]")
+	const status = await find<HTMLElement>(m.root, "[role=status]:not(:empty)")
 	expect(status.textContent).toBe("Every week on Monday at 8:30 AM")
 	await userEvent.click(m.root.querySelector<HTMLElement>("button[title=Thursday]")!)
 	await until(() => status.textContent === "Every week on Monday and Thursday at 8:30 AM", "a day button adds the day")

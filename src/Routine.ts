@@ -133,7 +133,7 @@ const RoutineCardMessage = UiSchema.TaggedEnum({
 	ClickedDecline: {},
 	ClickedEditSchedule: {},
 	UpdatedSchedule: { text: Schema.String },
-	ChoseTimeZone: { timeZone: Schema.String },
+	PickedTimeZone: { timeZone: Schema.String },
 	RefreshPreview: {},
 	ReceivedPreview: { preview: SchedulePreview },
 	SubmittedSchedule: {},
@@ -278,7 +278,7 @@ const RoutineCardAgent = Agent.contract({
 			description: "Type the schedule in plain words, as a person would: 'every weekday at 9am'",
 			enabled: (m) => m.editing,
 		},
-		ChoseTimeZone: {
+		PickedTimeZone: {
 			description: "Choose the schedule's IANA time zone",
 			enabled: (m) => m.editing,
 			check: (_m, p, message: { readonly timeZone: string }) =>
@@ -471,7 +471,7 @@ export const RoutineCard = Html.component({
 		},
 		UpdatedSchedule: ($, { text }) =>
 			$.model.editing ? editSchedule($, text, $.model.zone) : $.model,
-		ChoseTimeZone: ($, { timeZone }) =>
+		PickedTimeZone: ($, { timeZone }) =>
 			$.model.editing ? editSchedule($, $.model.draft, timeZone) : $.model,
 		RefreshPreview: ($) =>
 			needsPreviewRequest($.model, $.props) ? editSchedule($, $.model.draft, $.model.zone) : $.model,
@@ -611,7 +611,7 @@ export const RoutineCard = Html.component({
 									h.select
 										.attrs({ name: "timeZone", ...sx(field.input, styles.select) })
 										.value(model.zone)
-										.on("change", ({ value }) => RoutineCardMessage.ChoseTimeZone({ timeZone: value }))
+										.on("change", ({ value }) => RoutineCardMessage.PickedTimeZone({ timeZone: value }))
 										.children(...zonesOf(withLocale(h, p)).map((z) => h.option.key(z).attrs({ value: z }).children(z))),
 								),
 							),

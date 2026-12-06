@@ -10,7 +10,7 @@ const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)" } })
 
 const Message = UiSchema.TaggedEnum({
 	Switched: { id: Schema.String, on: Schema.Boolean },
-	Chose: { id: Schema.String, value: Schema.String },
+	Picked: { id: Schema.String, value: Schema.String },
 	Answered: { id: Schema.String, ok: Schema.Boolean },
 })
 
@@ -41,7 +41,7 @@ export const InstantSettings = Html.component({
 				was: (w) => (before === undefined ? w : { ...w, [id]: before }),
 			}).run(SaveSetting.make({ id }))
 		},
-		Chose: ($, { id, value }) => {
+		Picked: ($, { id, value }) => {
 			const before = $.model.items.find((i) => i.id === id)
 			return $.evolve({
 				items: (items) => items.map((i) => (i.id === id ? { ...i, value, outcome: pending(id) } : i)),
@@ -64,7 +64,7 @@ export const InstantSettings = Html.component({
 				props: { label: "Notifications", agentId: "settings-instant", items: model.items },
 				onEmit: {
 					RequestedSwitch: ({ id, on }) => Message.Switched({ id, on }),
-					RequestedChoice: ({ id, value }) => Message.Chose({ id, value }),
+					RequestedChoice: ({ id, value }) => Message.Picked({ id, value }),
 				},
 			}),
 		),

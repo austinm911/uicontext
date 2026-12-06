@@ -7,7 +7,7 @@ import * as Agent from "./agent/Agent.ts"
 import { Button } from "./Button.ts"
 import { field } from "./FormControls.ts"
 import { ConfirmDialog, DialogBody } from "./Dialog.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { initials } from "./domain/Format.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { Tone } from "./variants.ts"
@@ -316,8 +316,7 @@ export const AgentCard = Html.component({
 							.on("click", AgentCardMessage.ClickedRequestAccess())
 							.children(pendingOf(p.outcome) === "access" ? t(h, "agentEditor.asking") : t(h, "agentEditor.requestAccess")),
 					),
-				p.access === "requested" &&
-					h.p.attrs({ role: "status", ...sx(cardStyles.asked) }).children(t(h, "agentEditor.accessRequested")),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, cardStyles.asked) }).children(p.access === "requested" ? t(h, "agentEditor.accessRequested") : null),
 				// why the star is off, in view: a disabled button takes no focus and a title never showed on touch
 				p.primary?.disabled !== undefined &&
 					h.p.attrs({ id: reasonId, ...sx(cardStyles.reason) }).children(p.primary.disabled),
@@ -515,12 +514,12 @@ const AgentEditorMessage = UiSchema.TaggedEnum({
 	UpdatedDescription: { text: Schema.String },
 	UpdatedInstructions: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)) },
 	MovedCaret: { caret: Schema.NullOr(Schema.Number) },
-	ChoseToken: { insert: Schema.String },
+	PickedToken: { insert: Schema.String },
 	SubmittedSave: {},
 	ClickedDiscard: {},
-	ChoseModel: { value: Schema.String },
+	PickedModel: { value: Schema.String },
 	ToggledTool: { tool: Schema.String, on: Schema.Boolean },
-	ChoseOption: { choice: Schema.String, value: Schema.String },
+	PickedOption: { choice: Schema.String, value: Schema.String },
 	ClickedAddKnowledge: {},
 	ClickedRemoveKnowledge: { source: Schema.String },
 	ClickedPublish: {},
@@ -674,7 +673,7 @@ const AgentEditorAgent = Agent.contract({
 					? `Instructions can be at most ${p.instructions.maxLength} characters.`
 					: undefined,
 		},
-		ChoseToken: {
+		PickedToken: {
 			description: "Insert a field token at the caret in the instructions",
 			enabled: (_m, p) => editable(p) && (p.instructions.tokens ?? []).length > 0,
 			check: (_m, p, message: { readonly insert: string }) =>
@@ -687,7 +686,7 @@ const AgentEditorAgent = Agent.contract({
 			description: "Throw away unsaved text edits",
 			enabled: (m, p) => dirtyFields(m, p).length > 0,
 		},
-		ChoseModel: {
+		PickedModel: {
 			description: "Choose the model by its value",
 			enabled: (_m, p) => editable(p) && idle(p) && p.model !== undefined,
 			check: (_m, p, message: { readonly value: string }) => {
@@ -703,7 +702,7 @@ const AgentEditorAgent = Agent.contract({
 				return tool === undefined ? `${message.tool} isn't a tool here.` : tool.disabled
 			},
 		},
-		ChoseOption: {
+		PickedOption: {
 			description: "Choose an option in one of the agent's choices (see page_query)",
 			enabled: (_m, p) => editable(p) && idle(p) && (p.choices ?? []).length > 0,
 			check: (_m, p, message: { readonly choice: string; readonly value: string }) => {
@@ -853,7 +852,8 @@ const styles = stylex.create({
 	none: { margin: 0, fontSize: font.sm, color: color.faint },
 	// stays put at the bottom of a scrolling settings pane
 	footer: {
-		position: "sticky",
+		// out of the flow while it has nothing to say
+		position: { default: "sticky", ":empty": "absolute" },
 		bottom: 0,
 		display: "flex",
 		alignItems: "center",
@@ -900,7 +900,7 @@ export const AgentEditor = Html.component({
 				? $.evolve({ ...edit($.model, $.props, "instructions", text), caret: caret ?? text.length })
 				: $.model,
 		MovedCaret: ($, { caret }) => (caret === null ? $.model : $.evolve({ caret })),
-		ChoseToken: ($, { insert }) => {
+		PickedToken: ($, { insert }) => {
 			if (!editable($.props) || insert === "") return $.model
 			const text = shown($.model, $.props, "instructions")
 			const at = $.model.caret < 0 || $.model.caret > text.length ? text.length : $.model.caret
@@ -930,7 +930,7 @@ export const AgentEditor = Html.component({
 			)
 		},
 		ClickedDiscard: ($) => $.evolve({ drafts: noTexts, base: noTexts, sent: false }),
-		ChoseModel: ($, { value }) => {
+		PickedModel: ($, { value }) => {
 			const option = modelOption($.props, value)
 			return editable($.props) && idle($.props) && option !== undefined && option.disabled === undefined
 				? $.emit(AgentEditorEvents.RequestedModel({ id: $.props.id, model: value }))
@@ -942,7 +942,7 @@ export const AgentEditor = Html.component({
 				? $.emit(AgentEditorEvents.RequestedTool({ id: $.props.id, tool, on }))
 				: $.model
 		},
-		ChoseOption: ($, { choice, value }) => {
+		PickedOption: ($, { choice, value }) => {
 			const option = optionOf($.props, choice, value)
 			return editable($.props) && idle($.props) && option !== undefined && option.disabled === undefined
 				? $.emit(AgentEditorEvents.RequestedChoice({ id: $.props.id, choice, value }))
@@ -1039,19 +1039,18 @@ export const AgentEditor = Html.component({
 								.children(pending === "publish" ? t(h, "agentEditor.publishing") : t(h, "agentEditor.publish")),
 					),
 			),
-			locked(p) &&
-				h.div
+			h.div
 					.key("locked")
-					.attrs({ role: "status", ...sx(styles.footer) })
+					.attrs({ role: "status", ...sx(liveRegion.quiet, styles.footer) })
 					.children(
-						h.p
+						locked(p) ? [h.p
 							.attrs(sx(styles.footerText))
 							.children(t(h, "agentEditor.thisIsTheLive")),
 						p.can.includes("edit") &&
 							Button(h, { size: "sm", tone: "primary", emphasis: "soft" })
 								.disabled(!canOpenDraft(p))
 								.on("click", AgentEditorMessage.ClickedEdit())
-								.children(pending === "edit" ? t(h, "agentEditor.opening") : t(h, "agentEditor.edit")),
+								.children(pending === "edit" ? t(h, "agentEditor.opening") : t(h, "agentEditor.edit"))] : null,
 					),
 			p.readOnly !== undefined && h.div.key("readonly").children(Callout(h, p.readOnly, p.readOnly.text)),
 			refusalOf(p.outcome) !== null &&
@@ -1097,7 +1096,7 @@ export const AgentEditor = Html.component({
 									h.select
 										.attrs({ "aria-label": t(h, "agentEditor.insertAFieldAt"), ...sx(field.input, styles.insert) })
 										.value("")
-										.on("change", ({ value }) => AgentEditorMessage.ChoseToken({ insert: value }))
+										.on("change", ({ value }) => AgentEditorMessage.PickedToken({ insert: value }))
 										.children(
 											h.option.key("").attrs({ value: "" }).children(t(h, "agentEditor.insertField")),
 											...(p.instructions.tokens ?? []).map((t) =>
@@ -1144,7 +1143,7 @@ export const AgentEditor = Html.component({
 									})
 									.disabled(!canEdit || busy)
 									.value(p.model.value)
-									.on("change", ({ value }) => AgentEditorMessage.ChoseModel({ value }))
+									.on("change", ({ value }) => AgentEditorMessage.PickedModel({ value }))
 									.children(
 										...p.model.options.map((o) =>
 											h.option
@@ -1174,7 +1173,7 @@ export const AgentEditor = Html.component({
 												.attrs({ type: "radio", name: `${base}-${c.id}`, value: o.value, ...sx(styles.control) })
 												.checked(c.value === o.value)
 												.disabled(o.disabled !== undefined || busy)
-												.on("change", () => AgentEditorMessage.ChoseOption({ choice: c.id, value: o.value })),
+												.on("change", () => AgentEditorMessage.PickedOption({ choice: c.id, value: o.value })),
 											o.label,
 											o,
 										),

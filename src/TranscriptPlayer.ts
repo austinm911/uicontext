@@ -77,7 +77,7 @@ const TranscriptPlayerMessage = UiSchema.TaggedEnum({
 	HeardPlaying: { playing: Schema.Boolean },
 	HeardDuration: { duration: Schema.Number },
 	HeardRate: { rate: Schema.Number },
-	ChangedQuery: { query: Schema.String },
+	UpdatedQuery: { query: Schema.String },
 })
 type TranscriptPlayerMessage = typeof TranscriptPlayerMessage.Type
 
@@ -385,7 +385,7 @@ export const TranscriptPlayer = Html.component({
 		HeardPlaying: ($, { playing }) => $.evolve({ playing }),
 		HeardDuration: ($, { duration }) => $.evolve({ duration }),
 		HeardRate: ($, { rate }) => $.evolve({ rate }),
-		ChangedQuery: ($, { query }) => $.evolve({ query }),
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
 	},
 	view: (h, model) => {
 		const props = h.props
@@ -441,7 +441,7 @@ export const TranscriptPlayer = Html.component({
 				Input(h, { size: "sm", style: styles.searchInput })
 					.attrs({ type: "search", "aria-label": t(h, "transcriptPlayer.searchLabel", { label: props.label }), placeholder: t(h, "transcriptPlayer.searchTheTranscript"), autocomplete: "off" })
 					.value(model.query)
-					.on("input", ({ value }) => TranscriptPlayerMessage.ChangedQuery({ query: value })),
+					.on("input", ({ value }) => TranscriptPlayerMessage.UpdatedQuery({ query: value })),
 				h.span.attrs({ role: "status", ...sx(styles.matches) }).children(query === "" ? "" : (hits === 0 ? t(h, "transcriptPlayer.noMatches") : countLabel(h, hits, "match", localeOf(h, props.locale)))),
 			),
 			TranscriptLines(h, { key: "lines", props: { segments, active, query, ...(props.locale !== undefined && { locale: props.locale }) } }),

@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { formatNumber } from "./domain/Format.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { countLabel, localeOf, localeSource, t } from "./Locale.ts"
 
@@ -117,7 +117,7 @@ export const EvalCompareEvents = UiSchema.TaggedEnum({
 })
 
 const EvalCompareMessage = UiSchema.TaggedEnum({
-	ChoseFilter: { filter: EvalFilter },
+	PickedFilter: { filter: EvalFilter },
 	Judged: { caseId: Schema.String, verdict: Schema.String },
 	ClickedClear: { caseId: Schema.String },
 })
@@ -272,7 +272,7 @@ export const EvalCompare = Html.component({
 	// the verdicts are the app's: drawn from `value`, changed only by asking
 	init: () => ({ filter: null }),
 	update: {
-		ChoseFilter: ($, { filter }) => $.evolve({ filter }),
+		PickedFilter: ($, { filter }) => $.evolve({ filter }),
 		Judged: ($, { caseId, verdict }) => {
 			const verdicts = { ...$.props.value, [caseId]: verdict }
 			return $.emit(EvalCompareEvents.RequestedChange({ value: verdicts }))
@@ -334,13 +334,12 @@ export const EvalCompare = Html.component({
 					return h.button
 						.key(f)
 						.attrs({ type: "button", "aria-pressed": filter === f ? "true" : "false", ...sx(styles.filter) })
-						.on("click", EvalCompareMessage.ChoseFilter({ filter: f }))
+						.on("click", EvalCompareMessage.PickedFilter({ filter: f }))
 						.children(filterNames[f], h.span.attrs(sx(styles.count)).children(formatNumber(count, localeOf(h, props.locale))))
 				}),
 			),
-			shown.length === 0
-				? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(filter === "unjudged" ? t(h, "evalCompare.everyCaseIsJudged") : t(h, "evalCompare.noCasesValue", { value: (filter === "failing" ? t(h, "evalCompare.fail") : t(h, "evalCompare.disagree")) }))
-				: h.ol.attrs({ "aria-label": countLabel(h, shown.length, "case", localeOf(h, props.locale)), ...sx(styles.cases) }).children(
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(shown.length === 0 ? filter === "unjudged" ? t(h, "evalCompare.everyCaseIsJudged") : t(h, "evalCompare.noCasesValue", { value: (filter === "failing" ? t(h, "evalCompare.fail") : t(h, "evalCompare.disagree")) }) : null),
+			!(shown.length === 0) && h.ol.attrs({ "aria-label": countLabel(h, shown.length, "case", localeOf(h, props.locale)), ...sx(styles.cases) }).children(
 					shown.map((c) => {
 						const verdict = verdicts[c.id]
 						const group = `${base}-${c.id}-verdict`

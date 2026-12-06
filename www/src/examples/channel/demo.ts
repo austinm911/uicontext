@@ -35,7 +35,7 @@ const Message = UiSchema.TaggedEnum({
 	DeletedChannelMessage: { message: Schema.String },
 	MarkedUnread: { message: Schema.String },
 	RequestedEditLast: {},
-	ChoseMove: { choice: Schema.String },
+	PickedMove: { choice: Schema.String },
 	SentMessage: { text: Schema.String },
 })
 
@@ -78,7 +78,7 @@ export const TeamChannel = Html.component({
 				? $.model
 				: $.evolve({ edits: (n) => n + 1, editRequest: { message: last.id, request: `edit-${$.model.edits + 1}` } })
 		},
-		ChoseMove: ($, { choice }) => $.evolve({ move: { _tag: "Answered", choice, actor: ada, at: "2026-12-01T09:48:00Z" } }),
+		PickedMove: ($, { choice }) => $.evolve({ move: { _tag: "Answered", choice, actor: ada, at: "2026-12-01T09:48:00Z" } }),
 		// ids come from a counter, never from the list's length, which shrinks when a message goes
 		SentMessage: ($, { text }) => $.evolve({
 			sent: (n) => n + 1,
@@ -102,7 +102,7 @@ export const TeamChannel = Html.component({
 				renderBody: (message) => message.id !== "c4" ? undefined : Approval(h, {
 					key: "move",
 					props: { ...moveApproval, actor: scout, can: ["answer"], state: move, timeZone: "UTC", expires: "Expires in 30 min" },
-					onEmit: { RequestedChoose: ({ choice }) => Message.ChoseMove({ choice }) },
+					onEmit: { RequestedPick: ({ choice }) => Message.PickedMove({ choice }) },
 				}),
 			}),
 			h.div.attrs(sx(styles.composer)).children(Composer(h, {

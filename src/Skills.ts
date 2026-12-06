@@ -112,7 +112,7 @@ const SkillLibraryModel = Schema.Struct({
 type SkillLibraryModel = typeof SkillLibraryModel.Type
 
 const SkillLibraryMessage = UiSchema.TaggedEnum({
-	ChoseScope: { scope: Schema.String },
+	PickedScope: { scope: Schema.String },
 	ClickedNew: {},
 	ClickedEdit: { skill: Schema.String },
 	UpdatedDraft: {
@@ -248,7 +248,7 @@ const SkillLibraryAgent = Agent.contract({
 		...(p.scopes ?? []).map((s) => ({ value: `scope:${s.id}`, label: `Scope: ${s.label}` })),
 	],
 	actions: {
-		ChoseScope: {
+		PickedScope: {
 			description: "Show another scope by id",
 			enabled: (_m, p) => (p.scopes ?? []).length > 1,
 			check: (_m, p, message: { readonly scope: string }) =>
@@ -431,7 +431,7 @@ export const SkillLibrary = Html.component({
 	init: () => ({ editing: null, deleting: null, query: "" }),
 	subscriptions: ($) => [SkillLibraryAgent($)],
 	update: {
-		ChoseScope: ($, { scope }) =>
+		PickedScope: ($, { scope }) =>
 			(($.props.scopes ?? []).some((s) => s.id === scope))
 				? $.evolve({ editing: null }).emit(SkillLibraryEvents.RequestedScope({ id: $.props.id, scope }))
 				: $.model,
@@ -691,7 +691,7 @@ export const SkillLibrary = Html.component({
 						label: t(h, "skills.scope"),
 						panes: (p.scopes ?? []).map((s) => ({ id: s.id, label: s.label })),
 						current: p.scope ?? p.scopes?.[0]?.id ?? "",
-						onCurrentChange: (scope) => SkillLibraryMessage.ChoseScope({ scope }),
+						onCurrentChange: (scope) => SkillLibraryMessage.PickedScope({ scope }),
 					}),
 				),
 			refusalOf(p.outcome) !== null && h.div.key("refusal").children(Callout(h, { tone: "danger" }, refusalOf(p.outcome) ?? "")),

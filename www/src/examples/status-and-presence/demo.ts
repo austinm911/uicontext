@@ -12,8 +12,8 @@ const styles = stylex.create({
 })
 
 const Message = UiSchema.TaggedEnum({
-	SetStatus: { status: Schema.NullOr(UserStatus) },
-	SetAway: { away: Schema.Boolean },
+	UpdatedStatus: { status: Schema.NullOr(UserStatus) },
+	ToggledAway: { away: Schema.Boolean },
 	Paused: { until: Schema.NullOr(Schema.String) },
 })
 
@@ -25,17 +25,17 @@ export const MyStatus = Html.component({
 }).make({
 	init: () => ({ status: null, away: false, pausedUntil: null }),
 	update: {
-		SetStatus: ($, { status }) => $.evolve({ status }),
-		SetAway: ($, { away }) => $.evolve({ away }),
+		UpdatedStatus: ($, { status }) => $.evolve({ status }),
+		ToggledAway: ($, { away }) => $.evolve({ away }),
 		Paused: ($, { until }) => $.evolve({ pausedUntil: until }),
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.frame)).children(StatusPicker(h, {
 			props: { status: model.status, away: model.away, pausedUntil: model.pausedUntil, now, timeZone: "America/Los_Angeles" },
 			onEmit: {
-				RequestedStatus: ({ emoji, text, until }) => Message.SetStatus({ status: { emoji, text, ...(until === undefined ? {} : { until }) } }),
-				RequestedClearStatus: () => Message.SetStatus({ status: null }),
-				RequestedAway: ({ away }) => Message.SetAway({ away }),
+				RequestedStatus: ({ emoji, text, until }) => Message.UpdatedStatus({ status: { emoji, text, ...(until === undefined ? {} : { until }) } }),
+				RequestedClearStatus: () => Message.UpdatedStatus({ status: null }),
+				RequestedAway: ({ away }) => Message.ToggledAway({ away }),
 				RequestedPause: ({ until }) => Message.Paused({ until }),
 			},
 		})),

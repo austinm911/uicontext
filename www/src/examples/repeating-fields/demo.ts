@@ -8,7 +8,7 @@ import { FormField, Input, Select } from "../../../../src/FormControls.ts"
 import { addRow, fieldId, focusField, make, moveRow, removeRow } from "../../../../src/forms/Form.ts"
 import { ErrorSummary, FormActions } from "../../../../src/forms/FormLayout.ts"
 import { RepeatingFields, rowLabel } from "../../../../src/forms/RepeatingFields.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 
 // Invite teammates: an email and a role for each, up to ten at a time. Rows are added, removed and
@@ -178,7 +178,7 @@ export const InviteTeammatesNoDeps = Html.component({
 					},
 				}),
 				list.error === undefined ? null : h.p.attrs({ role: "alert", ...sx(styles.lead) }).children(list.error),
-				model.sent > 0 ? h.p.attrs({ role: "status", ...sx(styles.sent) }).children(`Sent ${formatCount(model.sent, "invite")}.`) : null,
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.sent) }).children(model.sent > 0 ? `Sent ${formatCount(model.sent, "invite")}.` : null),
 				FormActions(h, [
 					Button(h, { tone: "primary", type: "submit" })
 						.attrs({ "aria-disabled": model.sending ? "true" : undefined })

@@ -44,7 +44,7 @@ export const ChannelPageMessage = UiSchema.TaggedEnum({
 	RequestedOpenThreadChannel: { message: Schema.String },
 	RequestedCloseThreadPane: {},
 	RequestedDismissChannel: { message: Schema.String },
-	ChoseApproval: { message: Schema.String, digest: Schema.String, choice: Schema.String },
+	PickedApproval: { message: Schema.String, digest: Schema.String, choice: Schema.String },
 	StreamedAskScout: { id: Schema.String, text: Schema.String },
 	CompletedAskScout: { id: Schema.String },
 	SettledPostMessage: { id: Schema.String },
@@ -248,7 +248,7 @@ export const ChannelPageNoDeps = Html.component({
 		RequestedOpenThreadChannel: ($, { message }) =>
 			$.run(routeTo(TeamAssistantRoute.Thread({ params: { channel: $.props.channel, thread: message } }))),
 		RequestedCloseThreadPane: ($) => $.run(routeTo(TeamAssistantRoute.Channel({ params: { channel: $.props.channel } }))),
-		ChoseApproval: ($, { message, digest, choice }) => {
+		PickedApproval: ($, { message, digest, choice }) => {
 			if ($.model.answering || !AsyncResult.isSuccess($.queries.detail)) return $.model
 			const id = `${$.props.channel}-${$.queries.detail.value.next}-${$.model.sent}`
 			return $.evolve({ answering: true, error: null, sent: (n) => n + 1 })
@@ -298,7 +298,7 @@ export const ChannelPageNoDeps = Html.component({
 				props: { ...approval, actor: scout, can: model.answering ? [] : ["answer"],
 					whoMayAnswer: model.answering ? "Recording your decision…" : undefined,
 					expires: approval.state._tag === "Pending" ? `Expires ${since(new Date(Date.parse(m.at) + approvalWindow).toISOString(), now, localeOf(h, undefined) ?? "en-US")}` : undefined },
-				onEmit: { RequestedChoose: ({ choice }) => ChannelPageMessage.ChoseApproval({ message: approval.message, digest: approval.digest, choice }) },
+				onEmit: { RequestedPick: ({ choice }) => ChannelPageMessage.PickedApproval({ message: approval.message, digest: approval.digest, choice }) },
 			})
 		}
 		const threadResult = h.queries.thread

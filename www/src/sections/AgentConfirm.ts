@@ -5,7 +5,7 @@ import * as Agent from "../../../src/agent/Agent.ts"
 import { AgentConfirm } from "../../../src/agent/AgentConfirm.ts"
 import { callTool, outcomeOf } from "../examples/_shared/agent.ts"
 import { Button } from "../../../src/Button.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { gallery, Section } from "../Section.ts"
 import { formatCount } from "../../../src/domain/Format.ts"
 
@@ -73,7 +73,7 @@ export const AgentConfirmSection = Html.component({
 						.children("Run “empty the trash” as an agent"),
 					Button(h, {}).on("click", Message.ClickedRestore()).children("Restore"),
 				),
-				model.outcome !== null && h.p.attrs({ role: "status", ...sx(gallery.note) }).children(model.outcome),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note) }).children(model.outcome !== null ? model.outcome : null),
 				AgentConfirm(h, {}),
 			],
 		}),

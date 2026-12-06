@@ -174,7 +174,8 @@ describe("createApp", () => {
 				const app = createApp({ routes: AppRoute, theme, page: (h) => h.p.children("Themed") })
 				const root = yield* mount(app.App, "/", server({}).layer)
 				yield* settle
-				expect(String(root.get(Locator.tag("div")).attrs?.["style"])).toContain("color-scheme: light")
+				// the root is the first div; the connection notice waits empty inside it
+				expect(String(root.all(Locator.tag("div"))[0]?.attrs?.["style"])).toContain("color-scheme: light")
 			}),
 		))
 })

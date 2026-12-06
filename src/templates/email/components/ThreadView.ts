@@ -14,7 +14,7 @@ import { QueryView } from "../../../QueryView.ts"
 import { EmptyState } from "../../../States.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { Menu } from "../../../Menu.ts"
-import { sx } from "../../../Sx.ts"
+import { sx, liveRegion } from "../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../tokens.stylex.ts"
 import {
 	type Address,
@@ -349,7 +349,7 @@ export const ThreadViewNoDeps = Html.component({
 				onEmit: only({ RequestedPick: ({ value }) => ThreadViewMessage.PickedMore({ value }) }),
 			}),
 			h.span.attrs(sx(styles.spacer)),
-			props.position !== null && h.span.attrs({ "aria-live": "polite", ...sx(styles.position) }).children(`${props.position.index + 1} of ${formatNumber(props.position.total, localeOf(h, undefined) ?? "en-US")}`),
+			h.span.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.position) }).children(props.position !== null ? `${props.position.index + 1} of ${formatNumber(props.position.total, localeOf(h, undefined) ?? "en-US")}` : null),
 			props.position !== null && tipped("previous", "up", "Newer", "previous", "k"),
 			props.position !== null && tipped("next", "down", "Older", "next", "j"),
 		)

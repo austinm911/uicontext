@@ -149,11 +149,11 @@ const List = Schema.Literals(["params", "headers"])
 type List = typeof List.Type
 
 const RequestBuilderMessage = UiSchema.TaggedEnum({
-	ChoseMethod: { method: Schema.String },
+	PickedMethod: { method: Schema.String },
 	ChangedUrl: { url: Schema.String },
-	ChoseTab: { tab: Tab },
+	PickedTab: { tab: Tab },
 	PressedTabKey: { key: Schema.String, from: Tab },
-	ChoseResponseTab: { tab: ResponseTab },
+	PickedResponseTab: { tab: ResponseTab },
 	ChangedRow: { list: List, index: Schema.Number, key: Schema.optional(Schema.String), value: Schema.optional(Schema.String), enabled: Schema.optional(Schema.Boolean) },
 	ClickedRemoveRow: { list: List, index: Schema.Number },
 	ChangedBody: { body: Schema.String },
@@ -354,7 +354,7 @@ export const RequestBuilder = Html.component({
 		responseTab: "body",
 	}),
 	update: {
-		ChoseMethod: ($, { method }) => {
+		PickedMethod: ($, { method }) => {
 			if (!Schema.is(HttpMethod)(method)) return $.model
 			return $.emit(RequestBuilderEvents.RequestedChange({ value: { ...requestOf($.props), method } }))
 		},
@@ -364,14 +364,14 @@ export const RequestBuilder = Html.component({
 			const off = paramsOf($.props.value.url, $.model.off).filter((p) => !p.enabled).map((p, i) => ({ at: on + i, key: p.key, value: p.value }))
 			return $.evolve({ off }).emit(RequestBuilderEvents.RequestedChange({ value: { ...requestOf($.props), url } }))
 		},
-		ChoseTab: ($, { tab }) => $.evolve({ tab }),
+		PickedTab: ($, { tab }) => $.evolve({ tab }),
 		PressedTabKey: ($, { key, from }) => {
 			const k = inlineKey(key, $.reads.direction)
 			const at = tabs.indexOf(from)
 			const to = k === "ArrowRight" ? (at + 1) % tabs.length : k === "ArrowLeft" ? (at + tabs.length - 1) % tabs.length : k === "Home" ? 0 : k === "End" ? tabs.length - 1 : -1
 			return to === -1 ? $.model : $.evolve({ tab: tabs[to]! }).run(HtmlCommand.focus(TabButton.at(tabs[to]!), silent))
 		},
-		ChoseResponseTab: ($, { tab }) => $.evolve({ responseTab: tab }),
+		PickedResponseTab: ($, { tab }) => $.evolve({ responseTab: tab }),
 		ChangedRow: ($, { list, index, key, value, enabled }) => {
 			const now = requestOf($.props)
 			const rows = [...withBlank(list === "params" ? paramsOf(now.url, $.model.off) : now.headers)]
@@ -453,7 +453,7 @@ export const RequestBuilder = Html.component({
 				Select(h, { style: styles.method })
 					.attrs({ "aria-label": t(h, "requestBuilder.method") })
 					.value(req.method)
-					.on("change", ({ value }) => RequestBuilderMessage.ChoseMethod({ method: value }))
+					.on("change", ({ value }) => RequestBuilderMessage.PickedMethod({ method: value }))
 					.children(methods.map((m) => h.option.key(m).attrs({ value: m }).children(m))),
 				Input(h, { style: styles.url })
 					.attrs({ type: "text", inputmode: "url", "aria-label": t(h, "requestBuilder.url"), "aria-describedby": `${base}-resolved`, placeholder: t(h, "requestBuilder.httpsApiExampleCom"), autocomplete: "off", spellcheck: "false" })
@@ -474,7 +474,7 @@ export const RequestBuilder = Html.component({
 						.key(t)
 						.ref(TabButton.at(t))
 						.attrs({ type: "button", role: "tab", id: `${base}-tab-${t}`, "aria-selected": model.tab === t ? "true" : "false", "aria-controls": `${base}-panel`, tabindex: model.tab === t ? "0" : "-1", ...sx(styles.tab) })
-						.on("click", RequestBuilderMessage.ChoseTab({ tab: t }))
+						.on("click", RequestBuilderMessage.PickedTab({ tab: t }))
 						.on("keydown", ({ key }) => (key.startsWith("Arrow") || key === "Home" || key === "End" ? RequestBuilderMessage.PressedTabKey({ key, from: t }) : undefined), { preventDefault: true })
 						.children(tabNames[t], counts[t] === "" ? null : h.span.attrs(sx(styles.tabCount)).children(counts[t]))),
 			),
@@ -507,8 +507,8 @@ export const RequestBuilder = Html.component({
 							CopyButton(h, { key: "curl", props: { value: toCurl(req, vars), label: t(h, "requestBuilder.copyAsCurl") } }),
 						),
 						h.div.attrs({ role: "group", "aria-label": t(h, "requestBuilder.show"), ...sx(styles.tabs) }).children(
-							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "body" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "body" })).children(t(h, "requestBuilder.body")),
-							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "headers" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "headers" })).children(t(h, "requestBuilder.headers"), h.span.attrs(sx(styles.tabCount)).children(formatNumber(response.headers.length, localeOf(h, props.locale)))),
+							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "body" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.PickedResponseTab({ tab: "body" })).children(t(h, "requestBuilder.body")),
+							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "headers" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.PickedResponseTab({ tab: "headers" })).children(t(h, "requestBuilder.headers"), h.span.attrs(sx(styles.tabCount)).children(formatNumber(response.headers.length, localeOf(h, props.locale)))),
 						),
 						model.responseTab === "body"
 							? h.pre.attrs({ tabindex: "0", "aria-label": t(h, "requestBuilder.responseBody"), ...sx(styles.pre) }).children(response.body === "" ? "(empty)" : pretty(response.body))

@@ -8,7 +8,7 @@ import { Item, Outcome, type Property, Value } from "../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../src/RecordKeys.ts"
 import { DataGrid } from "../../../src/DataGrid.ts"
 import { SegmentedControl } from "../../../src/SegmentedControl.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
@@ -32,7 +32,7 @@ const TableSectionMessage = UiSchema.TaggedEnum({
 	CompletedAgentRun: { item: Schema.String, key: Schema.String },
 	RequestedActionTable: { action: Schema.String, items: Schema.Array(Schema.String) },
 	RequestedCreateTable: { group: Schema.optional(Schema.String) },
-	ChoseTableGrouping: { group: Schema.String },
+	PickedTableGrouping: { group: Schema.String },
 	ClickedShowAllFields: {},
 	ClickedTableLoading: {},
 	ClickedTableReadOnly: {},
@@ -364,7 +364,7 @@ export const DataGridSection = Html.component({
 				],
 				ran: group === undefined ? "Added a company at the end" : `Added a company in ${group === "" ? "the empty group" : group}`,
 			}),
-		ChoseTableGrouping: ($, { group }) => $.evolve({ view: (v) => ({ ...v, groupBy: group === "" ? null : group }) }),
+		PickedTableGrouping: ($, { group }) => $.evolve({ view: (v) => ({ ...v, groupBy: group === "" ? null : group }) }),
 		ClickedShowAllFields: ($) => $.evolve({ view: (v) => ({ ...v, hidden: [] }) }),
 		ClickedTableLoading: ($) => $.evolve({ loading: (l) => !l }),
 		ClickedTableReadOnly: ($) => $.evolve({ readOnly: (r) => !r }),
@@ -383,7 +383,7 @@ export const DataGridSection = Html.component({
 							{ value: "stage", label: "Stage" },
 							{ value: "owner", label: "Owner" },
 						],
-						onChange: (group) => TableSectionMessage.ChoseTableGrouping({ group }),
+						onChange: (group) => TableSectionMessage.PickedTableGrouping({ group }),
 					}),
 					model.view.hidden.length > 0 &&
 						Button(h, { size: "sm", emphasis: "ghost" })
@@ -397,7 +397,7 @@ export const DataGridSection = Html.component({
 						.on("click", TableSectionMessage.ClickedTableReadOnly())
 						.children(model.readOnly ? "Make editable" : "View as a viewer"),
 				),
-				model.ran !== "" && h.p.attrs({ role: "status", ...sx(gallery.note, styles.status) }).children(`Requested: ${model.ran}`),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note, styles.status) }).children(model.ran !== "" ? `Requested: ${model.ran}` : null),
 				Toaster(h, {
 					children: [
 						h.div.attrs(sx(styles.frame)).children(

@@ -7,7 +7,7 @@ import { FormField, Input, Select } from "../../../../FormControls.ts"
 import { EmptyState } from "../../../../States.ts"
 import { RadioGroup } from "../../../../RadioGroup.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { BagLines, FreeShipping, Summary } from "../../components/Bag.ts"
 import { linkButton } from "../../components/Bits.ts"
@@ -24,7 +24,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 // The page draws the bag it's handed, which already holds the edits on their way.
 
 export const CartPageMessage = UiSchema.TaggedEnum({
-	ChangedQuantity: { variant: Schema.String, quantity: Schema.Number },
+	UpdatedQuantity: { variant: Schema.String, quantity: Schema.Number },
 	ClickedRemove: { variant: Schema.String },
 	UpdatedCode: { code: Schema.String },
 	SubmittedCode: {},
@@ -89,7 +89,7 @@ export const CartPageNoDeps = Html.component({
 }).make({
 	init: () => ({ code: "", promoBusy: false, promoError: null, country: "US", delivery: "standard" }),
 	update: {
-		ChangedQuantity: ($, { variant, quantity }) => $.emit(ShopPageEvents.RequestedCartEdit({ edit: { _tag: "Set", variant, quantity }, open: false })),
+		UpdatedQuantity: ($, { variant, quantity }) => $.emit(ShopPageEvents.RequestedCartEdit({ edit: { _tag: "Set", variant, quantity }, open: false })),
 		ClickedRemove: ($, { variant }) => $.emit(ShopPageEvents.RequestedCartEdit({ edit: { _tag: "Remove", variant }, open: false })),
 		UpdatedCode: ($, { code }) => $.evolve({ code, promoError: null }),
 		SubmittedCode: ($) => {
@@ -133,15 +133,21 @@ export const CartPageNoDeps = Html.component({
 					FreeShipping(h, subtotal),
 					BagLines(h, {
 						lines,
-						onQuantity: (line, quantity) => CartPageMessage.ChangedQuantity({ variant: line.variant, quantity }),
+						onQuantity: (line, quantity) => CartPageMessage.UpdatedQuantity({ variant: line.variant, quantity }),
 						onRemove: (line) => CartPageMessage.ClickedRemove({ variant: line.variant }),
 					}),
 				),
 				h.aside.attrs({ "aria-label": "Order summary", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.block)).children(
 						h.h2.attrs({ id: "promo-title", ...sx(styles.subhead) }).children("Discount code"),
-						promo === null
-							? h.form.attrs({ novalidate: "", "aria-labelledby": "promo-title", ...sx(styles.codeForm) }).on("submit", CartPageMessage.SubmittedCode(), { preventDefault: true }).children(
+						h.div.attrs({ ...sx(liveRegion.quiet), role: "status" }).children(
+									!(promo === null) ? [h.div.attrs(sx(styles.applied)).children(
+										h.span.children(h.span.attrs(sx(styles.code)).children(promo.code), ` · ${promo.label}`),
+										Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Remove code ${promo.code}` }).on("click", CartPageMessage.ClickedRemoveCode()).children("Remove"),
+									),
+									promo.problem !== null && h.p.attrs(sx(styles.problem)).children(promo.problem)] : null,
+								),
+promo === null && h.form.attrs({ novalidate: "", "aria-labelledby": "promo-title", ...sx(styles.codeForm) }).on("submit", CartPageMessage.SubmittedCode(), { preventDefault: true }).children(
 									h.div.attrs(sx(styles.codeRow)).children(
 										Input(h, { invalid: model.promoError !== null, style: styles.grow }).attrs({
 											id: "promo-code", "aria-labelledby": "promo-title", "aria-describedby": model.promoError === null ? undefined : "promo-code-error",
@@ -150,13 +156,6 @@ export const CartPageNoDeps = Html.component({
 										Button(h, { type: "submit" }).attrs({ "aria-disabled": model.promoBusy ? "true" : undefined }).children(model.promoBusy ? "Applying…" : "Apply"),
 									),
 									h.p.attrs({ id: "promo-code-error", role: "status", ...sx(styles.codeError) }).children(model.promoError ?? ""),
-								)
-							: h.div.attrs({ role: "status" }).children(
-									h.div.attrs(sx(styles.applied)).children(
-										h.span.children(h.span.attrs(sx(styles.code)).children(promo.code), ` · ${promo.label}`),
-										Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Remove code ${promo.code}` }).on("click", CartPageMessage.ClickedRemoveCode()).children("Remove"),
-									),
-									promo.problem !== null && h.p.attrs(sx(styles.problem)).children(promo.problem),
 								),
 					),
 					h.div.attrs(sx(styles.block)).children(

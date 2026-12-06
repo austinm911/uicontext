@@ -20,3 +20,13 @@ export const sx = (...styles: ReadonlyArray<Style>): SxAttrs => {
 	const { class: className, style } = stylex.attrs(...(styles as ReadonlyArray<StyleInput>))
 	return { class: className, style }
 }
+
+/**
+ * A status region stays in the page while it has nothing to say, so a screen reader hears its first
+ * message too. Put this first in its `sx`: empty, the region takes no room and leaves no gap.
+ *
+ *   h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.saved) }).children(saved ? t(h, "form.saved") : null)
+ */
+export const liveRegion = stylex.create({
+	quiet: { position: { default: null, ":empty": "absolute" }, clipPath: { default: null, ":empty": "inset(50%)" } },
+})

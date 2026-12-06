@@ -17,7 +17,7 @@ import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkRail, type WorkRailCard } from "../../../../WorkRail.ts"
 import { Sheet } from "../../../../Sheet.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { timeZone } from "../../../shared/clock.ts"
 import { FrameIcon, type FrameIconName } from "../../../../AppFrame.ts"
@@ -43,7 +43,7 @@ export const TaskPageMessage = UiSchema.TaggedEnum({
 	RequestedSend: { text: Schema.String },
 	SucceededSendFollowUp: { request: Schema.String },
 	FailedSendFollowUp: { request: Schema.String, reason: Schema.String },
-	ChoseAsk: { entry: Schema.String, choice: Schema.String },
+	PickedAsk: { entry: Schema.String, choice: Schema.String },
 	SucceededAnswerAsk: { entry: Schema.String },
 	FailedAnswerAsk: { entry: Schema.String, reason: Schema.String },
 	ClickedGrant: { entry: Schema.String, allow: Schema.Boolean },
@@ -285,7 +285,7 @@ export const TaskPageNoDeps = Html.component({
 		},
 		SucceededSendFollowUp: ($, { request }) => $.evolve({ send: accepted(request) }),
 		FailedSendFollowUp: ($, { request, reason }) => $.evolve({ send: refused(request, reason) }),
-		ChoseAsk: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) }).run(AnswerAsk.make({ task: $.props.task.id, entry, choice })),
+		PickedAsk: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) }).run(AnswerAsk.make({ task: $.props.task.id, entry, choice })),
 		SucceededAnswerAsk: ($, { entry }) => $.evolve({ answers: (all) => without(all, entry) }),
 		FailedAnswerAsk: ($, { entry, reason }) => $.evolve({ answers: (all) => ({ ...all, [entry]: refused(entry, reason) }) }),
 		ClickedGrant: ($, { entry, allow }) => ($.model.answers[entry]?._tag === "Pending"
@@ -361,10 +361,10 @@ export const TaskPageNoDeps = Html.component({
 		const browser = () => detail === undefined
 			? SkeletonList(h, { label: "Loading", shape: "block" })
 			: h.div.attrs(sx(styles.main, detail.running && styles.driving)).children(
-				detail.running && h.div.attrs({ role: "status", ...sx(styles.drivingBar) }).children(
-					FrameIcon(h, "globe", 15),
+				h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.drivingBar) }).children(
+					detail.running ? [FrameIcon(h, "globe", 15),
 					h.span.attrs(sx(styles.drivingText)).children(`${agentName} is using the browser`),
-					h.button.attrs({ type: "button", ...sx(styles.stop) }).on("click", TaskPageMessage.ClickedStop()).children("Take over"),
+					h.button.attrs({ type: "button", ...sx(styles.stop) }).on("click", TaskPageMessage.ClickedStop()).children("Take over")] : null,
 				),
 				BrowserPanel(h, {
 					label: `${agentName}'s browser`,
@@ -412,7 +412,7 @@ export const TaskPageNoDeps = Html.component({
 							onRun: (entry, open) => TaskPageMessage.ToggledRun({ entry, open }),
 							onOpenFile: (deliverable) => TaskPageMessage.ClickedOpenFile({ deliverable }),
 							onDownload: (deliverable) => TaskPageMessage.ClickedDownload({ deliverable }),
-							onAnswer: (entry, choice) => TaskPageMessage.ChoseAsk({ entry, choice }),
+							onAnswer: (entry, choice) => TaskPageMessage.PickedAsk({ entry, choice }),
 							onGrant: (entry, allow) => TaskPageMessage.ClickedGrant({ entry, allow }),
 						}),
 					},

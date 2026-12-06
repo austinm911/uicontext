@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex"
 import { DateTime, Schema } from "effect"
 import * as Agent from "./agent/Agent.ts"
 import { DateField } from "./DateField.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { anchorToField, calendarIconPath, chevronPath, focusById, focusInto, fromCalendarDay, pickerStyles, sheetBackdrop, toCalendarDay, todayMark } from "./dates/CalendarParts.ts"
 import { safeArea } from "./safeArea.stylex.ts"
@@ -213,7 +213,7 @@ const DateRangePickerModel = Schema.Struct({
 const DateRangePickerMessage = UiSchema.TaggedEnum({
 	ToggledPopover: { open: Schema.Boolean },
 	PickedPreset: { preset: RangePresetId },
-	PickedRange: { start: Schema.DateTimeUtc, end: Schema.DateTimeUtc },
+	PickedRangeCalendar: { start: Schema.DateTimeUtc, end: Schema.DateTimeUtc },
 	RequestedMonth: { month: Schema.DateTimeUtc },
 	CommittedStart: { value: Schema.NullOr(Schema.String) },
 	CommittedEnd: { value: Schema.NullOr(Schema.String) },
@@ -222,7 +222,7 @@ const DateRangePickerMessage = UiSchema.TaggedEnum({
 	ClickedCancel: {},
 	ClickedCustom: {},
 	/** an agent sets the range: two ISO days, or a preset */
-	ChoseRange: { start: IsoDate, end: IsoDate },
+	PickedRange: { start: IsoDate, end: IsoDate },
 })
 type DateRangePickerMessage = typeof DateRangePickerMessage.Type
 
@@ -258,7 +258,7 @@ const DateRangePickerAgent = Agent.contract({
 		from: (_model, props) => ({ value: props.value, today: props.today, presets: presetsOf(props).map((p) => ({ id: p.id, ...p.range })) }),
 	},
 	actions: {
-		ChoseRange: {
+		PickedRange: {
 			description: "Apply a period: its first and last day as ISO days (see presets for the usual ones)",
 			enabled: (_model, props) => props.disabled !== true,
 			check: (_model, props, message: { readonly start: string; readonly end: string }) => {
@@ -308,7 +308,7 @@ export const DateRangePicker = Html.component({
 				const preset = presetsOf(p).find((x) => x.id === message.preset)
 				return preset === undefined ? m : apply(preset.range, m.compare)
 			}
-			case "PickedRange":
+			case "PickedRangeCalendar":
 				return $.evolve({ draft: { start: fromCalendarDay(message.start), end: fromCalendarDay(message.end) } })
 			case "RequestedMonth":
 				return $.evolve({ month: fromCalendarDay(message.month) })
@@ -330,7 +330,7 @@ export const DateRangePicker = Html.component({
 				return $.evolve({ open: false, draft: null })
 			case "ClickedCustom":
 				return $.run(focusById(`${idOf(p)}-start-first`))
-			case "ChoseRange":
+			case "PickedRange":
 				return p.disabled === true || message.start > message.end ? m : apply({ start: message.start, end: message.end }, p.compare === true)
 		}
 	},
@@ -387,7 +387,7 @@ export const DateRangePicker = Html.component({
 					),
 				),
 			p.description === undefined ? null : h.p.attrs({ id: `${id}-description`, ...sx(styles.description) }).children(p.description),
-			p.error == null ? null : h.p.attrs({ role: "status", ...sx(styles.error) }).children(p.error),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.error) }).children(!(p.error == null) ? p.error : null),
 			h.div
 				.attrs({ id: popoverId, role: "dialog", "aria-label": p.label, ...sx(pickerStyles.popover, sheetBackdrop, anchoredTo(id)) })
 				.popover("auto", model.open)
@@ -440,7 +440,7 @@ export const DateRangePicker = Html.component({
 									...(p.disabled === undefined ? {} : { disabled: p.disabled }),
 								},
 								onEmit: {
-									Picked: ({ start, end }) => DateRangePickerMessage.PickedRange({ start, end }),
+									Picked: ({ start, end }) => DateRangePickerMessage.PickedRangeCalendar({ start, end }),
 									RequestedMonth: ({ month: next }) => DateRangePickerMessage.RequestedMonth({ month: next }),
 								},
 								view: (calendar) =>
@@ -482,9 +482,8 @@ export const DateRangePicker = Html.component({
 							}),
 							h.div.attrs(sx(styles.footer)).children(
 								h.div.attrs(sx(styles.footerText)).children(
-									current === null
-										? h.span.attrs(sx(styles.count)).children(t(h, "dateRangePicker.pickTheFirstDay"))
-										: h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(`${range(current)} · ${plural(daysBetween(current), p.locale)}`),
+									h.span.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.count) }).children(!(current === null) ? `${range(current)} · ${plural(daysBetween(current), p.locale)}` : null),
+current === null && h.span.attrs(sx(styles.count)).children(t(h, "dateRangePicker.pickTheFirstDay")),
 									p.offerCompare === true &&
 										h.label.attrs(sx(styles.compare)).children(
 											h.input

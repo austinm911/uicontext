@@ -11,7 +11,7 @@ import { direction, inlineKey } from "../../../../Direction.ts"
 import { LoadMore, QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { RatingDisplay } from "../../../../Rating.ts"
 import { Price, QuantityStepper, srOnly, linkButton } from "../../components/Bits.ts"
@@ -43,7 +43,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 export const ProductPageMessage = UiSchema.TaggedEnum({
 	PickedSize: { size: Schema.String },
 	PickedColor: { color: Schema.String },
-	ChangedQuantity: { quantity: Schema.Number },
+	UpdatedQuantity: { quantity: Schema.Number },
 	ClickedAdd: {},
 	ClickedImage: { index: Schema.Number },
 	ClickedOpenLightbox: {},
@@ -103,7 +103,7 @@ const ProductAgent = Agent.contract({
 	actions: {
 		PickedColor: { description: "Pick a color by name, such as Sage" },
 		PickedSize: { description: "Pick a size, such as M" },
-		ChangedQuantity: { description: "Set how many to add" },
+		UpdatedQuantity: { description: "Set how many to add" },
 		ClickedAdd: { description: "Add the chosen variant to the bag" },
 	},
 })
@@ -253,7 +253,7 @@ export const ProductPageNoDeps = Html.component({
 				const link = linkTo(current?.size ?? null, c)
 				return link === null ? step : step.run(link)
 			},
-			ChangedQuantity: ({ quantity }) => $.evolve({ quantity }),
+			UpdatedQuantity: ({ quantity }) => $.evolve({ quantity }),
 			ClickedAdd: () => {
 				if (detail === undefined || current === undefined) return $.model
 				if (detail.product.sizes.length > 0 && current.size === null) return $.evolve({ tried: true }).run(FocusById.make({ id: "product-picker-size" }))
@@ -350,9 +350,9 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 						product.reviews > 0
 							? h.a.attrs({ href: "#reviews", ...sx(styles.ratingLink) }).children(RatingDisplay(h, { value: product.rating, count: product.reviews, locale: localeOf(h, undefined) ?? "en-US" }))
 							: h.span.attrs(sx(styles.noReviews)).children("No reviews yet"),
-						shown !== undefined && h.div.attrs({ "aria-live": "polite" }).children(
-							Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
-							saving > 0 && h.span.attrs(sx(styles.saving)).children(` Save ${money(saving, localeOf(h, undefined) ?? "en-US")}`),
+						h.div.attrs({ ...sx(liveRegion.quiet), "aria-live": "polite" }).children(
+							shown !== undefined ? [Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
+							saving > 0 && h.span.attrs(sx(styles.saving)).children(` Save ${money(saving, localeOf(h, undefined) ?? "en-US")}`)] : null,
 						),
 					),
 					h.p.attrs(sx(styles.description)).children(product.description),
@@ -361,7 +361,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 						onSize: (s) => ProductPageMessage.PickedSize({ size: s }), onColor: (c) => ProductPageMessage.PickedColor({ color: c }),
 					}))),
 					h.div.attrs(sx(styles.buy)).onMount(WatchVisible().pipe(Mount.map((visible) => ProductPageMessage.ChangedAddVisible({ visible })))).children(
-						QuantityStepper(h, { label: "Quantity", value: model.quantity, max: Math.max(1, Math.min(variant?.stock ?? 10, 10)), onChange: (quantity) => ProductPageMessage.ChangedQuantity({ quantity }) }),
+						QuantityStepper(h, { label: "Quantity", value: model.quantity, max: Math.max(1, Math.min(variant?.stock ?? 10, 10)), onChange: (quantity) => ProductPageMessage.UpdatedQuantity({ quantity }) }),
 						Button(h, { tone: "primary", size: "lg", style: styles.add }).attrs({ "aria-disabled": out ? "true" : undefined, "data-add": "" })
 							.on("click", ProductPageMessage.ClickedAdd()).children(addLabel),
 					),
@@ -411,9 +411,9 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 							})),
 						),
 						h.div.children(
-							model.stars !== null && h.div.attrs({ role: "status", ...sx(styles.filterNote) }).children(
-								`${filtered.length} ${model.stars}-star ${filtered.length === 1 ? "review" : "reviews"}`,
-								Button(h, { size: "sm", emphasis: "ghost" }).on("click", ProductPageMessage.ClickedClearStarFilter()).children("Show all"),
+							h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.filterNote) }).children(
+								model.stars !== null ? [`${filtered.length} ${model.stars}-star ${filtered.length === 1 ? "review" : "reviews"}`,
+								Button(h, { size: "sm", emphasis: "ghost" }).on("click", ProductPageMessage.ClickedClearStarFilter()).children("Show all")] : null,
 							),
 							h.ul.attrs({ id: "product-reviews", "aria-label": "Reviews", ...sx(styles.list) }).children(filtered.slice(0, model.reviews).map((r) => ReviewItem(h, r))),
 							filtered.length > model.reviews && h.div.attrs(sx(styles.moreRow)).children(LoadMore(h, {

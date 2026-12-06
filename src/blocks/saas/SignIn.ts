@@ -6,7 +6,7 @@ import { Button } from "../../Button.ts"
 import { Checkbox } from "../../Checkbox.ts"
 import { Outcome } from "../../domain/Outcome.ts"
 import { FormField, Input } from "../../FormControls.ts"
-import { sx } from "../../Sx.ts"
+import { sx, liveRegion } from "../../Sx.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
 import { AuthFrame, AuthHeader, authStyles, Brand, FormAlert, LegalLinks, OrDivider, Testimonial, TextButton, TextLink } from "./AuthFrame.ts"
 import { AuthProvider, emailProblem, isPending, outcomeOf, refusal, requiredProblem } from "./form.ts"
@@ -219,7 +219,7 @@ export const SignIn = Html.component({
 								onInput: (value) => SignInMessage.UpdatedPassword({ password: Redacted.make(value) }),
 								onToggleShown: SignInMessage.ToggledShown(),
 							}),
-							found.password !== undefined && h.p.attrs({ id: "sign-in-password-error", role: "status", ...sx(styles.error) }).children(found.password),
+							h.p.attrs({ id: "sign-in-password-error", role: "status", ...sx(liveRegion.quiet, styles.error) }).children(found.password !== undefined ? found.password : null),
 						),
 						!byLink && h.div.attrs(sx(styles.options)).children(
 							Checkbox(h, { key: "remember", checked: model.remember, label: "Stay signed in for 30 days", onToggle: (checked) => SignInMessage.ToggledRemember({ checked }) }),

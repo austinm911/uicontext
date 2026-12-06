@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { Effort, EffortPicker, ResearchToggle } from "../../../../src/chat/ComposerControls.ts"
 import { Composer } from "../../../../src/Composer.ts"
-import { sx } from "../../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../../src/Sx.ts"
 import { color, font, space } from "../../../../src/tokens.stylex.ts"
 import { only } from "../../../../src/Emit.ts"
 
@@ -43,6 +43,6 @@ export const ComposerControlsDemo = Html.component({
 					],
 				},
 			}),
-			model.sent !== "" && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.sent),
+			h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.note) }).children(model.sent !== "" ? model.sent : null),
 		),
 })

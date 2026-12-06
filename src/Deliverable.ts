@@ -7,7 +7,7 @@ import { contract } from "./agent/Agent.ts"
 import { buttonStyle } from "./Button.ts"
 import { formatCount } from "./domain/Format.ts"
 import { direction, inlineKey } from "./Direction.ts"
-import { type Style, sx } from "./Sx.ts"
+import { type Style, sx, liveRegion } from "./Sx.ts"
 import { choice, color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { FileName, KindTile } from "./FileList.ts"
 import { Spoken } from "./Spoken.ts"
@@ -362,9 +362,8 @@ export const DeliverableCard = <M>(h: Html.H<M>, options: DeliverableCardOptions
 		KindTile(h, options.name, card.tile),
 		h.span.attrs(sx(card.text)).children(
 			FileName(h, options.name, card.name),
-			options.generating === true
-				? h.span.attrs({ role: "status", ...sx(card.meta, card.generating) }).children(t(h, "deliverable.makingIt"))
-				: h.span.attrs(sx(card.meta)).children(meta),
+			h.span.attrs({ role: "status", ...sx(liveRegion.quiet, card.meta, card.generating) }).children(options.generating === true ? t(h, "deliverable.makingIt") : null),
+			!(options.generating === true) && h.span.attrs(sx(card.meta)).children(meta),
 		),
 		options.generating !== true && h.div.attrs(sx(card.actions)).children(
 			h.button.attrs({
@@ -423,7 +422,7 @@ export const DeliverableViewerMessage = UiSchema.TaggedEnum({
 	ClickedNext: {},
 	/** a thumbnail, or an agent going to a page (from 0) */
 	PickedPage: { page: Schema.Number },
-	ChangedZoom: { zoom: DeliverableZoom },
+	PickedZoom: { zoom: DeliverableZoom },
 	ClickedThumbnails: {},
 	PickedSheet: { sheet: Schema.Number },
 	PressedPageKey: { key: Schema.String },
@@ -474,7 +473,7 @@ const DeliverableViewerAgent = contract({
 			enabled: (_model, props) => props.content._tag === "Sheet" && props.content.sheets.length > 1,
 			settled: (model, _props, m: { readonly sheet: number }) => model.sheet === m.sheet,
 		},
-		ChangedZoom: { description: "Zoom to fit, or to 50, 75, 100, 125, 150 or 200 percent" },
+		PickedZoom: { description: "Zoom to fit, or to 50, 75, 100, 125, 150 or 200 percent" },
 		ClickedDownload: { description: "Download the file" },
 	},
 })
@@ -587,7 +586,7 @@ export const DeliverableViewer = Html.component({
 		ClickedPrevious: ($) => $.evolve({ page: clampPage($.model.page - 1, $.props.content) }),
 		ClickedNext: ($) => $.evolve({ page: clampPage($.model.page + 1, $.props.content) }),
 		PickedPage: ($, { page }) => $.evolve({ page: clampPage(page, $.props.content) }),
-		ChangedZoom: ($, { zoom }) => $.evolve({ zoom }),
+		PickedZoom: ($, { zoom }) => $.evolve({ zoom }),
 		ClickedThumbnails: ($) => $.evolve({ thumbnails: (on) => !on }),
 		PickedSheet: ($, { sheet }) => ($.props.content._tag === "Sheet" && sheet >= 0 && sheet < $.props.content.sheets.length ? $.evolve({ sheet }) : $.model),
 		PressedPageKey: ($, { key: pressed }) => {
@@ -631,7 +630,7 @@ export const DeliverableViewer = Html.component({
 			h.div.attrs(sx(viewer.tools)).children(
 				h.select.attrs({ "aria-label": t(h, "deliverable.zoom"), title: t(h, "deliverable.zoom"), ...sx(viewer.zoom, viewer.hideNarrowSelect) })
 					.value(model.zoom)
-					.on("change", ({ value }) => (Schema.is(DeliverableZoom)(value) ? DeliverableViewerMessage.ChangedZoom({ zoom: value }) : undefined))
+					.on("change", ({ value }) => (Schema.is(DeliverableZoom)(value) ? DeliverableViewerMessage.PickedZoom({ zoom: value }) : undefined))
 					.children(zooms.map((z) => h.option.key(z).attrs({ value: z }).children(zoomLabel(z)))),
 				paged && pages > 1 && iconButton("Thumbnails", "thumbs", DeliverableViewerMessage.ClickedThumbnails(), { pressed: model.thumbnails, style: viewer.hideNarrow }),
 				iconButton(`Download ${p.name}`, "download", DeliverableViewerMessage.ClickedDownload()),

@@ -10,7 +10,7 @@ import { Outcome } from "../domain/Outcome.ts"
 import { FormField, Input, Textarea } from "../FormControls.ts"
 import { direction, inlineKey } from "../Direction.ts"
 import { makeRequestNonce } from "../RequestNonce.ts"
-import { sx } from "../Sx.ts"
+import { sx, liveRegion } from "../Sx.ts"
 import { TagInput } from "../TagInput.ts"
 import { localZoneOf, TimeZonePicker } from "../TimeZonePicker.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
@@ -620,7 +620,7 @@ export const BookingCancel = Html.component({
 					h.div.attrs(sx(styles.summaryRow)).children(h.dt.attrs(sx(styles.summaryLabel)).children(t(h, "booking.when")), h.dd.attrs(sx(styles.summaryValue, done && styles.wasTime)).children(when)),
 				),
 				props.closed !== undefined && h.p.attrs(sx(styles.hint)).children(props.closed),
-				done && h.p.attrs({ role: "status", ...sx(styles.hint) }).children(t(h, "booking.valueHasBeenTold", { value: props.host.name.split(" ")[0] })),
+				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.hint) }).children(done ? t(h, "booking.valueHasBeenTold", { value: props.host.name.split(" ")[0] }) : null),
 				outcome?._tag === "Refused" && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(outcome.reason),
 				!done && props.closed === undefined && [
 					h.div.key("reason").attrs(sx(styles.summary)).children(

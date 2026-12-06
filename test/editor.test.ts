@@ -198,7 +198,7 @@ const Page = Html.component({ name: "Page", model: Schema.Struct({ blocks: Schem
 				props: { ...props, blocks: model.blocks },
 				onEmit: {
 					RequestedChange: ({ blocks }) => PageMessage.Edited({ blocks }),
-					RequestedChooseCommand: () => undefined,
+					RequestedPickCommand: () => undefined,
 					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
 					RequestedOpenLink: () => undefined,
@@ -260,7 +260,7 @@ const SharePage = Html.component({ name: "SharePage", model: Schema.Struct({ ask
 				},
 				onEmit: {
 					RequestedChange: () => undefined,
-					RequestedChooseCommand: () => undefined,
+					RequestedPickCommand: () => undefined,
 					RequestedQueryMention: () => undefined,
 					RequestedAction: ({ action, text }) => ShareMessage.Asked({ action, text }),
 					RequestedOpenLink: () => undefined,

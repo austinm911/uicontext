@@ -8,7 +8,7 @@ import { type CatalogConnector, ConnectorCatalog } from "../../../../Connect.ts"
 import { QueryView } from "../../../../QueryView.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { font, space } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { appOf, apps, type Connection } from "../../domain/Apps.ts"
@@ -141,7 +141,7 @@ export const ConnectionsPageNoDeps = Html.component({
 					h.h1.attrs(sx(frame.title)).children("Connections"),
 					h.p.attrs(sx(frame.hint)).children("The accounts your workflows sign in with. Sign-ins are encrypted, and you can remove one at any time."),
 				),
-				model.notice !== null && h.div.key("notice").attrs({ role: "status" }).children(Callout(h, { tone: "success" }, model.notice)),
+				h.div.key("notice").attrs({ ...sx(liveRegion.quiet), role: "status" }).children(model.notice !== null ? Callout(h, { tone: "success" }, model.notice) : null),
 				expired.length > 0 && h.div.key("expired").children(Callout(h, { tone: "warning" },
 					`${plural(expired.length, "account needs", "accounts need")} signing in again. Steps that use ${expired.length === 1 ? "it" : "them"} fail until you reconnect.`)),
 				h.section.attrs({ "aria-labelledby": "connected-title", ...sx(styles.section) }).children(

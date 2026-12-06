@@ -134,11 +134,11 @@ describe("K-RULES", () => {
 			Effect.scoped(
 				Effect.gen(function* () {
 					const s = yield* Story.make(ToolRules, tools)
-					s.send(ToolRulesMessage.ChoseMode({ id: "pr", mode: "allow" })).emitted(
+					s.send(ToolRulesMessage.PickedMode({ id: "pr", mode: "allow" })).emitted(
 						ToolRulesEvents.RequestedMode({ id: "pr", mode: "allow" }),
 					)
-					s.send(ToolRulesMessage.ChoseMode({ id: "delete", mode: "allow" }))
-					s.send(ToolRulesMessage.ChoseMode({ id: "deps", mode: "block" }))
+					s.send(ToolRulesMessage.PickedMode({ id: "delete", mode: "allow" }))
+					s.send(ToolRulesMessage.PickedMode({ id: "deps", mode: "block" }))
 					s.send(ToolRulesMessage.ClickedReset({ id: "push" })).emitted(ToolRulesEvents.RequestedReset({ id: "push" }))
 					s.send(ToolRulesMessage.ClickedReset({ id: "read" }))
 				}),
@@ -152,11 +152,11 @@ describe("K-RULES", () => {
 				const before = yield* snapshot("tools")
 				expect(before.state.rules[1]).toEqual({ id: "pr", name: "Open pull requests", mode: "ask", from: "Organization", locked: null })
 				const locked = yield* act([
-					{ id: "tools", action: "ChoseMode", input: { id: "delete", mode: "allow" }, target: { id: "delete", mode: "block" } },
+					{ id: "tools", action: "PickedMode", input: { id: "delete", mode: "allow" }, target: { id: "delete", mode: "block" } },
 				])
 				expect(locked.results[0].error).toBe("Blocked by your organization")
 				const set = yield* act([
-					{ id: "tools", action: "ChoseMode", input: { id: "pr", mode: "allow" }, target: { id: "pr", mode: "ask" } },
+					{ id: "tools", action: "PickedMode", input: { id: "pr", mode: "allow" }, target: { id: "pr", mode: "ask" } },
 				])
 				expect(set.results[0].after.rules[1]).toMatchObject({ mode: "allow", from: null })
 				const reset = yield* act([

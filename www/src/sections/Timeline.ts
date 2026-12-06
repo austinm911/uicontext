@@ -24,8 +24,8 @@ const Message = UiSchema.TaggedEnum({
 		value: Value,
 		refused: Schema.NullOr(Schema.String),
 	},
-	ChoseScale: { scale: Schema.Literals(["day", "week", "month"]) },
-	ChoseRange: { from: Schema.String, to: Schema.String },
+	PickedScale: { scale: Schema.Literals(["day", "week", "month"]) },
+	PickedRange: { from: Schema.String, to: Schema.String },
 	ToggledMany: {},
 })
 
@@ -138,8 +138,8 @@ export const TimelineSection = Html.component({
 						outcomes: (o) => [...o.slice(-20), { _tag: "Accepted" as const, request }],
 					})
 				: $.evolve({ outcomes: (o) => [...o.slice(-20), { _tag: "Refused" as const, request, reason: refused }] }),
-		ChoseScale: ($, { scale }) => $.evolve({ scale }),
-		ChoseRange: ($, { from, to }) => $.evolve({ from, to }),
+		PickedScale: ($, { scale }) => $.evolve({ scale }),
+		PickedRange: ($, { from, to }) => $.evolve({ from, to }),
 		ToggledMany: ($) =>
 			$.evolve({
 				many: !$.model.many,
@@ -186,8 +186,8 @@ export const TimelineSection = Html.component({
 								},
 								onEmit: only({
 									RequestedEdit: (e) => Message.RequestedEditTimeline(e),
-									RequestedRange: ({ from, to }) => Message.ChoseRange({ from, to }),
-									RequestedScale: ({ scale }) => Message.ChoseScale({ scale }),
+									RequestedRange: ({ from, to }) => Message.PickedRange({ from, to }),
+									RequestedScale: ({ scale }) => Message.PickedScale({ scale }),
 								}),
 							}),
 						),

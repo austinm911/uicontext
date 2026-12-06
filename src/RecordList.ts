@@ -20,7 +20,7 @@ import {
 import { GlyphView } from "./Glyph.ts"
 import { slot } from "./Slot.ts"
 import { EmptyState } from "./States.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { motionStyles } from "./Motion.ts"
 import { ToastProvider } from "./Toast.ts"
 import { color, corner, density, elevation, font, icon, motion, space, stroke } from "./tokens.stylex.ts"
@@ -1514,9 +1514,8 @@ export const RecordList = Html.component({
 							.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", emphasis: "ghost" })) })
 							.on("click", RecordListMessage.ClickedClearSelection())
 							.children(t(h, "recordList.clear")),
-						props.notice !== null &&
-							props.notice !== undefined &&
-							h.span.attrs({ role: "status", ...sx(styles.notice) }).children(props.notice),
+						h.span.attrs({ role: "status", ...sx(liveRegion.quiet, styles.notice) }).children((props.notice !== null &&
+							props.notice !== undefined) ? props.notice : null),
 					)
 				: props.notice !== null && props.notice !== undefined
 					? h.div

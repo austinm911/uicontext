@@ -26,7 +26,7 @@ const Doc = Html.component({
 				props: { id: "doc", label: "Page", blocks: model.blocks },
 				onEmit: {
 					RequestedChange: ({ blocks }) => DocMessage.Edited({ blocks }),
-					RequestedChooseCommand: () => undefined,
+					RequestedPickCommand: () => undefined,
 					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
 					RequestedOpenLink: () => undefined,

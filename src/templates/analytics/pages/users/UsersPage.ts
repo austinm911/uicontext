@@ -15,7 +15,7 @@ import { EmptyState } from "../../../../States.ts"
 import { Pagination } from "../../../../Pagination.ts"
 import { Sheet } from "../../../../Sheet.ts"
 import { Skeleton, SkeletonGroup } from "../../../../Skeleton.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { since } from "../../../shared/clock.ts"
 import { frame } from "../../../../AppFrame.ts"
@@ -158,7 +158,7 @@ export const UsersPageNoDeps = Html.component({
 					.on("change", ({ value }) => UsersPageMessage.PickedSort({ sort: value }))
 					.children(h.option.attr("value", "lastSeen").children("Last seen"), h.option.attr("value", "signedUp").children("Newest"),
 						h.option.attr("value", "revenue").children("Revenue"), h.option.attr("value", "events").children("Most active"))),
-				page !== undefined && h.span.attrs({ "aria-live": "polite", ...sx(styles.total) }).children(`${formatCount(page.total, "user")}`),
+				h.span.attrs({ "aria-live": "polite", ...sx(liveRegion.quiet, styles.total) }).children(page !== undefined ? `${formatCount(page.total, "user")}` : null),
 			),
 			headings,
 			QueryView(h, result, {

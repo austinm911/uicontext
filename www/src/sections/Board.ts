@@ -6,7 +6,7 @@ import type { FieldShortcut } from "../../../src/domain/Record.ts"
 import { Board } from "../../../src/Board.ts"
 import { Item, Outcome, type Property, type PropertyOption, Value } from "../../../src/Property.ts"
 import { collectionKeymap, KeymapLegend } from "../../../src/RecordKeys.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { Toaster } from "../../../src/Toast.ts"
 import { color, corner, font, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
@@ -195,7 +195,7 @@ const BoardSectionMessage = UiSchema.TaggedEnum({
 	RequestedCreateBoard: { group: Schema.optional(Schema.String) },
 	RequestedOpenBoard: { item: Schema.String },
 	RequestedActionBoard: { action: Schema.String, items: Schema.Array(Schema.String) },
-	ChoseBoardGrouping: { group: Schema.String },
+	PickedBoardGrouping: { group: Schema.String },
 	ClickedBoardLoading: {},
 })
 
@@ -311,7 +311,7 @@ export const BoardSection = Html.component({
 		RequestedOpenBoard: ($, { item }) => $.evolve({ ran: `Open ${boardItemsById.get(item)?.prefix ?? item}` }),
 		RequestedActionBoard: ($, { action, items }) =>
 			$.evolve({ ran: `${action === "archive" ? "Archive" : "Trash"} ${items.length} ${items.length === 1 ? "issue" : "issues"}` }),
-		ChoseBoardGrouping: ($, { group }) => $.evolve({ group }),
+		PickedBoardGrouping: ($, { group }) => $.evolve({ group }),
 		ClickedBoardLoading: ($) => $.evolve({ loading: (l) => !l }),
 	},
 	view: (h, model) =>
@@ -326,7 +326,7 @@ export const BoardSection = Html.component({
 									"Columns by ",
 									h.select
 										.value(model.group)
-										.on("change", ({ value }) => BoardSectionMessage.ChoseBoardGrouping({ group: value }))
+										.on("change", ({ value }) => BoardSectionMessage.PickedBoardGrouping({ group: value }))
 										.children(
 											h.option.attrs({ value: "status" }).children("Status"),
 											h.option.attrs({ value: "priority" }).children("Priority"),
@@ -337,7 +337,7 @@ export const BoardSection = Html.component({
 									.attrs({ type: "button" })
 									.on("click", BoardSectionMessage.ClickedBoardLoading())
 									.children(model.loading ? "Show cards" : "Show loading"),
-								model.ran !== "" && h.span.attrs({ role: "status", ...sx(gallery.note) }).children(`Requested: ${model.ran}`),
+								h.span.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note) }).children(model.ran !== "" ? `Requested: ${model.ran}` : null),
 							),
 						),
 						h.div.attrs(sx(styles.frame)).children(

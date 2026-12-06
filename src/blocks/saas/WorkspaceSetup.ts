@@ -60,7 +60,7 @@ export const WorkspaceSetupMessage = UiSchema.TaggedEnum({
 	PressedDraftKey: { key: Schema.String },
 	ClickedAddInvite: {},
 	ClickedRemoveInvite: { email: Schema.String },
-	ChoseRole: { role: Schema.String },
+	PickedRole: { role: Schema.String },
 	SubmittedStep: {},
 	ClickedBack: {},
 	ClickedClear: {},
@@ -217,7 +217,7 @@ export const WorkspaceSetup = Html.component({
 				: $.model,
 		ClickedAddInvite: ($) => $.evolve({ invites: (list) => addEntries(list, $.model.draft), draft: "" }).run(HtmlCommand.focus(DraftInput, silent)),
 		ClickedRemoveInvite: ($, { email }) => $.evolve({ invites: (list) => list.filter((e) => e !== email) }).run(HtmlCommand.focus(DraftInput, silent)),
-		ChoseRole: ($, { role }) => $.evolve({ role }),
+		PickedRole: ($, { role }) => $.evolve({ role }),
 		ClickedBack: ($) => $.evolve({ step: steps[Math.max(0, steps.indexOf($.model.step) - 1)]!, tried: false }),
 		ClickedClear: ($) => $.evolve({ invites: [], draft: "" }).run(HtmlCommand.focus(DraftInput, silent)),
 		ClickedEditAddress: ($) => $.evolve({ step: "name", tried: false }).run(HtmlCommand.focus(SlugInput, silent)),
@@ -323,7 +323,7 @@ export const WorkspaceSetup = Html.component({
 						props.roles.length > 1 && FormField(h, { id: "workspace-role", label: "They join as" }, (attrs) =>
 							Select(h)
 								.attrs({ ...attrs, name: "role" })
-								.on("change", ({ value }) => WorkspaceSetupMessage.ChoseRole({ role: value }))
+								.on("change", ({ value }) => WorkspaceSetupMessage.PickedRole({ role: value }))
 								.children(props.roles.map((r) => h.option.key(r.value).attrs({ value: r.value, selected: r.value === role ? "" : undefined }).children(r.label))),
 						),
 						refused !== null && h.div.children(

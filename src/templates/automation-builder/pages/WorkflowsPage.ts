@@ -39,7 +39,7 @@ export const WorkflowsPageMessage = UiSchema.TaggedEnum({
 	SubmittedFolder: {},
 	ClosedFolder: {},
 	SucceededCreateFolder: { id: Schema.String },
-	ChoseFolder: { id: Schema.String, folder: Schema.String },
+	PickedFolder: { id: Schema.String, folder: Schema.String },
 	SucceededMoveWorkflow: {},
 	ClickedRetry: {},
 })
@@ -149,7 +149,7 @@ const WorkflowsPageAgent = Agent.contract({
 	actions: {
 		ClickedNewWorkflow: { description: "Create a draft workflow in the folder on show and open its editor" },
 		UpdatedQuery: { description: "Show only workflows whose name, description or apps contain this text" },
-		ChoseFolder: { description: "Move a workflow to another folder, by workflow id and folder id" },
+		PickedFolder: { description: "Move a workflow to another folder, by workflow id and folder id" },
 		ClickedNewFolder: { description: "Open the dialog that adds a folder" },
 	},
 })
@@ -218,7 +218,7 @@ export const WorkflowsPageNoDeps = Html.component({
 			: $.evolve({ newFolder: null }).run(CreateFolder.make({ name: $.model.newFolder }).pipe(Command.afterRefetch("3 seconds")))),
 		ClosedFolder: ($) => $.evolve({ newFolder: null }),
 		SucceededCreateFolder: ($, { id }) => $.run(Router.push(WorkflowRoute, WorkflowRoute.Workflows({ search: { folder: id } })).pipe(Command.asNoop)),
-		ChoseFolder: ($, { id, folder }) => $.run(MoveWorkflow.make({ id, folder }).pipe(Command.afterRefetch("3 seconds"))),
+		PickedFolder: ($, { id, folder }) => $.run(MoveWorkflow.make({ id, folder }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededMoveWorkflow: ($) => $.model,
 		ClickedRetry: ($) => $.run(ReloadWorkflows.make()),
 	},
@@ -236,7 +236,7 @@ export const WorkflowsPageNoDeps = Html.component({
 		const table = (items: ReadonlyArray<WorkflowSummary>, label: string) => h.div.children(
 			h.div.attrs({ "aria-hidden": "true", ...sx(styles.head) }).children(h.span.children("Workflow"), h.span.children("Status"), h.span.children("Last run"), h.span.children("Folder · owner")),
 			h.ul.attrs({ "aria-label": label, ...sx(styles.list) }).children(items.map((w) =>
-				Row(h, w, folders, h.props.now, (to) => WorkflowsPageMessage.ChoseFolder({ id: w.id, folder: to })))),
+				Row(h, w, folders, h.props.now, (to) => WorkflowsPageMessage.PickedFolder({ id: w.id, folder: to })))),
 		)
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,

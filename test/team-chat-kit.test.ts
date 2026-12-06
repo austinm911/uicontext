@@ -19,8 +19,8 @@ const composer = {
 describe("composer", () => {
 	it("sends the draft as the last key left it", () => {
 		const s = Story.start(Composer, composer)
-		s.send(ComposerMessage.ChangedDraft({ text: "Ship it", caret: 7 })).emitted(ComposerEvents.RequestedDraft({ text: "Ship it" }))
-		s.send(ComposerMessage.ChangedDraft({ text: "Ship it today", caret: 13 })).emitted(ComposerEvents.RequestedDraft({ text: "Ship it today" }))
+		s.send(ComposerMessage.UpdatedDraft({ text: "Ship it", caret: 7 })).emitted(ComposerEvents.RequestedDraft({ text: "Ship it" }))
+		s.send(ComposerMessage.UpdatedDraft({ text: "Ship it today", caret: 13 })).emitted(ComposerEvents.RequestedDraft({ text: "Ship it today" }))
 		s.send(ComposerMessage.SubmittedDraft())
 		expect(s.current.emitted[0]).toMatchObject({ _tag: "RequestedSend", text: "Ship it today" })
 		for (const event of s.current.emitted) s.emitted(event)
@@ -29,7 +29,7 @@ describe("composer", () => {
 
 	it("schedules the draft with a preset and empties the field", () => {
 		const s = Story.start(Composer, composer)
-		s.send(ComposerMessage.ChangedDraft({ text: "@Scout recap the launch", caret: 23 })).emitted(ComposerEvents.RequestedDraft({ text: "@Scout recap the launch" }))
+		s.send(ComposerMessage.UpdatedDraft({ text: "@Scout recap the launch", caret: 23 })).emitted(ComposerEvents.RequestedDraft({ text: "@Scout recap the launch" }))
 		s.send(ComposerMessage.PickedScheduleMenu({ value: "monday" }))
 		s.emitted(
 			ComposerEvents.RequestedSchedule({ preset: "monday", text: "@Scout recap the launch", mentions: [{ id: "scout", name: "Scout", kind: "agent" }] }),
@@ -54,7 +54,7 @@ describe("composer", () => {
 
 	it("wraps the selection in bold with Mod+B, keeping the words selected", () => {
 		const s = Story.start(Composer, composer)
-		s.send(ComposerMessage.ChangedDraft({ text: "ship it today", caret: 13 })).emitted(ComposerEvents.RequestedDraft({ text: "ship it today" }))
+		s.send(ComposerMessage.UpdatedDraft({ text: "ship it today", caret: 13 })).emitted(ComposerEvents.RequestedDraft({ text: "ship it today" }))
 		s.send(ComposerMessage.PressedFormatKey({ format: "bold", start: 5, end: 7 })).emitted(ComposerEvents.RequestedDraft({ text: "ship **it** today" }))
 		expect(s.model.draft).toBe("ship **it** today")
 		expect([s.model.caret, s.model.end]).toEqual([7, 9])

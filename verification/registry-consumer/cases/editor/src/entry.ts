@@ -19,7 +19,7 @@ const App = Html.component({
 			props: { id: "notes", label: "Notes", blocks: model.blocks },
 			onEmit: {
 				RequestedChange: ({ blocks }) => Message.Edited({ blocks }),
-				RequestedChooseCommand: () => undefined,
+				RequestedPickCommand: () => undefined,
 				RequestedQueryMention: () => undefined,
 				RequestedAction: () => undefined,
 				RequestedOpenLink: () => undefined,

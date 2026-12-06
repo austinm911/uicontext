@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { direction, inlineKey, mirrorInRtl } from "./Direction.ts"
 import { Input } from "./FormControls.ts"
 import { Popover, PopoverTrigger } from "./Popover.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { localeSource, t } from "./Locale.ts"
 
@@ -18,7 +18,7 @@ import { localeSource, t } from "./Locale.ts"
 // goes up, Space ticks or picks, and Escape closes.
 //
 //   TreeSelect(h, { props: { label: "Teams", nodes, value: model.teams, multiple: true },
-//     onEmit: { RequestedChange: ({ value }) => Msg.ChoseTeams({ value }) } })
+//     onEmit: { RequestedChange: ({ value }) => Msg.PickedTeams({ value }) } })
 //
 // `coveringSelection` and `pathTo` work alone.
 
@@ -416,9 +416,8 @@ export const TreeSelect = Html.component({
 						.value(model.query)
 						.on("input", ({ value }) => TreeSelectMessage.TypedQuery({ query: value }))
 						.on("keydown", ({ key }) => (key === "ArrowDown" || key === "Enter" ? TreeSelectMessage.PressedSearchKey({ key }) : undefined), { preventDefault: true }),
-					rows.length === 0
-						? h.p.attrs({ role: "status", ...sx(styles.empty) }).children(t(h, "treeSelect.nothingMatchesQuery", { query: model.query.trim() }))
-						: h.div.attrs({ role: "tree", id: `${base}-tree`, "aria-label": props.label, "aria-multiselectable": multiple ? "true" : undefined, ...sx(styles.tree) }).children(...rows),
+					h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty) }).children(rows.length === 0 ? t(h, "treeSelect.nothingMatchesQuery", { query: model.query.trim() }) : null),
+					!(rows.length === 0) && h.div.attrs({ role: "tree", id: `${base}-tree`, "aria-label": props.label, "aria-multiselectable": multiple ? "true" : undefined, ...sx(styles.tree) }).children(...rows),
 					multiple
 						? h.div.attrs(sx(styles.foot)).children(
 							h.span.attrs({ "aria-live": "polite", ...sx(styles.count) }).children(props.value.length === 0 ? t(h, "treeSelect.noneTicked") : t(h, "treeSelect.lengthChosen", { length: covering.length })),

@@ -4,7 +4,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Schema } from "effect"
 import { Kbd } from "./Kbd.ts"
-import { sx } from "./Sx.ts"
+import { sx, liveRegion } from "./Sx.ts"
 import { signatureRow } from "./themeSpec.stylex.ts"
 import { SpecIcon, type SpecIcon as SpecIconName, typeStyle } from "./ThemeSpec.ts"
 import { color, corner, density, elevation, family, motion, signal, space, stroke } from "./tokens.stylex.ts"
@@ -385,9 +385,8 @@ const Menu = (h: H, model: ThemeSignatureModel, options: { readonly items: Reado
 				.on("keydown", ({ key }) => searchKeys(key), { preventDefault: true }),
 			options.big === true ? null : Kbd(h, "esc", { size: "sm" }),
 		),
-		items.length === 0
-			? h.p.attrs({ role: "status", ...sx(styles.empty, typeStyle("control")) }).children(t(h, "themeSignature.nothingMatchesQuery", { query: model.query }))
-			: h.ul.attrs({ id: h.id("list"), role: "listbox", "aria-label": options.label, ...sx(styles.list) }).children(
+		h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty, typeStyle("control")) }).children(items.length === 0 ? t(h, "themeSignature.nothingMatchesQuery", { query: model.query }) : null),
+		!(items.length === 0) && h.ul.attrs({ id: h.id("list"), role: "listbox", "aria-label": options.label, ...sx(styles.list) }).children(
 				items.map((item, index) => {
 					const showGroup = options.groups === true && (index === 0 || items[index - 1]!.hint !== item.hint)
 					return h.li.key(item.label).attrs({ role: "presentation" }).children(
@@ -512,9 +511,9 @@ const SlashMenu = (h: H, model: ThemeSignatureModel) =>
 				(() => {
 					const items = filtered(blocks, model.query)
 					const active = Math.min(model.active, items.length - 1)
-					return items.length === 0
-						? h.p.attrs({ role: "status", ...sx(styles.empty, typeStyle("control")) }).children(t(h, "themeSignature.noBlocksMatchPress"))
-						: h.ul.attrs({ id: h.id("list"), role: "listbox", "aria-label": t(h, "themeSignature.blocks"), ...sx(styles.list) }).children(
+					return [
+						h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.empty, typeStyle("control")) }).children(items.length === 0 ? t(h, "themeSignature.noBlocksMatchPress") : null),
+						items.length > 0 && h.ul.attrs({ id: h.id("list"), role: "listbox", "aria-label": t(h, "themeSignature.blocks"), ...sx(styles.list) }).children(
 							h.li.attrs({ role: "presentation", ...sx(styles.group, typeStyle("meta")) }).children(t(h, "themeSignature.basicBlocks")),
 							items.map((item, index) =>
 								h.li.key(item.label).attrs({ role: "option", "aria-selected": index === active ? "true" : "false", ...sx(styles.item, index === active && styles.itemActive) })
@@ -528,7 +527,8 @@ const SlashMenu = (h: H, model: ThemeSignatureModel) =>
 										),
 									),
 							),
-						)
+						),
+					]
 				})(),
 				picked(h, model, blocks, "Added"),
 			),

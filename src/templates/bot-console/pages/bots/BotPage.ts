@@ -15,7 +15,7 @@ import { scheduleSentence } from "../../../../ScheduledTasks.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Sheet } from "../../../../Sheet.ts"
-import { sx } from "../../../../Sx.ts"
+import { sx, liveRegion } from "../../../../Sx.ts"
 import { color, corner, density, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { FrameIcon } from "../../../../AppFrame.ts"
 import { TrackWidth } from "../../../shared/width.ts"
@@ -60,7 +60,7 @@ export const BotPageMessage = UiSchema.TaggedEnum({
 	ClickedTakeOver: {},
 	ClickedHandBack: {},
 	CompletedChangeControl: { request: Schema.String },
-	ChoseCard: { entry: Schema.String, choice: Schema.String },
+	PickedCard: { entry: Schema.String, choice: Schema.String },
 	SucceededAnswer: { entry: Schema.String },
 	FailedAnswer: { entry: Schema.String, reason: Schema.String },
 	ClickedNewRoutine: {},
@@ -365,7 +365,7 @@ export const BotPageNoDeps = Html.component({
 			: $.evolve({ screenOpen: false, control: pending("return") })
 				.run(ChangeControl.make({ bot: $.props.bot.id, who: "agent", request: "return" })),
 		CompletedChangeControl: ($, { request }) => $.evolve({ control: accepted(request) }),
-		ChoseCard: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) })
+		PickedCard: ($, { entry, choice }) => $.evolve({ answers: (all) => ({ ...all, [entry]: pending(choice) }) })
 			.run(AnswerCard.make({ bot: $.props.bot.id, entry, choice })),
 		SucceededAnswer: ($, { entry }) => $.evolve({ answers: (all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== entry)) }),
 		FailedAnswer: ($, { entry, reason }) => $.evolve({ answers: (all) => ({ ...all, [entry]: refused(entry, reason) }) }),
@@ -430,7 +430,7 @@ export const BotPageNoDeps = Html.component({
 				slots: {
 					content: Conversation(h, {
 						label: `Conversation with ${bot.name}`, entries: session.entries, bots, reports, now, group: false,
-						answer: (entry, choice) => BotPageMessage.ChoseCard({ entry, choice }),
+						answer: (entry, choice) => BotPageMessage.PickedCard({ entry, choice }),
 						followUp: (r) => BotPageMessage.ClickedFollowUp({ report: r }),
 						outcomes: model.answers,
 					}),
@@ -517,9 +517,9 @@ export const BotPageNoDeps = Html.component({
 					),
 					takeover !== false ? takeover : h.div.attrs(sx(styles.thread)).children(thread),
 					h.div.attrs(sx(styles.composer)).children(
-						bot.paused && h.div.attrs({ role: "status", ...sx(styles.paused) }).children(
-							h.span.attrs(sx(styles.pausedText)).children(`${bot.name} is paused. Its routines won't run, and it won't read new messages.`),
-							h.button.attrs({ type: "button", disabled: pendingOf(model.change) !== null ? "" : undefined, ...sx(styles.resume) }).on("click", BotPageMessage.ClickedResume()).children(`Resume ${bot.name}`),
+						h.div.attrs({ role: "status", ...sx(liveRegion.quiet, styles.paused) }).children(
+							bot.paused ? [h.span.attrs(sx(styles.pausedText)).children(`${bot.name} is paused. Its routines won't run, and it won't read new messages.`),
+							h.button.attrs({ type: "button", disabled: pendingOf(model.change) !== null ? "" : undefined, ...sx(styles.resume) }).on("click", BotPageMessage.ClickedResume()).children(`Resume ${bot.name}`)] : null,
 						),
 						about !== undefined && h.div.attrs(sx(styles.about)).children(
 							FrameIcon(h, "chat", 14),

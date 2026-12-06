@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../../../src/Button.ts"
 import { EmptyState, ErrorBanner, type RejectionCopy } from "../../../src/States.ts"
 import { SkeletonList } from "../../../src/Skeleton.ts"
-import { sx } from "../../../src/Sx.ts"
+import { sx, liveRegion } from "../../../src/Sx.ts"
 import { color, corner, space } from "../../../src/tokens.stylex.ts"
 import { gallery, Section } from "../Section.ts"
 
@@ -42,7 +42,7 @@ const rejectionNames: ReadonlyArray<readonly [tag: string, name: string]> = [
 ]
 
 const Message = UiSchema.TaggedEnum({
-	ChoseRejection: { rejection: Schema.String },
+	PickedRejection: { rejection: Schema.String },
 	DismissedBanner: {},
 	ActedOnBanner: { rejection: Schema.String },
 })
@@ -76,7 +76,7 @@ export const StatesSection = Html.component({
 }).make({
 	init: () => ({ rejection: "ConnectionExpired", acted: null }),
 	update: {
-		ChoseRejection: ($, { rejection }) => $.evolve({ rejection: rejection === "" ? null : rejection, acted: null }),
+		PickedRejection: ($, { rejection }) => $.evolve({ rejection: rejection === "" ? null : rejection, acted: null }),
 		DismissedBanner: ($) => $.evolve({ rejection: null }),
 		ActedOnBanner: ($, { rejection }) => $.evolve({ acted: rejection }),
 	},
@@ -90,13 +90,13 @@ export const StatesSection = Html.component({
 						h.select
 							.attrs(sx(styles.select))
 							.value(model.rejection ?? "")
-							.on("change", ({ value }) => Message.ChoseRejection({ rejection: value }))
+							.on("change", ({ value }) => Message.PickedRejection({ rejection: value }))
 							.children(
 								h.option.attrs({ value: "" }).children("None"),
 								...rejectionNames.map(([tag, name]) => h.option.attrs({ value: tag }).children(name)),
 							),
 					),
-					model.acted !== null && h.span.attrs({ role: "status", ...sx(gallery.note) }).children("The app would take the next step now."),
+					h.span.attrs({ role: "status", ...sx(liveRegion.quiet, gallery.note) }).children(model.acted !== null ? "The app would take the next step now." : null),
 				),
 				h.div.attrs(sx(gallery.column)).children(
 					ErrorBanner(h, {

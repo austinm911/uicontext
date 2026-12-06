@@ -18,7 +18,7 @@ const Role = Schema.Literals(["member", "admin", "guest"])
 const Message = UiSchema.TaggedEnum({
 	ClickedInvite: {},
 	ClickedCancel: {},
-	ChangedEmail: { email: Schema.String },
+	UpdatedEmail: { email: Schema.String },
 	PickedRole: { role: Schema.String },
 	Submitted: {},
 	Focused: {},
@@ -43,7 +43,7 @@ export const InviteDialog = Html.component({
 	update: {
 		ClickedInvite: ($) => $.evolve({ open: true, email: "", role: "member", tried: false }),
 		ClickedCancel: ($) => $.evolve({ open: false }),
-		ChangedEmail: ($, { email }) => $.evolve({ email }),
+		UpdatedEmail: ($, { email }) => $.evolve({ email }),
 		PickedRole: ($, { role }) => (Schema.is(Role)(role) ? $.evolve({ role }) : $.model),
 		// the dialog stays open until the form is valid, with focus on the field to fix
 		Submitted: ($) =>
@@ -72,7 +72,7 @@ export const InviteDialog = Html.component({
 								.ref(EmailInput)
 								.attrs({ ...attrs, type: "email", autocomplete: "off", placeholder: "sam@example.com" })
 								.value(email)
-								.on("input", ({ value }) => Message.ChangedEmail({ email: value }))),
+								.on("input", ({ value }) => Message.UpdatedEmail({ email: value }))),
 						FormField(h, { id: "invite-role", label: "Role" }, (attrs) =>
 							Select(h).attrs(attrs).value(role).on("change", ({ value }) => Message.PickedRole({ role: value })).children(
 								h.option.attr("value", "member").children("Member: create and edit"),
