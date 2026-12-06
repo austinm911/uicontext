@@ -4,7 +4,7 @@ export const piece: Piece = {
 	keyboard: [
 		{ keys: ["letters"], does: "Type; the list follows" },
 		{ keys: ["arrowdown", "arrowup"], does: "Move through the list" },
-		{ keys: ["home", "end"], does: "Go to the first or the last item" },
+		{ keys: ["home", "end"], does: "Move the cursor to the start or end of the filter text", native: true },
 		{ keys: ["enter"], does: "Pick the highlighted item" },
 	],
 	accessibility: [
