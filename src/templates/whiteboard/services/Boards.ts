@@ -1,6 +1,6 @@
 import { Context, Effect, Layer, Ref } from "effect"
 import { type Shape, settle } from "../../../canvas/Scene.ts"
-import { roundTrip } from "../../shared/sample.ts"
+import { read, roundTrip, type Unreachable } from "../../shared/sample.ts"
 import type { LibraryItem } from "../components/library.ts"
 import { type Board, BoardNotFound, type BoardSummary, type BoardThread, type LinkAccess } from "../domain/Board.ts"
 import { seedBoards } from "./seed.ts"
@@ -10,8 +10,8 @@ import { seedBoards } from "./seed.ts"
 // `Boards` against your sync engine and point `BoardsLive` at it.
 
 export class Boards extends Context.Service<Boards, {
-	readonly list: Effect.Effect<ReadonlyArray<BoardSummary>>
-	readonly board: (id: string) => Effect.Effect<Board, BoardNotFound>
+	readonly list: Effect.Effect<ReadonlyArray<BoardSummary>, Unreachable>
+	readonly board: (id: string) => Effect.Effect<Board, BoardNotFound | Unreachable>
 	readonly create: (id: string, name: string) => Effect.Effect<Board, BoardNotFound>
 	readonly rename: (id: string, name: string) => Effect.Effect<void, BoardNotFound>
 	readonly saveShapes: (id: string, shapes: ReadonlyArray<Shape>) => Effect.Effect<void, BoardNotFound>
@@ -28,8 +28,8 @@ export class Boards extends Context.Service<Boards, {
 		})
 		const update = (id: string, f: (board: Board) => Board) => Effect.flatMap(get(id), () => Ref.update(boards, (all) => all.map((b) => (b.id === id ? f(b) : b))))
 		return {
-			list: roundTrip(Effect.map(Ref.get(boards), (all) => all.map((b) => ({ id: b.id, name: b.name, team: b.team, shapes: b.shapes.length })))),
-			board: (id) => roundTrip(get(id)),
+			list: read(Effect.map(Ref.get(boards), (all) => all.map((b) => ({ id: b.id, name: b.name, team: b.team, shapes: b.shapes.length })))),
+			board: (id) => read(get(id)),
 			create: (id, name) => roundTrip(Effect.gen(function* () {
 				const first = (yield* Ref.get(boards))[0]!
 				const board: Board = { ...first, id, name, shapes: [], threads: [], library: first.library }
