@@ -46,7 +46,7 @@ import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { ownKeys, pageKeys } from "../../../../PageKeys.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/tickets/:id`: one ticket. The conversation runs down the middle, newest at the bottom, with the
 // drafted reply after the customer's last message; the reply box sits under it, as a public reply or
@@ -569,7 +569,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				choices: [{ id: "merge", label: "Merge", answered: "Merged", primary: true }, { id: "dismiss", label: "Not the same", answered: "Kept apart", dismiss: true }],
 				can: ["answer"],
 				state: model.duplicate === "merged" ? { _tag: "Answered", choice: "merge", actor: { id: me.id, name: me.name, kind: "person" }, at: now } : { _tag: "Pending" },
-				locale: "en-US",
+				locale: localeOf(h, undefined) ?? "en-US",
 			},
 			onEmit: { RequestedChoose: ({ choice: picked }) => TicketPageMessage.ChoseDuplicate({ choice: picked }) },
 		}),

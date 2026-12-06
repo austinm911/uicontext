@@ -20,7 +20,7 @@ import { ListNotices } from "../../queries/ListNotices.ts"
 import { ReloadDashboard } from "../../queries/ReloadDashboard.ts"
 import { DashboardRoute, settingsHref } from "../../routes.ts"
 import { Dashboard, DashboardLive } from "../../services/Dashboard.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/notifications`: what happened that the team should know, grouped by day. Opening one marks it
 // read and follows its link; its dot marks it read or unread without opening it.
@@ -108,7 +108,7 @@ export const NotificationsPageNoDeps = Html.component({
 		const shown = all.filter((n) => model.filter === "all" || (model.filter === "unread" ? !n.read : n.mention === true))
 		const days = new Map<string, Array<Notice>>()
 		for (const n of shown) {
-			const label = dayLabel(n.at, now, { timeZone, locale: "en-US" })
+			const label = dayLabel(n.at, now, { timeZone, locale: localeOf(h, undefined) ?? "en-US" })
 			days.set(label, [...(days.get(label) ?? []), n])
 		}
 		const unread = all.filter((n) => !n.read).length
@@ -139,7 +139,7 @@ export const NotificationsPageNoDeps = Html.component({
 							h.a.attrs({ href: n.href, ...sx(styles.link) }).on("click", NotificationsPageMessage.ClickedNotice({ id: n.id })).children(
 								h.span.attrs(sx(styles.what)).children(h.span.attrs(sx(styles.strong)).children(n.actor.name), ` ${n.action} `, h.span.attrs(sx(styles.strong)).children(n.target)),
 								n.excerpt !== undefined && h.span.attrs(sx(styles.excerpt)).children(`“${n.excerpt}”`),
-								h.time.attrs({ datetime: n.at, ...sx(styles.time) }).children(shortTime(n.at, now, { timeZone, locale: "en-US" })),
+								h.time.attrs({ datetime: n.at, ...sx(styles.time) }).children(shortTime(n.at, now, { timeZone, locale: localeOf(h, undefined) ?? "en-US" })),
 							),
 							h.button.attrs({ type: "button", "aria-label": n.read ? "Mark unread" : "Mark read", title: n.read ? "Mark unread" : "Mark read", ...sx(styles.dot) })
 								.on("click", NotificationsPageMessage.ClickedDot({ id: n.id, read: !n.read }))

@@ -13,7 +13,7 @@ import { Bot } from "../../domain/Bot.ts"
 import { BotsRoute } from "../../routes.ts"
 import { Bots, BotsLive } from "../../services/Bots.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/new/group`: a conversation with several bots. Pick who's in it and name it. The primary bot is in
 // by default, so a question nobody owns still gets an answer.
@@ -136,7 +136,7 @@ export const NewGroupPageNoDeps = Html.component({
 					refusal !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(refusal),
 					h.div.attrs(sx(styles.actions)).children(
 						h.button.attrs({ type: "submit", disabled: pendingOf(model.outcome) !== null ? "" : undefined, ...sx(styles.button) })
-							.children(`Start group${count >= 2 ? ` with ${formatNumber(count, "en-US")} bots` : ""}`),
+							.children(`Start group${count >= 2 ? ` with ${formatNumber(count, localeOf(h, undefined) ?? "en-US")} bots` : ""}`),
 					),
 				),
 			),

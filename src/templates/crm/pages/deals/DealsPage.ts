@@ -29,7 +29,7 @@ import { ReloadCrm } from "../../queries/ReloadCrm.ts"
 import { CrmRoute, dealHref, dealsViewRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/deals` and `/deals/views/:view`: every deal in a grid, on a saved view. The toolbar filters,
 // sorts and groups, and a change can be saved as a new view; the close-date range narrows any view
@@ -225,7 +225,7 @@ export const DealsPageNoDeps = Html.component({
 			props: {
 				label: "Deals", agentId: "crm-deals-table", records, fields, view: view ?? {}, outcomes: model.outcomes,
 				title: { label: "Deal", width: 260, editable: true }, openable: true, resizable: true, hideable: true, create: "New deal", density: "comfortable",
-				shortcuts: [{ key: "s", field: "stage" }, { key: "o", field: "owner" }], loading, locale: "en-US",
+				shortcuts: [{ key: "s", field: "stage" }, { key: "o", field: "owner" }], loading, locale: localeOf(h, undefined) ?? "en-US",
 				empty: model.query !== "" || model.range !== null
 					? { title: "No deals match", hint: "Clear the search or the close dates." }
 					: { title: "No deals in this view", hint: "Change the filter, or add a deal." },
@@ -251,7 +251,7 @@ export const DealsPageNoDeps = Html.component({
 			}),
 			view !== undefined && h.div.attrs(sx(styles.toolbar)).children(ViewToolbar(h, {
 				props: { label: "Deals", agentId: "crm-deals-view", fields, view, views, active: saved?.id ?? null, layouts: ["table"],
-					count: { shown: shown.length, total: deals.length, noun: { one: "deal", other: "deals" } }, locale: "en-US" },
+					count: { shown: shown.length, total: deals.length, noun: { one: "deal", other: "deals" } }, locale: localeOf(h, undefined) ?? "en-US" },
 				onEmit: only({
 					RequestedView: ({ view }) => DealsPageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => DealsPageMessage.SelectedView({ view }),
@@ -265,11 +265,11 @@ export const DealsPageNoDeps = Html.component({
 			})),
 			h.div.attrs(sx(styles.filters)).children(
 				DateRangePicker(h, {
-					props: { label: "Close date", hideLabel: true, value: model.range, today, locale: "en-US", placeholder: "Any close date",
+					props: { label: "Close date", hideLabel: true, value: model.range, today, locale: localeOf(h, undefined) ?? "en-US", placeholder: "Any close date",
 						presets: ["this-month", "last-month", "this-quarter", "last-quarter", "last-30"] },
 					onEmit: { RequestedChange: ({ value }) => DealsPageMessage.PickedRange({ range: value }) },
 				}),
-				model.range !== null && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Clear close dates ${formatRange(model.range, "en-US")}` })
+				model.range !== null && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Clear close dates ${formatRange(model.range, localeOf(h, undefined) ?? "en-US")}` })
 					.on("click", DealsPageMessage.ClearedRange()).children("Clear"),
 				!loading && h.p.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
 					h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(total)), " total"),

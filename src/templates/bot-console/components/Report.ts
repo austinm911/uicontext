@@ -11,6 +11,7 @@ import { type Bot, type Metric, type Report, type ReportChart, timeZone } from "
 import { reportHref } from "../routes.ts"
 import { fill, ink } from "./tint.ts"
 import { formatNumber, pluralOf } from "../../../domain/Format.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // A report, two ways. In the conversation it's a card: the title, one line, the numbers it leads
 // with and a trend, with Open and Follow up. Opened, it reads like a page: numbers, a chart, then
@@ -98,7 +99,7 @@ export const ReportCard = <M>(h: Html.H<M>, options: {
 	readonly onFollowUp?: M
 }) => {
 	const { report, bot } = options
-	const when = formatTime(report.at, { timeZone, locale: "en-US" }, { weekday: "short", hour: "numeric", minute: "2-digit" })
+	const when = formatTime(report.at, { timeZone, locale: localeOf(h, undefined) ?? "en-US" }, { weekday: "short", hour: "numeric", minute: "2-digit" })
 	return h.article.attrs({ "aria-label": report.title, ...sx(styles.card, ink[bot.persona.color]) }).children(
 		h.div.attrs(sx(styles.cardHead)).children(
 			h.span.attrs(sx(styles.cardIcon)).children(FrameIcon(h, "doc", 16)),
@@ -114,7 +115,7 @@ export const ReportCard = <M>(h: Html.H<M>, options: {
 				h.dd.attrs(sx(styles.dd)).children(MetricValue(h, metric)),
 			))),
 		report.chart !== undefined && report.chart.points.length > 1 && h.div.attrs(sx(styles.trend)).children(
-			Sparkline(h, { values: report.chart.points.map((p) => p.value), label: report.chart.label, width: 120, height: 28, area: true, locale: "en-US" }),
+			Sparkline(h, { values: report.chart.points.map((p) => p.value), label: report.chart.label, width: 120, height: 28, area: true, locale: localeOf(h, undefined) ?? "en-US" }),
 			report.chart.label,
 		),
 		h.div.attrs(sx(styles.actions)).children(
@@ -145,7 +146,7 @@ export const BarChart = <M>(h: Html.H<M>, chart: ReportChart, bot: Bot) => {
 
 export const ReportBody = <M>(h: Html.H<M>, options: { readonly report: Report; readonly bot: Bot; readonly onFollowUp: M }) => {
 	const { report, bot } = options
-	const when = formatTime(report.at, { timeZone, locale: "en-US" }, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+	const when = formatTime(report.at, { timeZone, locale: localeOf(h, undefined) ?? "en-US" }, { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 	return h.article.attrs(sx(styles.page)).children(
 		h.header.attrs(sx(styles.header)).children(
 			h.div.attrs(sx(styles.byline)).children(PersonaAvatar(h, { persona: bot.persona, size: "sm" }), `${bot.name} · ${when}`),

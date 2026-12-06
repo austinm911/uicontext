@@ -10,7 +10,7 @@ import { color, corner, font, space, stroke } from "../../tokens.stylex.ts"
 import { emailProblem, errorOf, isPending, outcomeOf, requiredProblem } from "../saas/form.ts"
 import { Icon, isIconName } from "../saas/Icons.ts"
 import { Section, SectionHeader } from "./Section.ts"
-import { localeSource } from "../../Locale.ts"
+import { localeOf, localeSource } from "../../Locale.ts"
 
 // "Talk to us": a short form beside the other ways to reach the team and how soon they answer.
 // Fields check themselves once a send was tried, and focus goes to the first one to fix. The app
@@ -193,7 +193,7 @@ export const ContactForm = Html.component({
 								props.topics.map((topic) => h.option.key(topic).attrs({ value: topic, selected: (model.topic ?? props.topics[0]) === topic ? "" : undefined }).children(topic)),
 							)),
 					),
-					FormField(h, { id: "contact-message", label: "Message", required: true, ...errorOf(problems.message), ...(model.message.length > 3600 ? { hint: `${model.message.length.toLocaleString("en-US")}/4,000`, hintOver: model.message.length > 4000 } : {}) }, (attrs) =>
+					FormField(h, { id: "contact-message", label: "Message", required: true, ...errorOf(problems.message), ...(model.message.length > 3600 ? { hint: `${model.message.length.toLocaleString(localeOf(h, undefined) ?? "en-US")}/4,000`, hintOver: model.message.length > 4000 } : {}) }, (attrs) =>
 						Textarea(h, { invalid: problems.message !== undefined, style: styles.textarea }).ref(Message).attrs({ ...attrs, name: "message", rows: "5", placeholder: "Your team’s size, what you use today, and what you’d like to change." }).value(field("message").value).on("input", field("message").input)),
 					h.div.attrs(sx(styles.footer)).children(
 						h.p.attrs(sx(styles.fine)).children(`We answer ${props.reply}. We don’t add you to any list.`),

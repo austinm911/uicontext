@@ -20,7 +20,7 @@ import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatTime } from "../../../../domain/Time.ts"
 import { SIDEBAR } from "../../routes.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/availability`: your weekly hours, date overrides and booking rules, saved as you change them.
 // Beside them, the next times a 30-minute booking would be offered, so a change shows its effect
@@ -104,8 +104,8 @@ export const AvailabilityPageNoDeps = Html.component({
 		const today = wallTime(millis(now), timeZone).date
 		const busy = expandEvents(events.filter((e) => e.calendar === me && e.free !== true), `${today}T00:00:00Z`, `${addDays(today, 16)}T00:00:00Z`).filter((o) => o.allDay !== true)
 		const preview = value === undefined ? [] : [...slotsByDay(computeSlots({ availability: value, duration: 30, step: 30, busy, now, from: today, to: addDays(today, 14), zone: timeZone }), timeZone).entries()].slice(0, 5)
-		const time = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone })
-		const dayName = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" })
+		const time = (value: string | number | Date) => formatTime(value, { locale: localeOf(h, undefined) ?? "en-US" }, { hour: "numeric", minute: "2-digit", timeZone })
+		const dayName = (value: string | number | Date) => formatTime(value, { locale: localeOf(h, undefined) ?? "en-US" }, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" })
 		const status = model.status === "saving" ? "Saving…" : model.status === "saved" ? "Saved" : model.status === "failed" ? (model.error ?? "Couldn't save") : ""
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Availability" }], actions: [h.span.attrs({ role: "status", ...sx(styles.status, model.status === "failed" && styles.failed) }).children(status)] }),
@@ -117,7 +117,7 @@ export const AvailabilityPageNoDeps = Html.component({
 				copy: { Unreachable: "Couldn’t load your availability." },
 				retry: AvailabilityPageMessage.ClickedRetry(),
 				ready: () => value !== undefined && h.div.attrs(sx(styles.body)).children(
-					AvailabilityEditor(h, { key: "availability", props: { value, now, locale: "en-US" }, onEmit: { RequestedChange: ({ value: next }) => AvailabilityPageMessage.RequestedChangeAvailability({ value: next }) } }),
+					AvailabilityEditor(h, { key: "availability", props: { value, now, locale: localeOf(h, undefined) ?? "en-US" }, onEmit: { RequestedChange: ({ value: next }) => AvailabilityPageMessage.RequestedChangeAvailability({ value: next }) } }),
 					h.aside.attrs({ "aria-labelledby": "availability-preview", ...sx(styles.preview) }).children(
 						h.h2.attrs({ id: "availability-preview", ...sx(styles.heading) }).children("Next open times"),
 						h.p.attrs(sx(styles.hint)).children("For a 30-minute booking, after your calendar and notice."),

@@ -29,7 +29,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/cycles/:id`: one cycle's issues by status, beside its progress: capacity, scope, started and
 // completed, and the burn-up. When work is left at the end, "Move unfinished issues" carries every
@@ -177,7 +177,7 @@ export const CyclePageNoDeps = Html.component({
 					key: `cycle:${id}`,
 					props: {
 						label: `${cycleName(cycle)} issues`, agentId: `issue-tracker-cycle:${id}`, records, fields, view: cycleView, shortcuts: issueShortcuts, outcomes: model.outcomes,
-						columns: IssueListColumns, create: "New issue", locale: "en-US",
+						columns: IssueListColumns, create: "New issue", locale: localeOf(h, undefined) ?? "en-US",
 						empty: { title: "Nothing is planned into this cycle", hint: "Set an issue’s cycle, or create one here.", create: "New issue" },
 					},
 					onEmit: only({

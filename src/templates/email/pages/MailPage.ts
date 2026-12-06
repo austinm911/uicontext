@@ -57,7 +57,7 @@ import { Tabs } from "../../../Tabs.ts"
 import { formatNumber } from "../../../domain/Format.ts"
 import { pageKeys } from "../../../PageKeys.ts"
 import { SidebarButton } from "../../../AppShell.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // `/`, `/mail/:box`, `/label/:label`, `/search` and a conversation in any of them: the mailbox and
 // the reader side by side, or one then the other on a phone. The inbox splits into Important
@@ -784,7 +784,7 @@ const MailView = MailPageDef.view((h, model) => {
 	const selecting = model.selected.length > 0
 	const heading = selecting
 		? h.div.attrs({ role: "toolbar", "aria-label": "Selected conversations", ...sx(styles.bulk) }).children(
-			h.span.attrs({ "aria-live": "polite", ...sx(styles.bulkCount) }).children(`${formatNumber(model.selected.length, "en-US")} selected`),
+			h.span.attrs({ "aria-live": "polite", ...sx(styles.bulkCount) }).children(`${formatNumber(model.selected.length, localeOf(h, undefined) ?? "en-US")} selected`),
 			model.selected.length < flat.length && tipFor("all", "check", "Select all", MailPageMessage.ClickedSelectAll()),
 			away ? tipFor("bulk-inbox", "inbox", "Move to Inbox", MailPageMessage.ClickedBulk({ action: "inbox" })) : tipFor("bulk-archive", "archive", "Archive", MailPageMessage.ClickedBulk({ action: "archive" }), "e"),
 			box !== "trash" && tipFor("bulk-delete", "trash", "Delete", MailPageMessage.ClickedBulk({ action: "delete" }), "#"),

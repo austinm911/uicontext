@@ -11,6 +11,7 @@ import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
 import { formatBytes } from "../../../domain/Upload.ts"
 import { type Chat, MAIN_CHAT, modelName, type Turn, type Workspace } from "../domain/Workspace.ts"
 import { formatCount } from "../../../domain/Format.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // A workspace's conversation: the setup that made its worktree, then each turn as the person's
 // message and what the agent did, with its tool calls folded into receipts, the files it changed as
@@ -159,7 +160,7 @@ export const Conversation = <M>(h: Html.H<M>, o: ConversationOptions<M>) => {
 						fields: [{ label: "Command", value: w.gate.command, kind: "code" }, { label: "Why", value: w.gate.reason }],
 						digest: `${w.id}:${w.gate.id}:${w.gate.command}`,
 						choices: [{ id: "approve", label: "Run it", primary: true }, { id: "deny", label: "Don’t run", dismiss: true }],
-						can: ["answer"], state: { _tag: "Pending" }, timeZone: o.timeZone, locale: "en-US", outcome: o.gateOutcome,
+						can: ["answer"], state: { _tag: "Pending" }, timeZone: o.timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: o.gateOutcome,
 					},
 					onEmit: { RequestedChoose: ({ choice }) => o.answeredGate(choice === "approve") },
 				})),

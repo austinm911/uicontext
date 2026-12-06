@@ -18,7 +18,7 @@ import { ReloadScheduling } from "../../queries/ReloadScheduling.ts"
 import { bookHref, cancelHref, rescheduleHref } from "../../routes.ts"
 import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { busyOf, publicStyles } from "../book/BookPage.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/bookings/:id/reschedule`: the link in a confirmation. The same booking page, with the old time
 // crossed out beside the new one and a reason in place of the form.
@@ -96,7 +96,7 @@ export const ReschedulePageNoDeps = Html.component({
 								outcome: model.outcome,
 								rescheduling: { start: booking.start, end: booking.end, name: booking.details.name, email: booking.details.email },
 								manage: { reschedule: rescheduleHref(booking.id), cancel: cancelHref(booking.id) },
-								locale: "en-US",
+								locale: localeOf(h, undefined) ?? "en-US",
 							},
 							onEmit: { RequestedBooking: (b) => ReschedulePageMessage.RequestedBooking(b) },
 						}),

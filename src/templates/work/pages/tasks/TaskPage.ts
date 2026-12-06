@@ -30,7 +30,7 @@ import { ReloadWork } from "../../queries/ReloadWork.ts"
 import { WatchTask } from "../../queries/WatchTask.ts"
 import { Work, WorkLive } from "../../services/Work.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/tasks/:task`: one task. The conversation in the middle; beside it the rail (Progress, Outputs,
 // Context), the agent's browser, or a file open in the viewer. A file can expand to fill the page.
@@ -343,7 +343,7 @@ export const TaskPageNoDeps = Html.component({
 			: WorkRail(h, {
 				progress: detail.progress,
 				outputs: detail.deliverables.map((d) => ({
-					id: d.id, name: d.name, detail: `${deliverableKind(d.content)} · ${deliverableDetail(d.content, "en-US")}`,
+					id: d.id, name: d.name, detail: `${deliverableKind(d.content)} · ${deliverableDetail(d.content, localeOf(h, undefined) ?? "en-US")}`,
 					current: model.viewing === d.id && viewing, generating: d.generating === true, onOpen: TaskPageMessage.ClickedOpenFile({ deliverable: d.id }),
 				})),
 				context: {

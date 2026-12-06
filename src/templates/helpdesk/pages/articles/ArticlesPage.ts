@@ -21,7 +21,7 @@ import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { articleHref, HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/articles`: the knowledge base, by section. Each article shows whether it's live on the help
 // center, how often it's read and how often it helps. New article starts a draft and opens it.
@@ -98,7 +98,7 @@ export const ArticlesPageNoDeps = Html.component({
 		const drafts = articles.filter((a) => a.status === "draft").length
 		const row = (a: Article) => h.li.key(a.id).children(h.a.attrs({ href: articleHref(a.id), ...sx(styles.row) }).children(
 			h.span.attrs(sx(styles.name, a.title === "" && styles.untitled)).children(a.title === "" ? "Untitled article" : a.title),
-			h.span.attrs(sx(styles.stat)).children(a.status === "draft" ? "—" : `${formatNumber(a.views, "en-US")} views`),
+			h.span.attrs(sx(styles.stat)).children(a.status === "draft" ? "—" : `${formatNumber(a.views, localeOf(h, undefined) ?? "en-US")} views`),
 			h.span.attrs(sx(styles.stat)).children(a.helpful === null ? "No votes" : `${percent(a.helpful)} helpful`),
 			a.status === "draft" ? h.span.attrs(sx(styles.draft)).children("Draft") : h.span.attrs({ title: `Updated ${day(a.updatedAt, h.props.now)}`, ...sx(styles.live) }).children("Live"),
 		))

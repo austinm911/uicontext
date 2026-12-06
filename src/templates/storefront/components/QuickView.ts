@@ -13,7 +13,7 @@ import { RatingDisplay } from "../../../Rating.ts"
 import { Price, QuantityStepper } from "./Bits.ts"
 import { ProductImage } from "./ProductArt.ts"
 import { ProductOptions } from "./ProductOptions.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // A product over the grid: its picture, price, color, size and quantity, and Add to bag, without
 // leaving the list. Mount it with the product's id as its key while it's open, so each product
@@ -93,7 +93,7 @@ export const QuickView = Html.component({
 						h.div.attrs(sx(styles.head)).children(
 							h.p.attrs({ "aria-hidden": "true", ...sx(styles.title) }).children(p.title),
 							shown !== undefined && Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
-							p.reviews > 0 && RatingDisplay(h, { value: p.rating, count: p.reviews, locale: "en-US" }),
+							p.reviews > 0 && RatingDisplay(h, { value: p.rating, count: p.reviews, locale: localeOf(h, undefined) ?? "en-US" }),
 						),
 						ProductOptions(h, {
 							id: `quick-${p.id}`, product: p, size: model.size, color: model.color, missingSize: model.tried && needsSize,

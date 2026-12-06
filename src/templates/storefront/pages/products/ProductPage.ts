@@ -33,7 +33,7 @@ import { formatCount, formatNumber } from "../../../../domain/Format.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { formatTime } from "../../../../domain/Time.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/products/:handle`: one product. The gallery swipes on a phone and zooms under a mouse; any
 // picture opens full screen. Color and size show what's sold out; the chosen variant goes into the
@@ -347,7 +347,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 					h.div.attrs(sx(styles.head)).children(
 						h.h1.attrs(sx(styles.title)).children(product.title),
 						product.reviews > 0
-							? h.a.attrs({ href: "#reviews", ...sx(styles.ratingLink) }).children(RatingDisplay(h, { value: product.rating, count: product.reviews, locale: "en-US" }))
+							? h.a.attrs({ href: "#reviews", ...sx(styles.ratingLink) }).children(RatingDisplay(h, { value: product.rating, count: product.reviews, locale: localeOf(h, undefined) ?? "en-US" }))
 							: h.span.attrs(sx(styles.noReviews)).children("No reviews yet"),
 						shown !== undefined && h.div.attrs({ "aria-live": "polite" }).children(
 							Price(h, { price: shown.price, compareAt: shown.compareAt, style: styles.price }),
@@ -394,7 +394,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 				: h.div.attrs(sx(styles.reviews)).children(
 						h.div.attrs(sx(styles.summaryCard)).children(
 							h.div.attrs(sx(styles.average)).children(h.span.attrs(sx(styles.averageValue)).children(average.toFixed(1)), RatingDisplay(h, { value: average, size: "lg", hideScore: true })),
-							h.p.attrs(sx(styles.reviewMeta)).children(`Based on ${formatNumber(total, "en-US")} ${total === 1 ? "review" : "reviews"}`),
+							h.p.attrs(sx(styles.reviewMeta)).children(`Based on ${formatNumber(total, localeOf(h, undefined) ?? "en-US")} ${total === 1 ? "review" : "reviews"}`),
 							h.div.attrs({ role: "group", "aria-label": "Filter reviews by stars", ...sx(styles.bars) }).children(detail.histogram.map((n, i) => {
 								const stars = 5 - i
 								const on = model.stars === stars

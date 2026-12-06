@@ -29,7 +29,7 @@ import { Scheduling, SchedulingLive } from "../../services/Scheduling.ts"
 import { formatCount } from "../../../../domain/Format.ts"
 import { formatTime, formatTimeRange } from "../../../../domain/Time.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/find-a-time`: when can these people meet? Pick who, for how long and which week; each day shows
 // everyone's hours and busy time side by side, with the stretches they're all free marked, and lists
@@ -204,9 +204,9 @@ export const FindTimePageNoDeps = Html.component({
 			if (acc === null) return free
 			return acc.flatMap((a) => free.flatMap((b) => (Math.max(a.start, b.start) < Math.min(a.end, b.end) ? [{ start: Math.max(a.start, b.start), end: Math.min(a.end, b.end) }] : [])))
 		}, null) ?? []
-		const time = (zone: string) => (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone })
-		const span = (zone: string, start: number, end: number) => formatTimeRange(start, end, { locale: "en-US", timeZone: zone }, { hour: "numeric", minute: "2-digit" })
-		const dayName = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
+		const time = (zone: string) => (value: string | number | Date) => formatTime(value, { locale: localeOf(h, undefined) ?? "en-US" }, { hour: "numeric", minute: "2-digit", timeZone: zone })
+		const span = (zone: string, start: number, end: number) => formatTimeRange(start, end, { locale: localeOf(h, undefined) ?? "en-US", timeZone: zone }, { hour: "numeric", minute: "2-digit" })
+		const dayName = (value: string | number | Date) => formatTime(value, { locale: localeOf(h, undefined) ?? "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Calendar", href: SchedulingRoute.print(SchedulingRoute.Calendar()) }, { label: "Find a time" }] }),
 			h.div.attrs(sx(styles.body)).children(
@@ -277,7 +277,7 @@ export const FindTimePageNoDeps = Html.component({
 			),
 			model.editing !== null && EventEditor(h, {
 				key: `find-editor-${model.editing.key}`,
-				props: { initial: model.editing.initial, isNew: true, open: true, now, locale: "en-US", error: model.editing.error, people: people.map((p) => ({ id: p.id, name: p.name, email: p.email })) },
+				props: { initial: model.editing.initial, isNew: true, open: true, now, locale: localeOf(h, undefined) ?? "en-US", error: model.editing.error, people: people.map((p) => ({ id: p.id, name: p.name, email: p.email })) },
 				onEmit: only({ RequestedSave: ({ event }) => FindTimePageMessage.SavedEvent({ event }), RequestedClose: () => FindTimePageMessage.ClosedEditor() }),
 			}),
 		)

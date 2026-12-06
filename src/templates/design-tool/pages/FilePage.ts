@@ -36,7 +36,7 @@ import { AgentRequest, AgentStep, DesignAgent, DesignAgentLive } from "../servic
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { formatNumber } from "../../../domain/Format.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // The design editor for one file: pages, layers, assets and the agent on the left, the canvas with
 // its toolbar and the agent's prompt bar in the middle, and the properties panel on the right, which
@@ -1167,7 +1167,7 @@ export const FilePageNoDeps = Html.component({
 				onChange: (tab) => FilePageMessage.PickedLeftTab({ tab: tab === "assets" ? "assets" : tab === "agent" ? "agent" : "layers" }),
 			})),
 			m.left === "layers" && m.mode === "inspect" && h.section.key("ready").attrs({ "aria-label": "Ready for dev", ...sx(styles.pages) }).children(
-				h.p.attrs(sx(styles.sectionLabel)).children(`Ready for dev · ${formatNumber(devFrames.filter((d) => d.status === "ready").length, "en-US")}`),
+				h.p.attrs(sx(styles.sectionLabel)).children(`Ready for dev · ${formatNumber(devFrames.filter((d) => d.status === "ready").length, localeOf(h, undefined) ?? "en-US")}`),
 				devFrames.length === 0
 					? h.p.attrs(sx(styles.panelHint)).children("Select a frame and mark it ready, so developers know what to build.")
 					: devFrames.map((d) => h.button.key(d.shape.id).attrs({ type: "button", ...sx(styles.devRow) }).on("click", FilePageMessage.ClickedAsset({ id: d.shape.id })).children(

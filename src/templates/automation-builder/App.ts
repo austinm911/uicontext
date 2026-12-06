@@ -24,7 +24,7 @@ import { ListWorkflows } from "./queries/ListWorkflows.ts"
 import { folderHref, historyHref, homeHref, runsHref, SIDEBAR, workflowHref, WorkflowRoute } from "./routes.ts"
 import { WorkflowsLive } from "./services/Workflows.ts"
 import { formatNumber } from "../../domain/Format.ts"
-import { localeSource } from "../../Locale.ts"
+import { localeOf, localeSource } from "../../Locale.ts"
 
 // The workflow builder's root: it holds the route and the clock, draws the app frame (the places,
 // the folders, the open workflow's editor and run history, and a status bar with the month's task
@@ -140,7 +140,7 @@ export const AutomationBuilderNoDeps = Html.component({
 					usage === undefined
 						? StatusItem(h, { label: "Tasks…" })
 						: StatusItem(h, {
-							label: `${count(usage.used, "task", "tasks")} of ${formatNumber(usage.limit, "en-US")} this month`,
+							label: `${count(usage.used, "task", "tasks")} of ${formatNumber(usage.limit, localeOf(h, undefined) ?? "en-US")} this month`,
 							tone: usage.used >= usage.limit ? "bad" : usage.used >= usage.limit * 0.8 ? "busy" : "good",
 							title: `${usage.plan}. Resets ${resetsAfter(now)}.`,
 						}),

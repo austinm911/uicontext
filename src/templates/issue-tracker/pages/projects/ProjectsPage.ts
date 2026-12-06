@@ -26,7 +26,7 @@ import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/projects`: every project with its health, lead, target date and progress, as a list or on a
 // timeline with its milestones. A project's name opens its page.
@@ -127,7 +127,7 @@ export const ProjectsPageNoDeps = Html.component({
 								key: "projects-timeline",
 								props: {
 									label: "Projects", agentId: "issue-tracker-projects-timeline", records, fields: projectFields, view: { start: "start", end: "target" }, bar: ["lead"],
-									from: addDays(now, -60), to: addDays(now, 120), scale: "month", today: now.slice(0, 10), locale: "en-US",
+									from: addDays(now, -60), to: addDays(now, 120), scale: "month", today: now.slice(0, 10), locale: localeOf(h, undefined) ?? "en-US",
 									readOnly: "Change a project’s dates on its page.",
 									milestones: projects.flatMap((p) => p.milestones.map((m) => ({ id: m.id, label: `${p.name}: ${m.name}`, date: m.target }))),
 								},

@@ -12,7 +12,7 @@ import { formatCount } from "../../../domain/Format.ts"
 import { Activity, type ActivityEntry } from "../../../Activity.ts"
 import { NewTouch, stageLabel, Touch } from "../domain/Crm.ts"
 import { emailHref } from "../routes.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // The memory of a relationship: every email, call, meeting, note and stage change, newest first,
 // grouped by day in the kit's Activity, with a filter by kind. `LogTouch` sits above it and records
@@ -106,7 +106,7 @@ export const History = Html.component({
 			),
 			Activity(h, {
 				key: `history:${filter}`,
-				props: { label, entries: matching.map((touch) => entry(touch, names, deals)), now, order: "newest-first", shown: 25, locale: "en-US" },
+				props: { label, entries: matching.map((touch) => entry(touch, names, deals)), now, order: "newest-first", shown: 25, locale: localeOf(h, undefined) ?? "en-US" },
 			}),
 		)
 	},

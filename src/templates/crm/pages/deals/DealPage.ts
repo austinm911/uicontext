@@ -28,7 +28,7 @@ import { companyHref, CrmRoute, SIDEBAR } from "../../routes.ts"
 import { Crm, CrmLive } from "../../services/Crm.ts"
 import { DatePicker } from "../../../../DatePicker.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/deals/:id`: one deal. The stage path on top moves it; every field edits in place on the side;
 // the next step is the first thing in the body, then the people on the deal and its tasks; below
@@ -293,7 +293,7 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 			record: dealItem(deal, "", touches.find((t) => t.kind !== "stage")?.at ?? null),
 			fields: dealFields(companies).filter((f) => f.key !== "nextStep"),
 			panel: ["stage", "amount", "weighted", "closeDate", "owner", "company", "source", "lastTouch"],
-			outcomes: model.outcomes, titleEditable: true, agentId: `crm-deal-detail:${deal.id}`, locale: "en-US", panelLabel: "Deal",
+			outcomes: model.outcomes, titleEditable: true, agentId: `crm-deal-detail:${deal.id}`, locale: localeOf(h, undefined) ?? "en-US", panelLabel: "Deal",
 		},
 		slots: {
 			body: h.div.attrs(sx(styles.stack)).children(
@@ -316,7 +316,7 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 					h.div.attrs(sx(styles.nextRow)).on("keydown", ({ key }) => (key === "Enter" ? DealPageMessage.CommittedNextStep() : undefined)).children(
 						h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "Next step", placeholder: "What has to happen next?", autocomplete: "off" })
 							.value(draft.text).on("input", ({ value }) => DealPageMessage.DraftedNextStep({ text: value })).on("blur", DealPageMessage.CommittedNextStep())),
-						h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "next-due", props: { label: "Next step due", hideLabel: true, value: isIsoDate(draft.due) ? draft.due : null, today, min: addDays(today, -365), locale: "en-US", id: "next-step-due" },
+						h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "next-due", props: { label: "Next step due", hideLabel: true, value: isIsoDate(draft.due) ? draft.due : null, today, min: addDays(today, -365), locale: localeOf(h, undefined) ?? "en-US", id: "next-step-due" },
 							onEmit: { RequestedChange: ({ value }) => DealPageMessage.PickedNextStepDue({ due: value ?? "" }) } })),
 						deal.nextStep !== null && Button(h, { size: "md" }).on("click", DealPageMessage.ClickedCompleteNextStep()).children("Done"),
 					),
@@ -331,7 +331,7 @@ const DealView = (h: H, detail: DealDetail, model: DealPageModel, today: string,
 					h.form.attrs({ novalidate: "", "aria-label": "Add a task", ...sx(styles.addTask) }).on("submit", DealPageMessage.SubmittedTask(), { preventDefault: true }).children(
 						h.div.attrs(sx(styles.grow)).children(Input(h).attrs({ "aria-label": "New task", placeholder: "Add a task…", autocomplete: "off" })
 							.value(model.taskTitle).on("input", ({ value }) => DealPageMessage.DraftedTask({ title: value }))),
-						h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "task-due", props: { label: "Task due", hideLabel: true, value: isIsoDate(model.taskDue) ? model.taskDue : null, today, locale: "en-US", id: "deal-task-due" },
+						h.div.attrs(sx(styles.date)).children(DatePicker(h, { key: "task-due", props: { label: "Task due", hideLabel: true, value: isIsoDate(model.taskDue) ? model.taskDue : null, today, locale: localeOf(h, undefined) ?? "en-US", id: "deal-task-due" },
 							onEmit: { RequestedChange: ({ value }) => DealPageMessage.DraftedTaskDue({ due: value ?? "" }) } })),
 						Button(h, { type: "submit" }).children("Add"),
 					),

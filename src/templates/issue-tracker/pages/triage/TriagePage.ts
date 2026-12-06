@@ -33,7 +33,7 @@ import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { Issues, IssuesLive } from "../../services/Issues.ts"
 import { pageKeys } from "../../../../PageKeys.ts"
 import { formatTime } from "../../../../domain/Time.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/triage`: the queue of incoming issues, from the support inbox, the error tracker and people
 // outside the team, oldest at the bottom. Each one gets a decision: accept it into the team's Todo
@@ -260,7 +260,7 @@ export const TriagePageNoDeps = Html.component({
 											team !== undefined && h.span.attrs({ "aria-hidden": "true", class: sx(styles.dot).class, style: `background-color:${team.color}` }),
 											h.span.attrs(sx(styles.sourceName)).children(`${String(issue.values["source"] ?? "Someone")} · ${team?.name ?? ""}`),
 										),
-										h.span.attrs({ title: formatTime(created, { locale: "en-US" }, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }), ...sx(styles.age) }).children(ago(created, now)),
+										h.span.attrs({ title: formatTime(created, { locale: localeOf(h, undefined) ?? "en-US" }, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }), ...sx(styles.age) }).children(ago(created, now)),
 										// without the side panel, the focused row carries the decisions, for touch
 										on && h.div.attrs({ role: "group", "aria-label": `Triage ${issue.id}`, ...sx(styles.rowActions) }).children(
 											h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm", tone: "primary" })) }).on("click", decide(issue.id, { _tag: "Accept" })).children("Accept"),
