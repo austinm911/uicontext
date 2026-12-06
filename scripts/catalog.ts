@@ -644,7 +644,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	toolbar: ["action-toolbar", "the toolbar isn't over a canvas"],
 	"layer-tree": ["tree-view", "the tree isn't a canvas's layers"],
 	"number-scrubber": ["number-input", "the number is in a form"],
-	"color-picker": ["themes", "people pick from the theme's colors only"],
+	"color-picker": ["swatch-picker", "people pick from a short set of colors"],
 	"inspector-controls": ["style-panel", "the canvas is a whiteboard"],
 	"style-panel": ["inspector-controls", "the canvas is a design file"],
 	"inspect-panel": ["inspector-controls", "people change the layer"],

@@ -31,17 +31,20 @@ export const CommandBlock = <M>(h: Html.H<M>, value: string, accessibleName: str
 	)
 
 const ExampleBlock = Component.lazy("ExampleBlock", () => import("./ExampleBlock.ts").then((m) => m.ExampleBlock))
-const ComponentReference = Component.lazy("ComponentReference", () => import("./Reference.ts").then((m) => m.ComponentReference))
+export const ComponentReference = Component.lazy("ComponentReference", () => import("./Reference.ts").then((m) => m.ComponentReference))
 const ContractExample = Component.lazy("ContractExample", () => import("./ContractExample.ts").then((m) => m.ContractExample))
 const PieceNotes = Component.lazy("PieceNotes", () => import("./PieceNotes.ts").then((m) => m.PieceNotes))
 
 export const docPages = [
 	{ href: "/docs", label: "Introduction" },
 	{ href: "/docs/installation", label: "Installation" },
+	{ href: "/docs/app", label: "Start an app" },
+	{ href: "/docs/localization", label: "Localization" },
 	{ href: "/docs/updating", label: "Updating" },
 	{ href: aiInterfacesHref, label: "AI interfaces" },
 	{ href: agentsHref, label: "Coding agents" },
 	{ href: testingHref, label: "Testing" },
+	{ href: "/docs/canvas-model", label: "Canvas model" },
 	{ href: "/quality", label: "Quality" },
 	{ href: componentIndex, label: "Components" },
 ] as const
@@ -170,9 +173,6 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 				? Preview(h, { key: item.slug, props: { slug: previewOf(item.slug), item: item.slug } })
 				: ExampleBlock(h, { key: folder.demo.file, props: { slug: item.slug, name: folder.demo.name, tools: true }, fallback }),
 		),
-		item.slug === "themes"
-			? h.p.attr("class", "inline-links").children(h.a.attrs({ href: "/themes/editor", class: "pill-link pill-link--primary" }).children("Make your own in the theme editor"))
-			: null,
 		folder?.usage === undefined ? null : Section(h, "usage", "Usage", [usageSource(folder.usage)(h, { key: folder.usage, fallback })]),
 		examples.length === 0 ? null : Section(h, "examples", "Examples", examples.map((example) =>
 			h.div.key(example.file).attrs({ class: "doc-example", ...prerenderedPreviewAttrs }).children(

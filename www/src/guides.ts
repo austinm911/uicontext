@@ -1,6 +1,7 @@
 // The words of the Introduction, Installation and Updating pages, as data: the pages render it, and
 // their Markdown twins print it, so the two can't drift apart.
 import { agents } from "./agentsGuide.ts"
+import { itemGuidePages } from "./pages.ts"
 import { testing } from "./testingGuide.ts"
 
 /** One piece of a guide. `words` takes `code` spans. */
@@ -10,6 +11,8 @@ export type GuideBlock =
 	| { readonly code: string; readonly label: string; readonly lang?: string }
 	/** an item's install command, for every package manager */
 	| { readonly install: string }
+	/** an item's install line and API reference, for an item whose docs are this guide */
+	| { readonly reference: string }
 	| { readonly steps: ReadonlyArray<{ readonly title: string; readonly blocks: ReadonlyArray<GuideBlock> }> }
 	| { readonly terms: ReadonlyArray<readonly [term: string, description: string]> }
 	/** a live demo on the page; the Markdown twin leaves it out */
@@ -91,10 +94,8 @@ export const intro: Guide = {
 			{ words: "Don't reach into a component with a selector, pass it a class name, or give it a style prop typed `Schema.Any`. The next update to its markup breaks the first. Joined StyleX classes lose their order. A style in props is compared by reference, so the piece redraws on every render. If none of the three fits, edit the component's source: it's yours." },
 		] },
 		{ id: "locale", title: "Locale", blocks: [
-			{ words: "Set the locale once: `createApp`'s `locale` option, or `LocaleProvider` around your own root. Every piece inside takes its language, number, date and money formats, time zone, reading direction and screen-reader labels from it. A piece's own `locale` prop still wins." },
-			{ demo: "locale" },
-			{ code: localeExample, label: "One locale for the app" },
-			{ words: "Labels live in `locale/en.ts`, keyed by piece. A translation such as `de` is typed against it, so a missing key fails to compile. Keys it doesn't change stay English. Arabic, Hebrew, Persian and Urdu read right to left without being told." },
+			{ words: "Set the locale once, and every piece takes its language, formats, reading direction and labels from it." },
+			{ links: [{ href: "/docs/localization", label: "Localization" }] },
 		] },
 		{ id: "whats-inside", title: "What’s inside", blocks: [
 			{ terms: [
@@ -462,7 +463,7 @@ export const installation: Guide = {
 		{ id: "full-registry", title: "Install everything", blocks: [
 			{ words: "Every component, theme and helper at once." },
 			{ install: "all" },
-			{ links: [{ href: "/docs/components/app-bootstrap", label: "App Bootstrap API" }] },
+			{ links: [{ href: "/docs/app", label: "Start an app" }] },
 		] },
 	],
 }
@@ -522,7 +523,52 @@ export const updating: Guide = {
 	],
 }
 
-export const guides: ReadonlyArray<Guide> = [intro, installation, updating, agents, testing]
+const guidePage = (path: string) => {
+	const page = itemGuidePages.find((candidate) => candidate.path === path)!
+	return { path, title: page.title, description: page.description, trail: [{ href: "/docs", label: "Docs" }, { label: page.label }] }
+}
+
+export const appGuide: Guide = {
+	...guidePage("/docs/app"),
+	sections: [
+		{ id: "start", title: "Start an app", blocks: [
+			{ words: "`createApp` takes your routes and what each one shows, puts sign-in in front when you ask for it, and frames the pages in the app shell. The Installation guide walks through a new app with it, one file at a time." },
+			{ links: [{ href: "/docs/installation#new-app", label: "Start a new app" }] },
+		] },
+		{ id: "install", title: "Install", blocks: [{ reference: "app-bootstrap" }] },
+	],
+}
+
+export const localization: Guide = {
+	...guidePage("/docs/localization"),
+	sections: [
+		{ id: "locale", title: "One locale for the app", blocks: [
+			{ words: "Set the locale once: `createApp`'s `locale` option, or `LocaleProvider` around your own root. Every piece inside takes its language, number, date and money formats, time zone, reading direction and screen-reader labels from it. A piece's own `locale` prop still wins." },
+			{ demo: "locale" },
+			{ code: localeExample, label: "One locale for the app" },
+		] },
+		{ id: "labels", title: "Labels in other languages", blocks: [
+			{ words: "Labels live in `locale/en.ts`, keyed by piece. A translation such as `de` is typed against it, so a missing key fails to compile. Keys it doesn't change stay English. Arabic, Hebrew, Persian and Urdu read right to left without being told." },
+			{ words: "German, French, Spanish, Japanese and Arabic come ready. Install the ones you need, such as German:" },
+			{ install: "german-labels" },
+			{ words: "The others are `french-labels`, `spanish-labels`, `japanese-labels` and `arabic-labels`." },
+		] },
+		{ id: "install", title: "Install", blocks: [{ reference: "locale" }] },
+	],
+}
+
+export const canvasModel: Guide = {
+	...guidePage("/docs/canvas-model"),
+	sections: [
+		{ id: "model", title: "The model", blocks: [
+			{ words: "Canvas draws the scene this model keeps: its shapes, the camera and the undo history. Each change is a pure function from one scene to the next, so you can test it on a server." },
+			{ links: [{ href: "/docs/components/canvas", label: "Canvas" }] },
+		] },
+		{ id: "install", title: "Install", blocks: [{ reference: "canvas-model" }] },
+	],
+}
+
+export const guides: ReadonlyArray<Guide> = [intro, installation, updating, agents, testing, appGuide, localization, canvasModel]
 
 /** A guide's table of contents: each section's id and title. */
 export const guideLinks = (guide: Guide) => guide.sections.map(({ id, title }) => [id, title] as const)
