@@ -11,6 +11,8 @@ export type GuideBlock =
 	| { readonly install: string }
 	| { readonly steps: ReadonlyArray<{ readonly title: string; readonly blocks: ReadonlyArray<GuideBlock> }> }
 	| { readonly terms: ReadonlyArray<readonly [term: string, description: string]> }
+	/** a live demo on the page; the Markdown twin leaves it out */
+	| { readonly demo: "locale" }
 	/** links to read next: pill buttons, or plain links with an arrow */
 	| { readonly links: ReadonlyArray<{ readonly href: string; readonly label: string; readonly primary?: true }>; readonly pills?: true }
 
@@ -44,6 +46,18 @@ RecordList(h, {
   slots: { empty: EmptyState(h, { title: "No matches", actions: [clearSearch] }) },
 })`
 
+const localeExample = `import { LocaleProvider, localeSource } from "./ui/uicontext/components/Locale.ts"
+import { de } from "./ui/uicontext/components/locale/de.ts"
+
+// in your root component's view
+LocaleProvider(h, {
+  props: { locale: "de-DE", currency: "EUR", timeZone: "Europe/Berlin", labels: de },
+  view: (l) => h.div.attrs({ lang: l.locale, dir: l.direction }).children(app),
+})
+
+// a view function reads it through the component that calls it
+const Page = Html.component({ name: "Page", reads: { locale: localeSource }, ... })`
+
 export const intro: Guide = {
 	path: "/docs",
 	title: "Introduction",
@@ -67,6 +81,12 @@ export const intro: Guide = {
 			] },
 			{ code: variantExample, label: "A variant, a token group and a slot" },
 			{ words: "Don't reach into a component with a selector, pass it a class name, or give it a style prop typed `Schema.Any`. The next update to its markup breaks the first. Joined StyleX classes lose their order. A style in props is compared by reference, so the piece redraws on every render. If none of the three fits, edit the component's source: it's yours." },
+		] },
+		{ id: "locale", title: "Locale", blocks: [
+			{ words: "Wrap the app in `LocaleProvider` once. Every piece inside takes its language, number, date and money formats, time zone, reading direction and screen-reader labels from it. A piece's own `locale` prop still wins." },
+			{ demo: "locale" },
+			{ code: localeExample, label: "One locale for the app" },
+			{ words: "Labels live in `locale/en.ts`, keyed by piece. A translation such as `de` is typed against it, so a missing key fails to compile. Keys it doesn't change stay English. Arabic, Hebrew, Persian and Urdu read right to left without being told." },
 		] },
 		{ id: "whats-inside", title: "What’s inside", blocks: [
 			{ terms: [

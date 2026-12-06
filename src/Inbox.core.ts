@@ -2,6 +2,7 @@ import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Actor } from "./domain/Actor.ts"
 import { Glyph } from "./domain/Glyph.ts"
+import { localeSource } from "./Locale.ts"
 
 // The inbox's core: which rows each view shows, and what each key, click or agent action asks the
 // app for. It runs on any host. The browser draws it as a list of links (./Inbox.ts), the terminal as
@@ -166,6 +167,7 @@ const InboxDefinition = Component.define({
 	model: InboxModel,
 	message: InboxCoreMessage,
 	events: InboxEvents,
+	reads: { locale: localeSource },
 	restore: (model) => ({ ...model, snoozing: null }),
 })
 

@@ -5,6 +5,7 @@ import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { emojiMatches, emojiQuery, insertEmoji } from "./Emoji.core.ts"
 import { insertMention, mentionMatches, mentionQuery, mentionsIn, pathMatches, pathsIn } from "./Mention.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
+import { localeSource } from "./Locale.ts"
 
 // The composer's core: the draft, the "@", "#", ":" and "/" suggestions, Markdown formatting, sending
 // and its outcome, Stop, and scheduling. It runs on any host. The browser draws it as a form with
@@ -391,6 +392,7 @@ const ComposerDefinition = Component.define({
 	model: ComposerModel,
 	message: ComposerMessage,
 	events: ComposerEvents,
+	reads: { locale: localeSource },
 	/** `tools`: controls beside the attach button, such as a model picker, a mic or a context meter */
 	slots: ["tools"],
 	restore: (model, props) => ({

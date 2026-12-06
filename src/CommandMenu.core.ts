@@ -1,6 +1,7 @@
 import { Component, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { Glyph } from "./domain/Glyph.ts"
+import { localeSource } from "./Locale.ts"
 
 // The command menu's core: what it lists, how a query finds commands, and what each key or pick
 // does. It runs on any host. The browser draws it in a modal dialog (./CommandMenu.ts) and the
@@ -365,6 +366,7 @@ const CommandMenuDefinition = Component.define({
 	model: CommandMenuModel,
 	message: CommandMenuMessage,
 	events: CommandMenuEvents,
+	reads: { locale: localeSource },
 })
 
 /**
