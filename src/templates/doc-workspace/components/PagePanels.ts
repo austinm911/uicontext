@@ -2,13 +2,13 @@ import { Component, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { Avatar } from "../../../Avatar.ts"
 import { buttonStyle } from "../../../Button.ts"
 import { SparkBars } from "../../../charts/SparkBars.ts"
 import { Editor } from "../../../Editor.ts"
 import { FactGrid } from "../../../FactGrid.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { color, corner, font, space, stroke } from "../../../tokens.stylex.ts"
@@ -16,6 +16,7 @@ import { since } from "../../shared/clock.ts"
 import { nameOf, type PageVersion } from "../domain/Doc.ts"
 import { GetAnalytics } from "../queries/GetAnalytics.ts"
 import { GetVersions } from "../queries/GetVersions.ts"
+import { ReloadDocs } from "../queries/ReloadDocs.ts"
 import { DocsLive } from "../services/Docs.ts"
 import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
@@ -70,6 +71,7 @@ const changeOf = (version: PageVersion, before: PageVersion | undefined) => {
 export const PageHistoryMessage = UiSchema.TaggedEnum({
 	PickedVersion: { version: Schema.String },
 	ClickedRestore: { version: Schema.String },
+	ClickedRetry: {},
 })
 
 export const PageHistoryEvents = UiSchema.TaggedEnum({
@@ -108,12 +110,15 @@ export const PageHistoryNoDeps = Html.component({
 	subscriptions: ($) => [HistoryAgent($)],
 	update: {
 		PickedVersion: ($, { version }) => $.evolve({ picked: $.model.picked === version ? null : version }),
+		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 		ClickedRestore: ($, { version }) => $.evolve({ picked: null }).emit(PageHistoryEvents.RequestedRestore({ version })),
 	},
-	view: (h, model) => AsyncResult.match(h.queries.versions, {
-		onInitial: () => SkeletonList(h, { label: "Loading history", shape: "rows", count: 4 }),
-		onFailure: () => h.p.attrs(sx(styles.note)).children("Couldn’t load this page’s history."),
-		onSuccess: ({ value: versions }) => {
+	view: (h, model) => QueryView(h, h.queries.versions, {
+		label: "Loading history",
+		loading: () => SkeletonList(h, { label: "Loading history", shape: "rows", count: 4 }),
+		copy: { Unreachable: "Couldn’t load this page’s history.", PageNotFound: "Couldn’t load this page’s history." },
+		retry: PageHistoryMessage.ClickedRetry(),
+		ready: (versions) => {
 			if (versions.length === 0) return h.p.attrs(sx(styles.note)).children("No earlier versions yet. Each editing session saves one.")
 			const picked = versions.find((v) => v.id === model.picked)
 			const latest = versions[0]!
@@ -156,20 +161,24 @@ export const PageHistoryNoDeps = Html.component({
 
 export const PageHistory = PageHistoryNoDeps.pipe(Component.provide(GetVersions.layer.pipe(Layer.provide(DocsLive))))
 
+const PageAnalyticsMessage = UiSchema.TaggedEnum({ ClickedRetry: {} })
+
 export const PageAnalyticsPanelNoDeps = Html.component({
 	name: "PageAnalyticsPanel",
 	props: Schema.Struct({ page: Schema.String, now: Schema.String }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: PageAnalyticsMessage,
 	reads: { locale: localeSource },
 	queries: { analytics: { query: GetAnalytics, args: ({ props }) => ({ id: props.page }) } },
 }).make({
 	init: () => ({}),
-	update: {},
-	view: (h) => AsyncResult.match(h.queries.analytics, {
-		onInitial: () => SkeletonList(h, { label: "Loading analytics", shape: "rows", count: 4 }),
-		onFailure: () => h.p.attrs(sx(styles.note)).children("Couldn’t load who read this page."),
-		onSuccess: ({ value: { days, viewers } }) => {
+	update: { ClickedRetry: ($) => $.run(ReloadDocs.make()) },
+	view: (h) => QueryView(h, h.queries.analytics, {
+		label: "Loading analytics",
+		loading: () => SkeletonList(h, { label: "Loading analytics", shape: "rows", count: 4 }),
+		copy: { Unreachable: "Couldn’t load who read this page.", PageNotFound: "Couldn’t load who read this page." },
+		retry: PageAnalyticsMessage.ClickedRetry(),
+		ready: ({ days, viewers }) => {
 			const total = days.reduce((a, b) => a + b, 0)
 			const week = days.slice(-7).reduce((a, b) => a + b, 0)
 			return h.div.attrs(sx(styles.root)).children(

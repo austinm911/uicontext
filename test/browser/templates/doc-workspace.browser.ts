@@ -4,7 +4,7 @@ import { BrowserRouter } from "effect/ui/html"
 import { commands, userEvent } from "vitest/browser"
 import { DocWorkspace, DocWorkspaceApp } from "../../../src/templates/doc-workspace/App.ts"
 import { DocWorkspaceRoute } from "../../../src/templates/doc-workspace/routes.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { caretAtEnd, find, mount, until } from "../harness.ts"
 
 // The company brain as a whole app on its in-memory Router: every route renders its screen, the
@@ -30,6 +30,17 @@ const button = (label: string | RegExp) => {
 }
 
 describe("company brain template", () => {
+	it("says so when the page and the page tree can't load, instead of loading forever", async () => {
+		const mounted = mount(DocWorkspace, {}, { width: 1280, height: 800, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, true)) })
+		dispose = mounted.dispose
+		const alerts = () => [...mounted.root.querySelectorAll('[role="alert"]')].map((a) => a.textContent ?? "")
+		await until(() => alerts().some((a) => a.includes("Couldn’t load this page.")) && alerts().some((a) => a.includes("Couldn’t load the pages.")), "both failures show")
+		const retry = [...mounted.root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => alerts().some((a) => a.includes("Couldn’t load this page.")), "it fails again, and says so again")
+	})
+
 	it("opens on the wiki with its pages to verify, and a spec with its database and comments", async () => {
 		const root = start()
 		await until(() => title(root).includes("Oakline wiki"), "the wiki loads")

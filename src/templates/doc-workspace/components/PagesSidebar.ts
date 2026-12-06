@@ -5,11 +5,13 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../agent/Agent.ts"
 import { ancestorsOf, movePage, PageSection, PageTree } from "../../../PageTree.ts"
+import { QueryView } from "../../../QueryView.ts"
 import { SkeletonList } from "../../../Skeleton.ts"
 import { sx } from "../../../Sx.ts"
 import { space } from "../../../tokens.stylex.ts"
 import { PageMove, pageLink, PagesTag, TrashTag, TreeTag } from "../domain/Doc.ts"
 import { GetWorkspace } from "../queries/GetWorkspace.ts"
+import { ReloadDocs } from "../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute } from "../routes.ts"
 import { Docs, DocsLive } from "../services/Docs.ts"
 import { only } from "../../../Emit.ts"
@@ -21,6 +23,7 @@ import { localeSource } from "../../../Locale.ts"
 // settle when the workspace refetches.
 
 export const PagesSidebarMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
 	RequestedOpenPage: { page: Schema.String },
 	RequestedCreatePage: { parent: Schema.NullOr(Schema.String), section: PageSection },
 	RequestedRenamePage: { page: Schema.String, title: Schema.String },
@@ -140,6 +143,7 @@ export const PagesSidebarNoDeps = Html.component({
 	init: () => ({}),
 	subscriptions: ($) => [SidebarAgent($)],
 	update: {
+		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 		RequestedOpenPage: ($, { page }) => $.run(push(DocWorkspaceRoute.Page({ params: { id: page } }))),
 		RequestedCreatePage: ($, place) => $.run(CreatePage.make(place).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededCreatePage: ($, { id }) => $.run(push(DocWorkspaceRoute.Page({ params: { id } }))).run(FocusNewTitle.make({ page: id })),
@@ -158,10 +162,12 @@ export const PagesSidebarNoDeps = Html.component({
 		},
 		RequestedCopyPageLink: ($, { page }) => $.run(CopyPageLink.make({ text: pageLink(page) })),
 	},
-	view: (h) => AsyncResult.match(h.queries.workspace, {
-		onInitial: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading pages", shape: "rows", count: 7 })),
-		onFailure: () => h.p.children("Couldn’t load the pages."),
-		onSuccess: ({ value: { pages, favorites } }) => PageTree(h, {
+	view: (h) => QueryView(h, h.queries.workspace, {
+		label: "Loading pages",
+		loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading pages", shape: "rows", count: 7 })),
+		copy: { Unreachable: "Couldn’t load the pages." },
+		retry: PagesSidebarMessage.ClickedRetry(),
+		ready: ({ pages, favorites }) => PageTree(h, {
 			props: { label: "Pages", agentId: "doc-workspace-pages", pages, favorites, current: h.props.current, sectionLabels: { workspace: "Teamspaces" } },
 			onEmit: only({
 				RequestedOpen: ({ page }) => PagesSidebarMessage.RequestedOpenPage({ page }),

@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Router, Subscription, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema, Stream } from "effect"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
@@ -19,6 +19,7 @@ import { InlineDatabase } from "../../../../InlineDatabase.ts"
 import { PageTitle } from "../../../../PageTitle.ts"
 import { trailOf, type TreePage } from "../../../../PageTree.ts"
 import { Share } from "../../../../Share.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { Table } from "../../../../Table.ts"
@@ -54,6 +55,7 @@ import {
 import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
+import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -76,6 +78,7 @@ import { localeSource } from "../../../../Locale.ts"
 const PanelKind = Schema.Literals(["comments", "history", "analytics"])
 
 export const PagePageMessage = UiSchema.TaggedEnum({
+	ClickedRetry: {},
 	// the page
 	EditedTitle: { title: Schema.String },
 	ChoseIcon: { icon: Schema.NullOr(Schema.String) },
@@ -592,6 +595,7 @@ export const PagePageNoDeps = Html.component({
 			Stream.fromEffect(Effect.as(Effect.sleep("500 millis"), PagePageMessage.RequestedSave()))),
 	],
 	update: {
+		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 		EditedTitle: ($, { title }) => $.evolve({ title, unsaved: true, edits: (n) => n + 1 }),
 		RequestedSave: ($) => ($.model.unsaved ? $.evolve({ unsaved: false }).run(EditPage.make({ id: $.props.id, patch: unsavedPatch($.model) })) : $.model),
 		ChoseIcon: ($, { icon }) => $.run(EditPage.make({ id: $.props.id, patch: { icon } })),
@@ -721,10 +725,16 @@ export const PagePageNoDeps = Html.component({
 			),
 		)
 		if (loaded === null) {
-			return h.div.attrs(sx(frame.page)).children(bar, h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(detail)
+			return h.div.attrs(sx(frame.page)).children(bar, h.div.attrs(sx(frame.scroll)).children(AsyncResult.isFailure(detail) && Option.exists(AsyncResult.error(detail), (e) => e._tag === "PageNotFound")
 				? EmptyState(h, { heading: "h2", title: "This page doesn’t exist", hint: "It may have moved to the trash, or the link is mistyped.",
 					actions: [h.a.attrs({ href: homeHref() }).children("Go to the wiki")] })
-				: h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading page", shape: "text", count: 8 }))))
+				: QueryView(h, detail, {
+					label: "Loading page",
+					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading page", shape: "text", count: 8 })),
+					copy: { Unreachable: "Couldn’t load this page." },
+					retry: PagePageMessage.ClickedRetry(),
+					ready: () => null,
+				})))
 		}
 		const { collections, anchors, sharing } = loaded
 		// the page as the person is writing it
