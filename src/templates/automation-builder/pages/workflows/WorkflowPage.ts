@@ -62,10 +62,10 @@ export const WorkflowPageMessage = UiSchema.TaggedEnum({
 	Duplicated: { step: Schema.String },
 	Disabled: { step: Schema.String, disabled: Schema.Boolean },
 	PickedStep: { id: Schema.String, app: Schema.String, event: Schema.String },
-	ChoseAccount: { id: Schema.String, account: Schema.String },
+	PickedAccount: { id: Schema.String, account: Schema.String },
 	RequestedConnectAccount: { id: Schema.String, account: Schema.NullOr(Schema.String) },
-	SetField: { id: Schema.String, field: Schema.String, value: Schema.String },
-	ChoseSample: { id: Schema.String, sample: Schema.String },
+	UpdatedField: { id: Schema.String, field: Schema.String, value: Schema.String },
+	PickedSample: { id: Schema.String, sample: Schema.String },
 	Renamed: { id: Schema.String, title: Schema.String },
 	ClickedDeletePath: { path: Schema.String },
 	TestedStep: { id: Schema.String },
@@ -319,7 +319,7 @@ const WorkflowPageAgent = Agent.contract({
 		Selected: { description: "Open a step's setup by its id" },
 		Added: { description: 'Add an empty step to a sequence ("root" or a path id) at an index; then PickedStep chooses what it does' },
 		PickedStep: { description: "Choose what a step does by app and event id (the step setup's choices list them)" },
-		SetField: { description: "Set a step's field; map data with {{step.path}} tokens" },
+		UpdatedField: { description: "Set a step's field; map data with {{step.path}} tokens" },
 		TestedStep: { description: "Test one step with the sample data before it" },
 		ClickedTestWorkflow: { description: "Run the whole workflow as a test and open the run" },
 		ClickedPublish: { description: "Open the publish dialog, which lists any steps that need setup" },
@@ -581,7 +581,7 @@ export const WorkflowPageNoDeps = Html.component({
 							: [],
 				})), { nextId: n + 2, recent: [app.id, ...m.recent.filter((r) => r !== app.id)].slice(0, 4) })
 			}
-			case "ChoseAccount":
+			case "PickedAccount":
 				return edit(editStep(steps, message.id, (s) => markStale({ ...s, account: message.account })))
 			case "RequestedConnectAccount": {
 				const step = findStep(steps, message.id)
@@ -590,11 +590,11 @@ export const WorkflowPageNoDeps = Html.component({
 			}
 			case "SucceededConnectAccount":
 				return edit(editStep(steps, message.step, (s) => ({ ...s, account: message.account })), { connecting: null })
-			case "SetField": {
+			case "UpdatedField": {
 				if (findPath(steps, message.id) !== undefined) return edit(editPath(steps, message.id, (p) => ({ ...p, conditions: message.value })))
 				return edit(editStep(steps, message.id, (s) => markStale({ ...s, fields: { ...s.fields, [message.field]: message.value } })))
 			}
-			case "ChoseSample":
+			case "PickedSample":
 				return edit(editStep(steps, message.id, (s) => ({ ...s, sample: message.sample })))
 			case "Renamed": {
 				const title = stripNumber(message.title).trim()
@@ -816,10 +816,10 @@ export const WorkflowPageNoDeps = Html.component({
 										props: setupOf(step, steps, numbers, connections, model, workflow.id),
 										onEmit: only({
 											RequestedAppEvent: ({ id, app, event }) => WorkflowPageMessage.PickedStep({ id, app, event }),
-											RequestedAccount: ({ id, account }) => WorkflowPageMessage.ChoseAccount({ id, account }),
+											RequestedAccount: ({ id, account }) => WorkflowPageMessage.PickedAccount({ id, account }),
 											RequestedConnect: ({ id, account }) => WorkflowPageMessage.RequestedConnectAccount({ id, account: account ?? null }),
-											RequestedField: ({ id, field, value }) => WorkflowPageMessage.SetField({ id, field, value }),
-											RequestedSample: ({ id, sample }) => WorkflowPageMessage.ChoseSample({ id, sample }),
+											RequestedField: ({ id, field, value }) => WorkflowPageMessage.UpdatedField({ id, field, value }),
+											RequestedSample: ({ id, sample }) => WorkflowPageMessage.PickedSample({ id, sample }),
 											RequestedRename: ({ id, title }) => WorkflowPageMessage.Renamed({ id, title }),
 											RequestedTest: ({ id }) => WorkflowPageMessage.TestedStep({ id }),
 											RequestedContinue: ({ id }) => WorkflowPageMessage.ContinuedStep({ id }),
@@ -831,7 +831,7 @@ export const WorkflowPageNoDeps = Html.component({
 												key: path.id,
 												props: pathSetupOf(path, pathOwner, steps, numbers, workflow.id),
 												onEmit: only({
-													RequestedField: ({ id, field, value }) => WorkflowPageMessage.SetField({ id, field, value }),
+													RequestedField: ({ id, field, value }) => WorkflowPageMessage.UpdatedField({ id, field, value }),
 													RequestedRename: ({ id, title }) => WorkflowPageMessage.Renamed({ id, title }),
 													RequestedContinue: ({ id }) => WorkflowPageMessage.ContinuedStep({ id }),
 												}),

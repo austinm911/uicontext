@@ -13,7 +13,7 @@ export const example = {
 
 const Message = UiSchema.TaggedEnum({
 	Saved: { name: Schema.optional(Schema.String), description: Schema.optional(Schema.String), instructions: Schema.optional(Schema.String) },
-	ChoseModel: { model: Schema.String },
+	PickedModel: { model: Schema.String },
 	ToggledTool: { tool: Schema.String, on: Schema.Boolean },
 	Published: {},
 })
@@ -47,7 +47,7 @@ export const SupportBot = Html.component({ name: "SupportBot", model: Model, mes
 				instructions: s.instructions ?? $.model.instructions,
 				changed: true,
 			}),
-		ChoseModel: ($, { model }) => $.evolve({ model, changed: true }),
+		PickedModel: ($, { model }) => $.evolve({ model, changed: true }),
 		ToggledTool: ($, { tool, on }) => $.evolve({ tools: (t) => (on ? [...t, tool] : t.filter((x) => x !== tool)), changed: true }),
 		Published: ($) => $.evolve({ changed: false, version: (v) => v + 1 }),
 	},
@@ -93,7 +93,7 @@ export const SupportBot = Html.component({ name: "SupportBot", model: Model, mes
 			},
 			onEmit: only({
 				RequestedSave: (s) => Message.Saved(s),
-				RequestedModel: ({ model }) => Message.ChoseModel({ model }),
+				RequestedModel: ({ model }) => Message.PickedModel({ model }),
 				RequestedTool: ({ tool, on }) => Message.ToggledTool({ tool, on }),
 				RequestedPublish: () => Message.Published(),
 			}),

@@ -5,7 +5,7 @@ import { SegmentedControl } from "./SegmentedControl.ts"
 import { type Style, sx } from "./Sx.ts"
 import { choice, color, corner, elevation, font, space, stroke } from "./tokens.stylex.ts"
 import { AppMark, type WorkConnector } from "./WorkRail.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, tParts } from "./Locale.ts"
 
 // Permission Sheet: what an agent may do in each of your apps, and the moment it asks.
 //
@@ -17,7 +17,7 @@ import { localeSource, t } from "./Locale.ts"
 //
 // The choices are the caller's: `onChange`, `onAllow` and `onDeny` ask, and the app keeps the answer.
 //
-//   PermissionList(h, { apps, onChange: (app, access) => Msg.ChangedAccess({ app, access }) })
+//   PermissionList(h, { apps, onChange: (app, access) => Msg.PickedAccess({ app, access }) })
 //   PermissionRequest(h, { agent: "Work", apps, state: "pending", onAllow: Msg.Allowed({ id }), onDeny: Msg.Denied({ id }) })
 
 export type AppAccess = "always" | "ask" | "never"
@@ -135,8 +135,7 @@ export const PermissionRequest = <M>(h: Html.H<M>, options: PermissionRequestOpt
 		return h.div.attrs({ role: "status", ...sx(styles.request, styles.settled, options.style) }).children(
 			h.p.attrs(sx(styles.answer)).children(
 				h.span.attrs(sx(allowed ? styles.allowed : styles.denied)).children(Svg(h, allowed ? "m5 12 5 5L20 7" : "M6 6l12 12M18 6 6 18", 14)),
-				allowed ? t(h, "permissionSheet.allowedForThisSession") : t(h, "permissionSheet.denied"),
-				h.span.attrs(sx(styles.answerApps)).children(names(options.apps)),
+				...tParts(h, allowed ? "permissionSheet.allowedApps" : "permissionSheet.deniedApps", { apps: h.span.attrs(sx(styles.answerApps)).children(names(options.apps)) }),
 			),
 		)
 	}

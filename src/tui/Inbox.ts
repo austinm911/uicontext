@@ -99,7 +99,7 @@ export const Inbox = OpenTui.component(InboxLogic, {
 							{ key: "u", message: press("u") },
 							{ key: "s", message: press("s") },
 							{ key: "z", message: press("z") },
-							{ key: "v", message: InboxCoreMessage.ChoseView({ view: nextView(model.view) }) },
+							{ key: "v", message: InboxCoreMessage.PickedView({ view: nextView(model.view) }) },
 						],
 			),
 		]

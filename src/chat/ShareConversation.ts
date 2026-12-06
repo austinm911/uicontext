@@ -151,7 +151,7 @@ export const ShareConversation = Html.component({
 								CopyButton(h, { key: link.url, props: { value: link.url, label: t(h, "shareConversation.copyLink") } }),
 							),
 							h.p.key("stale").attrs({ role: "status", ...sx(liveRegion.quiet, styles.stale) }).children(
-								since > 0 ? [t(h, "shareConversation.formatcountSinceYouShared", { formatCount: countLabel(h, since, "message"), value: (since === 1 ? t(h, "shareConversation.isnT") : t(h, "shareConversation.arenT")) }),
+								since > 0 ? [t(h, since === 1 ? "shareConversation.oneSinceShared" : "shareConversation.manySinceShared", { messages: countLabel(h, since, "message") }),
 								Button(h, { size: "sm" }).disabled(busy).on("click", ShareConversationMessage.ClickedUpdate()).children(t(h, "shareConversation.updateLink"))] : null,
 							),
 							h.p.key("note").attrs(sx(styles.note)).children(link.showName ? t(h, "shareConversation.theSharedChatShows") : t(h, "shareConversation.theSharedChatDoesn")),

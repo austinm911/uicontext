@@ -117,7 +117,7 @@ export const EvalCompareEvents = UiSchema.TaggedEnum({
 })
 
 const EvalCompareMessage = UiSchema.TaggedEnum({
-	ChoseFilter: { filter: EvalFilter },
+	PickedFilter: { filter: EvalFilter },
 	Judged: { caseId: Schema.String, verdict: Schema.String },
 	ClickedClear: { caseId: Schema.String },
 })
@@ -272,7 +272,7 @@ export const EvalCompare = Html.component({
 	// the verdicts are the app's: drawn from `value`, changed only by asking
 	init: () => ({ filter: null }),
 	update: {
-		ChoseFilter: ($, { filter }) => $.evolve({ filter }),
+		PickedFilter: ($, { filter }) => $.evolve({ filter }),
 		Judged: ($, { caseId, verdict }) => {
 			const verdicts = { ...$.props.value, [caseId]: verdict }
 			return $.emit(EvalCompareEvents.RequestedChange({ value: verdicts }))
@@ -334,7 +334,7 @@ export const EvalCompare = Html.component({
 					return h.button
 						.key(f)
 						.attrs({ type: "button", "aria-pressed": filter === f ? "true" : "false", ...sx(styles.filter) })
-						.on("click", EvalCompareMessage.ChoseFilter({ filter: f }))
+						.on("click", EvalCompareMessage.PickedFilter({ filter: f }))
 						.children(filterNames[f], h.span.attrs(sx(styles.count)).children(formatNumber(count, localeOf(h, props.locale))))
 				}),
 			),

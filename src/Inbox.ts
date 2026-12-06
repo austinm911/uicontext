@@ -118,7 +118,7 @@ const InboxAgent = Agent.contract({
 	},
 	choices: (_model, props) => props.items.map((i) => ({ value: i.id, label: itemText(i) })),
 	actions: {
-		ChoseView: { description: "Show all, unread or snoozed rows" },
+		PickedView: { description: "Show all, unread or snoozed rows" },
 		ClickedOpen: {
 			description: "Open a row's object",
 			check: (_model, props, message: { readonly item: string }) =>
@@ -443,7 +443,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 					"aria-pressed": `${model.view === view}`,
 					...sx(styles.tab, model.view === view && styles.tabOn),
 				})
-				.on("click", InboxMessage.ChoseView({ view }))
+				.on("click", InboxMessage.PickedView({ view }))
 				.children(label, count > 0 && h.span.attrs(sx(styles.count)).children(formatNumber(count)))
 
 		const rowView = (item: InboxItem) => {
@@ -478,7 +478,11 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 							tabindex: item.id === focusId ? "0" : "-1",
 							"aria-current": props.current === item.id ? "page" : undefined,
 							// in the order it shows: the record, whether it needs you, then why it's here
-							"aria-label": `${(item.prefix === undefined ? "" : `${item.prefix} `)}${item.title}${(item.needsYou === true && item.closed === undefined ? t(h, "inbox.needsYou") : "")}. ${(item.closed ?? item.summary)}${(item.read ? "" : t(h, "inbox.unread"))}`,
+							"aria-label": ((record: string) => {
+								const head = item.needsYou === true && item.closed === undefined ? t(h, "inbox.recordNeedsYou", { record }) : record
+								const label = t(h, "inbox.recordWhy", { record: head, why: item.closed ?? item.summary })
+								return item.read ? label : t(h, "inbox.recordUnread", { record: label })
+							})(item.prefix === undefined ? item.title : `${item.prefix} ${item.title}`),
 							...sx(styles.link),
 						})
 						.on("focusin", InboxMessage.FocusedItem({ item: item.id }))

@@ -12,7 +12,7 @@ import { formatDateTime } from "./domain/Time.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t, withLocale } from "./Locale.ts"
+import { localeSource, t, tParts, withLocale } from "./Locale.ts"
 import type { LabelKey } from "./locale/en.ts"
 
 // Computer: watch an agent's computer or browser as it works. The screen is native media: an <img>
@@ -541,10 +541,7 @@ export const ComputerView = Html.component({
 							.children(
 								h.span.attrs(sx(styles.live)).children(h.span.attrs(sx(styles.liveDot)), t(h, "computer.recording")),
 								recording.endsAt !== undefined &&
-									h.span.children(
-										t(h, "computer.stopsAt"),
-										h.time.attrs({ datetime: recording.endsAt }).children(formatDateTime(recording.endsAt, where)),
-									),
+									h.span.children(...tParts(h, "computer.stopsAtTime", { time: h.time.attrs({ datetime: recording.endsAt }).children(formatDateTime(recording.endsAt, where)) })),
 							),
 					recording !== undefined &&
 						recording.state === "processing" &&
@@ -725,7 +722,7 @@ const previewStyles = stylex.create({
 		fontSize: font.xs, fontWeight: 500,
 	},
 	dot: { width: 6, height: 6, borderRadius: corner.pill, backgroundColor: "#4ade80",
-		animationName: livePulse, animationDuration: "1.6s", animationIterationCount: "infinite" },
+		animationName: { default: livePulse, "@media (prefers-reduced-motion: reduce)": "none" }, animationDuration: "1.6s", animationIterationCount: "infinite" },
 	personDot: { backgroundColor: "#fbbf24", animationName: "none" },
 	caption: { margin: 0, color: color.muted, fontSize: font.sm, textAlign: "center", overflowWrap: "anywhere" },
 	note: { margin: 0, color: color.fg, fontSize: font.sm, textAlign: "center", lineHeight: 1.45 },

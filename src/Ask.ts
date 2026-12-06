@@ -96,8 +96,8 @@ const AskModel = Schema.Struct({
 type AskModel = typeof AskModel.Type
 
 export const AskMessage = UiSchema.TaggedEnum({
-	ChangedText: { text: Schema.String },
-	ChoseOption: { value: Schema.String },
+	UpdatedText: { text: Schema.String },
+	PickedOption: { value: Schema.String },
 	ToggledOption: { value: Schema.String, on: Schema.Boolean },
 	ClickedOther: {},
 	ClickedBackToOptions: {},
@@ -206,7 +206,7 @@ const AskAgent = Agent.contract({
 	},
 	choices: (_model, props) => props.options ?? [],
 	actions: {
-		ChoseOption: {
+		PickedOption: {
 			description: "Answer with one of the options (see page_query)",
 			enabled: (_m, props) => ready(props) && hasOptions(props) && props.multiple !== true,
 			check: (_m, props, message: { readonly value: string }) =>
@@ -222,7 +222,7 @@ const AskAgent = Agent.contract({
 			description: "Send the picked options",
 			enabled: (model, props) => ready(props) && props.multiple === true && model.picked.length > 0,
 		},
-		ChangedText: {
+		UpdatedText: {
 			description: "Write a free-text answer",
 			enabled: (model, props) => ready(props) && typing(model, props),
 		},
@@ -330,8 +330,8 @@ export const Ask = Html.component({
 	init: () => ({ text: "", picked: [], writing: false, tried: false, sent: 0 }),
 	subscriptions: ($) => [AskAgent($)],
 	update: {
-		ChangedText: ($, { text }) => (ready($.props) ? $.evolve({ text }) : $.model),
-		ChoseOption: ($, { value }) =>
+		UpdatedText: ($, { text }) => (ready($.props) ? $.evolve({ text }) : $.model),
+		PickedOption: ($, { value }) =>
 			!ready($.props) || !($.props.options ?? []).some((o) => o.value === value)
 				? $.model
 				: $.evolve({ sent: (n) => n + 1 }).emit(AskEvents.RequestedAnswer({ value, request: request($.props, $.model) })),
@@ -383,7 +383,7 @@ export const Ask = Html.component({
 						.ref(LongField)
 						.attrs({ ...shared, rows: "3", ...sx(field.input, styles.long, problem !== undefined && styles.invalid) })
 						.value(model.text)
-						.on("input", ({ value }) => AskMessage.ChangedText({ text: value }))
+						.on("input", ({ value }) => AskMessage.UpdatedText({ text: value }))
 						.on(
 							"keydown",
 							({ key, meta, ctrl, composing }) => (!composing && key === "Enter" && (meta || ctrl) ? AskMessage.SubmittedText() : undefined),
@@ -402,7 +402,7 @@ export const Ask = Html.component({
 							...sx(field.input, styles.input, problem !== undefined && styles.invalid),
 						})
 						.value(model.text)
-						.on("input", ({ value }) => AskMessage.ChangedText({ text: value }))
+						.on("input", ({ value }) => AskMessage.UpdatedText({ text: value }))
 		}
 		const sendButton = (label: string) =>
 			h.button
@@ -476,7 +476,7 @@ export const Ask = Html.component({
 							.key(o.value)
 							.attrs({ type: "button", ...sx(styles.option) })
 							.disabled(busy)
-							.on("click", AskMessage.ChoseOption({ value: o.value }))
+							.on("click", AskMessage.PickedOption({ value: o.value }))
 							.children(
 								h.span.attrs(sx(styles.optionText)).children(
 									h.span.attrs(sx(styles.optionLabel)).children(o.label),

@@ -22,7 +22,7 @@ import { localeOf, localeSource } from "../../../Locale.ts"
 const QuickViewMessage = UiSchema.TaggedEnum({
 	PickedSize: { size: Schema.String },
 	PickedColor: { color: Schema.String },
-	ChangedQuantity: { quantity: Schema.Number },
+	UpdatedQuantity: { quantity: Schema.Number },
 	ClickedAdd: {},
 	RequestedClose: {},
 })
@@ -63,7 +63,7 @@ export const QuickView = Html.component({
 	update: {
 		PickedSize: ($, { size }) => $.evolve({ size }),
 		PickedColor: ($, { color: c }) => $.evolve({ color: c }),
-		ChangedQuantity: ($, { quantity }) => $.evolve({ quantity }),
+		UpdatedQuantity: ($, { quantity }) => $.evolve({ quantity }),
 		ClickedAdd: ($) => {
 			const p = $.props.product
 			if (p.sizes.length > 0 && $.model.size === null) return $.evolve({ tried: true })
@@ -100,7 +100,7 @@ export const QuickView = Html.component({
 							onSize: (size) => QuickViewMessage.PickedSize({ size }), onColor: (c) => QuickViewMessage.PickedColor({ color: c }),
 						}),
 						h.div.attrs(sx(styles.actions)).children(
-							QuantityStepper(h, { label: "Quantity", value: model.quantity, max: Math.max(1, Math.min(variant?.stock ?? 10, 10)), onChange: (quantity) => QuickViewMessage.ChangedQuantity({ quantity }) }),
+							QuantityStepper(h, { label: "Quantity", value: model.quantity, max: Math.max(1, Math.min(variant?.stock ?? 10, 10)), onChange: (quantity) => QuickViewMessage.UpdatedQuantity({ quantity }) }),
 							Button(h, { tone: "primary", size: "lg", style: styles.add }).attrs({ "aria-disabled": out ? "true" : undefined, "data-add": "" })
 								.on("click", QuickViewMessage.ClickedAdd()).children(out ? "Sold out" : "Add to bag"),
 						),

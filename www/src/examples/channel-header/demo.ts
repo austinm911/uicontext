@@ -13,8 +13,8 @@ const styles = stylex.create({
 })
 
 const Message = UiSchema.TaggedEnum({
-	ChoseTab: { tab: ChannelTab },
-	ChoseNotify: { level: NotifyLevel },
+	PickedTab: { tab: ChannelTab },
+	PickedNotify: { level: NotifyLevel },
 	ToggledMute: { muted: Schema.Boolean },
 	JoinedCall: {},
 })
@@ -27,8 +27,8 @@ export const DesignCritHeader = Html.component({
 }).make({
 	init: () => ({ tab: "messages" as const, notify: "all" as const, muted: false, joined: false }),
 	update: {
-		ChoseTab: ($, { tab }) => $.evolve({ tab }),
-		ChoseNotify: ($, { level }) => $.evolve({ notify: level }),
+		PickedTab: ($, { tab }) => $.evolve({ tab }),
+		PickedNotify: ($, { level }) => $.evolve({ notify: level }),
 		ToggledMute: ($, { muted }) => $.evolve({ muted }),
 		JoinedCall: ($) => $.evolve({ joined: true }),
 	},
@@ -47,8 +47,8 @@ export const DesignCritHeader = Html.component({
 				pins: 2,
 			},
 			onEmit: only({
-				RequestedTab: ({ tab }) => Message.ChoseTab({ tab }),
-				RequestedNotify: ({ level }) => Message.ChoseNotify({ level }),
+				RequestedTab: ({ tab }) => Message.PickedTab({ tab }),
+				RequestedNotify: ({ level }) => Message.PickedNotify({ level }),
 				RequestedMute: ({ muted }) => Message.ToggledMute({ muted }),
 				RequestedCall: () => Message.JoinedCall(),
 			}),

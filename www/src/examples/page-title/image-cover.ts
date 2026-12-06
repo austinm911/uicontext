@@ -19,8 +19,8 @@ const hills = `data:image/svg+xml,${encodeURIComponent(
 
 const Message = UiSchema.TaggedEnum({
 	RenamedPage: { title: Schema.String },
-	ChoseIcon: { icon: Schema.NullOr(Schema.String) },
-	ChoseCover: { cover: Schema.NullOr(Schema.String), position: Schema.optional(Schema.Number) },
+	PickedIcon: { icon: Schema.NullOr(Schema.String) },
+	PickedCover: { cover: Schema.NullOr(Schema.String), position: Schema.optional(Schema.Number) },
 })
 
 export const TripPlan = Html.component({
@@ -31,9 +31,9 @@ export const TripPlan = Html.component({
 	init: () => ({ title: "Team offsite in the hills", icon: "🗺️", cover: hills, position: 70 }),
 	update: {
 		RenamedPage: ($, { title }) => $.evolve({ title }),
-		ChoseIcon: ($, { icon }) => $.evolve({ icon }),
+		PickedIcon: ($, { icon }) => $.evolve({ icon }),
 		// a new cover starts centered; a reposition keeps the cover and moves it
-		ChoseCover: ($, { cover, position }) => $.evolve({ cover, position: position ?? 50 }),
+		PickedCover: ($, { cover, position }) => $.evolve({ cover, position: position ?? 50 }),
 	},
 	view: (h, { title, icon, cover, position }) =>
 		h.div.attrs(sx(styles.frame)).children(
@@ -41,8 +41,8 @@ export const TripPlan = Html.component({
 				props: { id: "offsite", title, icon, cover, coverPosition: position },
 				onEmit: {
 					RequestedTitle: ({ title }) => Message.RenamedPage({ title }),
-					RequestedIcon: ({ icon }) => Message.ChoseIcon({ icon }),
-					RequestedCover: ({ cover, position }) => Message.ChoseCover(position === undefined ? { cover } : { cover, position }),
+					RequestedIcon: ({ icon }) => Message.PickedIcon({ icon }),
+					RequestedCover: ({ cover, position }) => Message.PickedCover(position === undefined ? { cover } : { cover, position }),
 				},
 			}),
 		),

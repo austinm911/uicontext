@@ -87,7 +87,7 @@ const OrgChartMessage = UiSchema.TaggedEnum({
 	ClickedPerson: { id: Schema.String },
 	OpenedPerson: { id: Schema.String },
 	ClickedToggle: { id: Schema.String },
-	ChangedQuery: { text: Schema.String },
+	UpdatedQuery: { text: Schema.String },
 	PressedQueryKey: { key: Schema.String, shift: Schema.Boolean },
 	ClickedExpandAll: {},
 	ClickedCollapseAll: {},
@@ -331,7 +331,7 @@ export const OrgChart = Html.component({
 			const top = $.model.focus === null ? null : chainTo($.props.people, $.model.focus)[0] ?? $.model.focus
 			return $.evolve({ open: [], focus: top })
 		},
-		ChangedQuery: ($, { text }) => {
+		UpdatedQuery: ($, { text }) => {
 			const found = matches($.props.people, text)
 			const open = [...new Set([...$.model.open, ...found.flatMap((id) => chainTo($.props.people, id))])]
 			return $.evolve({ query: text, hit: 0, open, focus: found[0] ?? $.model.focus })
@@ -469,7 +469,7 @@ export const OrgChart = Html.component({
 				Input(h, { style: styles.search })
 					.attrs({ type: "search", "aria-label": t(h, "orgChart.searchLabel", { label: props.label }), placeholder: t(h, "orgChart.searchPeopleTitlesTeams"), autocomplete: "off", "aria-describedby": `${base}-found` })
 					.value(model.query)
-					.on("input", ({ value }) => OrgChartMessage.ChangedQuery({ text: value }))
+					.on("input", ({ value }) => OrgChartMessage.UpdatedQuery({ text: value }))
 					.on("keydown", ({ key, shift }) => (key === "Enter" || key === "Escape" ? OrgChartMessage.PressedQueryKey({ key, shift }) : undefined)),
 				h.span.attrs({ id: `${base}-found`, role: "status", ...sx(styles.found) }).children(
 					model.query.trim() === "" ? "" : (found.length === 0 ? t(h, "orgChart.noOneFound") : t(h, "orgChart.minOfFormatcountEnter", { min: Math.min(model.hit + 1, found.length), formatCount: countLabel(h, found.length, "match", locale) })),

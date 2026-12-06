@@ -10,7 +10,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { formatCount } from "./domain/Format.ts"
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, tParts } from "./Locale.ts"
 
 // TagInput: a field that turns what you type into tags: labels on an issue, people to invite by
 // email, keywords. Type and press Enter or a comma to add; Backspace in the empty field removes the
@@ -360,7 +360,7 @@ export const TagInput = Html.component({
 								combobox.items.map(({ value, label }) =>
 									combobox.item({ element: h.div.attrs(sx(styles.item)), value }).children(
 										value.startsWith(CREATE)
-											? h.span.attrs(sx(styles.create)).children(t(h, "tagInput.add"), h.span.attrs(sx(styles.createValue)).children(`“${label}”`))
+											? h.span.attrs(sx(styles.create)).children(...tParts(h, "tagInput.addLabel", { label: h.span.attrs(sx(styles.createValue)).children(`“${label}”`) }))
 											: label,
 									)),
 							),

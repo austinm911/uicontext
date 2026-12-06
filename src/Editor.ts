@@ -53,6 +53,7 @@ import { AttachEditor, EditorChangeToken, type EditorReport, EditorSync, ImageFi
 import { iconStroke } from "./IconStroke.ts"
 import { only } from "./Emit.ts"
 import { countLabel, localeSource, t } from "./Locale.ts"
+import type { LabelKey } from "./locale/en.ts"
 
 export { EditorChangeToken, EditorSync } from "./EditorMount.ts"
 
@@ -149,7 +150,7 @@ export const EditorProps = Schema.Struct({
 	emptyPlaceholder: Schema.optional(Schema.String),
 	/** the block types the menu offers (default: every type but embed) */
 	blockTypes: Schema.optional(Schema.Array(BlockType)),
-	/** the app's own `/` commands, sent as `RequestedChooseCommand` */
+	/** the app's own `/` commands, sent as `RequestedPickCommand` */
 	commands: Schema.optional(Schema.Array(SlashCommand)),
 	/** `@` opens the mention menu */
 	mentions: Schema.optional(Schema.Boolean),
@@ -216,7 +217,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
 	ClickedLink: { href: Schema.String },
 	ClickedMention: { mention: MentionRef },
 	HoveredBlock: { block: Schema.String },
-	ChoseBlocks: { blocks: Schema.Array(Schema.String) },
+	PickedBlocks: { blocks: Schema.Array(Schema.String) },
 	ClickedComment: { comment: Schema.String },
 	AddedImage: { block: Schema.String, file: ImageFile },
 	// people
@@ -232,7 +233,7 @@ export const EditorMessage = UiSchema.TaggedEnum({
 	ClickedEditLink: {},
 	ClickedOpenLink: {},
 	PressedToolbarEscape: {},
-	ChoseTurnInto: { type: BlockType },
+	PickedTurnInto: { type: BlockType },
 	ClickedAction: { action: Schema.String },
 	CompletedFocus: {},
 	ClickedAddBlock: {},
@@ -252,7 +253,7 @@ export const EditorEvents = UiSchema.TaggedEnum({
 	/** Keep blocks immediately. Native edits include an acknowledgement token in revisioned mode. */
 	RequestedChange: { id: Schema.String, blocks: Schema.Array(Block), change: Schema.optional(EditorChangeToken) },
 	/** one of the app's `/` commands; the `/query` is already gone from the line */
-	RequestedChooseCommand: { id: Schema.String, command: Schema.String, block: Schema.String },
+	RequestedPickCommand: { id: Schema.String, command: Schema.String, block: Schema.String },
 	/** the person typed after `@`: answer with `mentionOptions` */
 	RequestedQueryMention: { id: Schema.String, query: Schema.String },
 	/** a toolbar action on the selection */
@@ -319,6 +320,33 @@ export const blockItems: ReadonlyArray<BlockItem> = [
 	{ type: "paragraph", columns: 3, label: "3 columns", description: "Three columns side by side.", glyph: "▥", keywords: ["columns", "layout", "side by side", "split"] },
 	{ type: "toc", label: "Table of contents", description: "Links to every heading on the page.", glyph: "≡", keywords: ["toc", "contents", "outline", "headings"] },
 ]
+
+// each block's name and description, by its menu key
+const blockWords: Readonly<Record<string, readonly [LabelKey, LabelKey]>> = {
+	"t:paragraph": ["editor.block.paragraph", "editor.block.paragraphDescription"],
+	"t:heading1": ["editor.block.heading1", "editor.block.heading1Description"],
+	"t:heading2": ["editor.block.heading2", "editor.block.heading2Description"],
+	"t:heading3": ["editor.block.heading3", "editor.block.heading3Description"],
+	"t:bulleted": ["editor.block.bulleted", "editor.block.bulletedDescription"],
+	"t:numbered": ["editor.block.numbered", "editor.block.numberedDescription"],
+	"t:todo": ["editor.block.todo", "editor.block.todoDescription"],
+	"t:toggle": ["editor.block.toggle", "editor.block.toggleDescription"],
+	"t:quote": ["editor.block.quote", "editor.block.quoteDescription"],
+	"t:callout": ["editor.block.callout", "editor.block.calloutDescription"],
+	"t:code": ["editor.block.code", "editor.block.codeDescription"],
+	"t:divider": ["editor.block.divider", "editor.block.dividerDescription"],
+	"t:image": ["editor.block.image", "editor.block.imageDescription"],
+	"t:columns-2": ["editor.block.columns2", "editor.block.columns2Description"],
+	"t:columns-3": ["editor.block.columns3", "editor.block.columns3Description"],
+	"t:toc": ["editor.block.toc", "editor.block.tocDescription"],
+}
+
+/** The block types with their names and descriptions in the reader's language. */
+export const localBlockItems = (from: object): ReadonlyArray<BlockItem> =>
+	blockItems.map((item) => {
+		const words = blockWords[itemKey(item)]
+		return words === undefined ? item : { ...item, label: t(from, words[0]), description: t(from, words[1]) }
+	})
 
 type MenuItem =
 	| { readonly _tag: "Type"; readonly key: string; readonly item: BlockItem; readonly group: string; readonly match?: ReadonlyArray<number> }
@@ -403,6 +431,7 @@ export const menuItems = (
 	props: EditorProps,
 	trigger: Trigger | null,
 	recent: ReadonlyArray<string> = [],
+	from: object = {},
 ): ReadonlyArray<MenuItem> => {
 	if (trigger === null) return []
 	if (trigger.kind === "mention" || trigger.kind === "page") {
@@ -422,7 +451,7 @@ export const menuItems = (
 		}))
 	}
 	const allowed = new Set(props.blockTypes ?? blockItems.map((i) => i.type))
-	const types = blockItems.flatMap((item) => {
+	const types = localBlockItems(from).flatMap((item) => {
 		// columns are a layout: offered only to an app that takes every block type
 		const offered = allowed.has(item.type) && (item.columns === undefined || props.blockTypes === undefined)
 		const score = offered ? fuzzyScore(trigger.query, item.label, [...item.keywords, item.type]) : 0
@@ -445,22 +474,22 @@ export const menuItems = (
 	if (query) {
 		// one list, best match first, each under its own heading
 		const all = [
-			...commands.map(({ command, score }) => ({ score, item: commandItem(command, `c:${command.id}`, command.group ?? "Actions") })),
-			...types.map(({ item, score }) => ({ score, item: typeItem(item, itemKey(item), "Basic blocks") })),
+			...commands.map(({ command, score }) => ({ score, item: commandItem(command, `c:${command.id}`, command.group ?? t(from, "editor.groupActions")) })),
+			...types.map(({ item, score }) => ({ score, item: typeItem(item, itemKey(item), t(from, "editor.groupBasicBlocks")) })),
 		].sort((a, b) => b.score - a.score)
 		return all.map((x) => x.item)
 	}
 	const recentItems = recent.slice(0, 3).flatMap((key): ReadonlyArray<MenuItem> => {
 		const type = types.find(({ item }) => itemKey(item) === key)
-		if (type !== undefined) return [typeItem(type.item, `r:${key}`, "Recent")]
+		if (type !== undefined) return [typeItem(type.item, `r:${key}`, t(from, "editor.groupRecent"))]
 		const command = commands.find(({ command }) => `c:${command.id}` === key)
-		return command === undefined ? [] : [commandItem(command.command, `r:${key}`, "Recent")]
+		return command === undefined ? [] : [commandItem(command.command, `r:${key}`, t(from, "editor.groupRecent"))]
 	})
 	// the app's commands come first, as their own groups ("AI"), then the basic blocks
 	return [
 		...recentItems,
-		...ranked(commands).map(({ command }) => commandItem(command, `c:${command.id}`, command.group ?? "Actions")),
-		...ranked(types).map(({ item }) => typeItem(item, itemKey(item), "Basic blocks")),
+		...ranked(commands).map(({ command }) => commandItem(command, `c:${command.id}`, command.group ?? t(from, "editor.groupActions"))),
+		...ranked(types).map(({ item }) => typeItem(item, itemKey(item), t(from, "editor.groupBasicBlocks"))),
 	]
 }
 
@@ -969,7 +998,7 @@ export const blockMenuEntries = (props: EditorProps, targets: ReadonlyArray<stri
 					_tag: "Radio",
 					group: "type",
 					value: types.size === 1 ? [...types][0]! : null,
-					options: turnable.filter((i) => allowed.has(i.type)).map((i) => ({ value: i.type, label: i.label })),
+					options: turnable.filter((i) => allowed.has(i.type)).map((i) => ({ value: i.type, label: t(from, blockWords[itemKey(i)]![0]) })),
 				},
 			],
 		},
@@ -1065,7 +1094,7 @@ const reportToMessage = (report: EditorReport): EditorMessage => {
 		case "Hovered":
 			return EditorMessage.HoveredBlock({ block: report.block })
 		case "SelectedBlocks":
-			return EditorMessage.ChoseBlocks({ blocks: report.blocks })
+			return EditorMessage.PickedBlocks({ blocks: report.blocks })
 		case "OpenedComment":
 			return EditorMessage.ClickedComment({ comment: report.comment })
 		case "AddedImage":
@@ -1143,7 +1172,7 @@ export const Editor = Html.component({
 		// latest typing back, and the `/query` must go with it
 		const pick = (index: number, blocks: ReadonlyArray<Block> = p.blocks) => {
 			const trigger = $.model.trigger
-			const item = menuItems(p, trigger, recentList())[index]
+			const item = menuItems(p, trigger, recentList(), $)[index]
 			if (trigger === null || item === undefined || !editable(p)) return $.evolve({ trigger: null })
 			if (item._tag === "Mention") {
 				const { detail: _, ...ref } = item.option
@@ -1161,7 +1190,7 @@ export const Editor = Html.component({
 					recent: remember(item),
 				})
 					.emit(changed(cleared.blocks))
-					.emit(EditorEvents.RequestedChooseCommand({ id: p.id, command: item.command.id, block: trigger.block }))
+					.emit(EditorEvents.RequestedPickCommand({ id: p.id, command: item.command.id, block: trigger.block }))
 			}
 			const edit =
 				item.item.columns === undefined
@@ -1222,7 +1251,7 @@ export const Editor = Html.component({
 				return query.length > 0 ? evolved.emit(query[0]!) : evolved
 			}
 			case "PressedMenuKey": {
-				const count = menuItems(p, $.model.trigger, recentList()).length
+				const count = menuItems(p, $.model.trigger, recentList(), $).length
 				// the Mount keeps the active option in view
 				const reveal = (active: number) => $.evolve({ active })
 				if (message.key === "Escape") return $.evolve({ trigger: null })
@@ -1242,7 +1271,7 @@ export const Editor = Html.component({
 			}
 			case "HoveredBlock":
 				return $.model.hovered === message.block ? $.model : $.evolve({ hovered: message.block })
-			case "ChoseBlocks":
+			case "PickedBlocks":
 				return $.evolve({ chosen: message.blocks })
 			case "ClickedComment":
 				return $.emit(EditorEvents.RequestedOpenComment({ id: p.id, comment: message.comment }))
@@ -1361,7 +1390,7 @@ export const Editor = Html.component({
 					? $.evolve({ toolbar: "auto", linkRange: null, linkError: false })
 					: $.evolve({ toolbar: "auto", linkRange: null, linkError: false, select: putBack(range), nonce: (n) => n + 1 })
 			}
-			case "ChoseTurnInto": {
+			case "PickedTurnInto": {
 				const range = $.model.selection
 				if (range === null || !editable(p)) return $.model
 				const ids = blocksIn(p.blocks, range).map((b) => b.id)
@@ -1439,7 +1468,7 @@ export const Editor = Html.component({
 			return h.div.attrs(sx(styles.wrap)).children(BlocksView(h, { blocks: p.blocks, label: p.label, compact: p.compact === true }))
 		}
 		const recent = [...(p.recent ?? []), ...model.recent.filter((k) => !(p.recent ?? []).includes(k))]
-		const items = menuItems(p, model.trigger, recent)
+		const items = menuItems(p, model.trigger, recent, h)
 		const menuOpen = model.live && model.trigger !== null && (items.length > 0 || model.trigger.kind !== "slash")
 		const handles = handlesOn(p)
 		const comments = (p.comments ?? []).filter((c) => c.resolved !== true)
@@ -1743,11 +1772,11 @@ export const Editor = Html.component({
 									h.select
 										.ref(TurnSelect)
 										.attrs({ "aria-label": t(h, "editor.turnInto"), title: t(h, "editor.turnInto"), ...sx(styles.turn) })
-										.on("change", ({ value }) => EditorMessage.ChoseTurnInto({ type: value as BlockType }))
+										.on("change", ({ value }) => EditorMessage.PickedTurnInto({ type: value as BlockType }))
 										.children(
 											...turnable.flatMap((i) =>
 												(p.blockTypes ?? blockItems.map((x) => x.type)).includes(i.type)
-													? [h.option.key(i.type).attrs({ value: i.type }).selected(i.type === currentType).children(i.label)]
+													? [h.option.key(i.type).attrs({ value: i.type }).selected(i.type === currentType).children(t(h, blockWords[itemKey(i)]![0]))]
 													: [],
 											),
 										),

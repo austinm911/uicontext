@@ -100,7 +100,7 @@ export type InboxModel = typeof InboxModel.Type
 
 /** What every host sends. A host adds its own, such as the browser's focus results. */
 export const InboxMessageFields = {
-	ChoseView: { view: InboxView },
+	PickedView: { view: InboxView },
 	FocusedItem: { item: Schema.String },
 	PressedKey: { key: Schema.String },
 	ClickedOpen: { item: Schema.String },
@@ -193,7 +193,7 @@ export const InboxLogic = InboxDefinition.logic({
 				: $.evolve({ focus: next.id, snoozing: null })
 		}
 		return InboxCoreMessage.match(message, {
-			ChoseView: ({ view }) => $.evolve({ view, focus: null }),
+			PickedView: ({ view }) => $.evolve({ view, focus: null }),
 			FocusedItem: ({ item }) => (model.focus === item ? $.model : $.evolve({ focus: item })),
 			PressedKey: ({ key }) => {
 				// undo works on an empty list too: the last row done is the one to bring back

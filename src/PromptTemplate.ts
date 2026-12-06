@@ -84,7 +84,7 @@ export const PromptTemplateEvents = UiSchema.TaggedEnum({
 })
 
 const PromptTemplateMessage = UiSchema.TaggedEnum({
-	ChangedText: { text: Schema.String },
+	UpdatedText: { text: Schema.String },
 	ChangedSample: { name: Schema.String, value: Schema.String },
 })
 
@@ -109,7 +109,7 @@ const InsertAtCursor = Mount.makeStream("PromptTemplate.InsertAtCursor", {}, (no
 			}),
 			(cleanup) => Effect.sync(cleanup),
 		),
-	).pipe(Stream.map((text) => PromptTemplateMessage.ChangedText({ text }))))
+	).pipe(Stream.map((text) => PromptTemplateMessage.UpdatedText({ text }))))
 
 const values = stylex.create({ minHeight: (height: string) => ({ minBlockSize: height }) })
 
@@ -250,7 +250,7 @@ export const PromptTemplate = Html.component({
 	// the text is the app's: drawn from `value`, changed only by asking; the samples are the preview's own
 	init: ({ props }) => ({ samples: Object.fromEntries((props.variables ?? []).flatMap((v) => (v.sample === undefined ? [] : [[v.name, v.sample] as const]))) }),
 	update: {
-		ChangedText: ($, { text }) => {
+		UpdatedText: ($, { text }) => {
 			const known = $.props.variables
 			const unknown = known === undefined ? [] : templateVariables(text).filter((name) => !known.some((v) => v.name === name))
 			return $.emit(PromptTemplateEvents.RequestedChange({ value: text, unknown }))
@@ -295,11 +295,11 @@ export const PromptTemplate = Html.component({
 						})
 						.value(text)
 						.onMount(ShowText({ value: text }))
-						.on("input", ({ value }) => PromptTemplateMessage.ChangedText({ text: value })),
+						.on("input", ({ value }) => PromptTemplateMessage.UpdatedText({ text: value })),
 				),
 				h.p.attrs({ id: warnId, role: "status", ...sx(liveRegion.quiet, styles.warn) }).children(
 						!(unknown.length === 0) ? [h.span.attrs(sx(styles.warnMark)).children(t(h, "promptTemplate.unknown")),
-						t(h, "promptTemplate.joinValueTheApp", { join: unknown.map((name) => `{{${name}}}`).join(", "), value: (unknown.length === 1 ? t(h, "promptTemplate.isnTAVariable") : t(h, "promptTemplate.arenTVariables")), value2: (unknown.length === 1 ? t(h, "promptTemplate.it") : t(h, "promptTemplate.they")) })] : null,
+						t(h, unknown.length === 1 ? "promptTemplate.unknownOne" : "promptTemplate.unknownMany", { names: unknown.map((name) => `{{${name}}}`).join(", ") })] : null,
 					),
 			),
 			listed.length === 0

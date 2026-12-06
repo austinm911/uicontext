@@ -43,7 +43,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 export const ProductPageMessage = UiSchema.TaggedEnum({
 	PickedSize: { size: Schema.String },
 	PickedColor: { color: Schema.String },
-	ChangedQuantity: { quantity: Schema.Number },
+	UpdatedQuantity: { quantity: Schema.Number },
 	ClickedAdd: {},
 	ClickedImage: { index: Schema.Number },
 	ClickedOpenLightbox: {},
@@ -103,7 +103,7 @@ const ProductAgent = Agent.contract({
 	actions: {
 		PickedColor: { description: "Pick a color by name, such as Sage" },
 		PickedSize: { description: "Pick a size, such as M" },
-		ChangedQuantity: { description: "Set how many to add" },
+		UpdatedQuantity: { description: "Set how many to add" },
 		ClickedAdd: { description: "Add the chosen variant to the bag" },
 	},
 })
@@ -253,7 +253,7 @@ export const ProductPageNoDeps = Html.component({
 				const link = linkTo(current?.size ?? null, c)
 				return link === null ? step : step.run(link)
 			},
-			ChangedQuantity: ({ quantity }) => $.evolve({ quantity }),
+			UpdatedQuantity: ({ quantity }) => $.evolve({ quantity }),
 			ClickedAdd: () => {
 				if (detail === undefined || current === undefined) return $.model
 				if (detail.product.sizes.length > 0 && current.size === null) return $.evolve({ tried: true }).run(FocusById.make({ id: "product-picker-size" }))
@@ -361,7 +361,7 @@ const ProductView = (h: H, detail: ProductDetail, model: ProductPageModel, props
 						onSize: (s) => ProductPageMessage.PickedSize({ size: s }), onColor: (c) => ProductPageMessage.PickedColor({ color: c }),
 					}))),
 					h.div.attrs(sx(styles.buy)).onMount(WatchVisible().pipe(Mount.map((visible) => ProductPageMessage.ChangedAddVisible({ visible })))).children(
-						QuantityStepper(h, { label: "Quantity", value: model.quantity, max: Math.max(1, Math.min(variant?.stock ?? 10, 10)), onChange: (quantity) => ProductPageMessage.ChangedQuantity({ quantity }) }),
+						QuantityStepper(h, { label: "Quantity", value: model.quantity, max: Math.max(1, Math.min(variant?.stock ?? 10, 10)), onChange: (quantity) => ProductPageMessage.UpdatedQuantity({ quantity }) }),
 						Button(h, { tone: "primary", size: "lg", style: styles.add }).attrs({ "aria-disabled": out ? "true" : undefined, "data-add": "" })
 							.on("click", ProductPageMessage.ClickedAdd()).children(addLabel),
 					),

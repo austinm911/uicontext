@@ -85,7 +85,7 @@ describe("K-SETTINGS", () => {
 				const list = yield* snapshot("behavior")
 				expect(list.state[1]).toEqual({ id: "model", label: "Model", value: "fast", options: ["fast", "deep"], readOnly: null })
 				const stale = yield* act([
-					{ id: "behavior", action: "Chose", input: { id: "model", value: "deep" }, target: { id: "model", value: "deep" } },
+					{ id: "behavior", action: "Picked", input: { id: "model", value: "deep" }, target: { id: "model", value: "deep" } },
 				])
 				expect(stale.results[0].error).toBeDefined()
 				const wrongKind = yield* act([

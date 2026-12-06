@@ -53,7 +53,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 		name: "automation_builder_set_field",
 		title: "Fill in a step's field",
 		description: "In the open editor, set a step's field. Map data from earlier steps with {{step.path}} tokens.",
-		target: { id: "workflow-editor", action: "SetField" },
+		target: { id: "workflow-editor", action: "UpdatedField" },
 		input: Schema.Struct({ id: Schema.String, field: Schema.String, value: Schema.String }),
 	},
 	{

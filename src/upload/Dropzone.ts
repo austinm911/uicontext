@@ -7,7 +7,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { UploadGlyph, RefusalList } from "./parts.ts"
 import { type Received, ReceiveFiles } from "./Receive.ts"
-import { localeOf, localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t, tParts } from "../Locale.ts"
 
 // Dropzone: where files come in. Drop them on it, click it (or Tab to it and press Space or Enter)
 // to open the picker, or paste. With `page`, a drop or paste anywhere on the page counts too, and
@@ -265,8 +265,7 @@ export const Dropzone = Html.component({
 						h.p.attrs({ id: promptId, ...sx(styles.prompt) }).children(
 							over ? t(h, "dropzone.dropToUpload") : (props.prompt ?? [
 									h.span.key("pointer").attrs(sx(styles.pointerOnly)).children(
-										multiple ? t(h, "dropzone.dropFilesHereOr") : t(h, "dropzone.dropAFileHere"),
-										h.span.attrs(sx(styles.choose)).children(t(h, "dropzone.choose")),
+										...tParts(h, multiple ? "dropzone.dropFilesOrChoose" : "dropzone.dropAFileOrChoose", { choose: h.span.attrs(sx(styles.choose)).children(t(h, "dropzone.choose")) }),
 									),
 									h.span.key("touch").attrs(sx(styles.touchOnly)).children(
 										h.span.attrs(sx(styles.choose)).children(multiple ? t(h, "dropzone.chooseFiles") : t(h, "dropzone.chooseAFile")),

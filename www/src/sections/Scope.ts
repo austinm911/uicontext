@@ -11,8 +11,8 @@ import { Section } from "../Section.ts"
 // scopes beside them. One setting is inherited, one is set here, and one is enforced from the top.
 
 const Message = UiSchema.TaggedEnum({
-	SetParticipation: { value: Schema.NullOr(Schema.String) },
-	SetModel: { value: Schema.NullOr(Schema.String) },
+	PickedParticipation: { value: Schema.NullOr(Schema.String) },
+	PickedModel: { value: Schema.NullOr(Schema.String) },
 })
 
 const styles = stylex.create({
@@ -53,8 +53,8 @@ export const ScopeSection = Html.component({
 }).make({
 	init: () => ({ participation: null, model: "fast" }),
 	update: {
-		SetParticipation: ($, { value }) => $.evolve({ participation: value }),
-		SetModel: ($, { value }) => $.evolve({ model: value }),
+		PickedParticipation: ($, { value }) => $.evolve({ participation: value }),
+		PickedModel: ($, { value }) => $.evolve({ model: value }),
 	},
 	view: (h, model) => {
 		const here = (value: string | null) =>
@@ -114,8 +114,8 @@ export const ScopeSection = Html.component({
 								can: ["edit"],
 							},
 							onEmit: {
-								RequestedInherit: () => Message.SetParticipation({ value: null }),
-								RequestedValue: ({ value }) => Message.SetParticipation({ value }),
+								RequestedInherit: () => Message.PickedParticipation({ value: null }),
+								RequestedValue: ({ value }) => Message.PickedParticipation({ value }),
 							},
 						}),
 						ScopeSetting(h, {
@@ -133,8 +133,8 @@ export const ScopeSection = Html.component({
 								can: ["edit"],
 							},
 							onEmit: {
-								RequestedInherit: () => Message.SetModel({ value: null }),
-								RequestedValue: ({ value }) => Message.SetModel({ value }),
+								RequestedInherit: () => Message.PickedModel({ value: null }),
+								RequestedValue: ({ value }) => Message.PickedModel({ value }),
 							},
 						}),
 						ScopeSetting(h, {

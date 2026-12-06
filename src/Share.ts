@@ -167,11 +167,11 @@ export type ShareModel = typeof ShareModel.Type
 
 export const ShareMessage = UiSchema.TaggedEnum({
 	AddedEntry: { id: Schema.String, role: Schema.String },
-	ChangedRole: { id: Schema.String, role: Schema.String },
+	PickedRole: { id: Schema.String, role: Schema.String },
 	ClickedRemove: { id: Schema.String },
 	ClickedKeep: {},
 	ConfirmedRemove: { id: Schema.String },
-	ChoseGeneral: { value: Schema.String },
+	PickedGeneral: { value: Schema.String },
 	ConfirmedGeneral: { value: Schema.String },
 	CancelledGeneral: {},
 	ClickedCopyLink: {},
@@ -183,11 +183,11 @@ export const ShareMessage = UiSchema.TaggedEnum({
 	PressedQueryKey: { key: Schema.String },
 	PickedSuggestion: { index: Schema.Number },
 	ClickedRemovePick: { index: Schema.Number },
-	ChoseInviteRole: { role: Schema.String },
+	PickedInviteRole: { role: Schema.String },
 	SubmittedInvite: {},
 	InvitedByEmail: { emails: Schema.Array(Schema.String), role: Schema.String },
 	ClickedRetryInvite: { request: Schema.String },
-	ChoseGeneralRole: { role: Schema.String },
+	PickedGeneralRole: { role: Schema.String },
 	ClickedClose: {},
 	CompletedFocus: {},
 })
@@ -433,7 +433,7 @@ const ShareAgent = Agent.contract({
 				addProblem(props, message.id, message.role),
 			settled: (_model, props, message: { readonly id: string }) => entryOf(props, message.id) !== undefined || refusalIn(props) !== null,
 		},
-		ChangedRole: {
+		PickedRole: {
 			description: "Change an entry's role. Target: { id, role } as in the snapshot.",
 			consequential: true,
 			targetOf: (_model, props, message: { readonly id: string }) => ({
@@ -781,7 +781,7 @@ export const Share = Html.component({
 						.emit(ShareEvents.RequestedAdd({ id, role }))
 						.run(focus(PersonSelect))
 				: $.model,
-		ChangedRole: ($, { id, role }) =>
+		PickedRole: ($, { id, role }) =>
 			changeProblem($.props, id, role) === undefined ? $.emit(ShareEvents.RequestedRole({ id, role })) : $.model,
 		ClickedRemove: ($, { id }) =>
 			removeProblem($.props, id) === undefined ? $.evolve({ removing: id }).run(focus(KeepButton.at(id))) : $.model,
@@ -793,7 +793,7 @@ export const Share = Html.component({
 			removeProblem($.props, id) === undefined
 				? $.evolve({ removing: null }).emit(ShareEvents.RequestedRemove({ id }))
 				: $.evolve({ removing: null }),
-		ChoseGeneral: ($, { value }) => {
+		PickedGeneral: ($, { value }) => {
 			if (generalProblem($.props, value) !== undefined || value === $.props.general?.value) {
 				return $.model
 			}
@@ -880,7 +880,7 @@ export const Share = Html.component({
 		},
 		ClickedRemovePick: ($, { index }) =>
 			$.evolve({ picked: $.model.picked.filter((_, i) => i !== index) }).run(focus(QueryInput)),
-		ChoseInviteRole: ($, { role }) => (roleProblem($.props, role) === undefined ? $.evolve({ role }) : $.model),
+		PickedInviteRole: ($, { role }) => (roleProblem($.props, role) === undefined ? $.evolve({ role }) : $.model),
 		SubmittedInvite: ($) => {
 			const props = $.props
 			const model = $.model
@@ -926,7 +926,7 @@ export const Share = Html.component({
 				role: sent.role,
 			}).run(focus(QueryInput))
 		},
-		ChoseGeneralRole: ($, { role }) => {
+		PickedGeneralRole: ($, { role }) => {
 			const general = $.props.general
 			if (general === undefined || !canManage($.props) || role === general.role || rank($.props, role) < 0) return $.model
 			return $.emit(ShareEvents.RequestedGeneral({ value: general.value, role }))
@@ -1075,7 +1075,7 @@ export const Share = Html.component({
 							h.span.attrs(sx(styles.visuallyHidden)).children(t(h, "share.role")),
 							h.select
 								.attrs({ name: "role", "aria-label": t(h, "share.roleForThePeople"), ...sx(field.input, styles.select) })
-								.on("change", ({ value }) => ShareMessage.ChoseInviteRole({ role: value }))
+								.on("change", ({ value }) => ShareMessage.PickedInviteRole({ role: value }))
 								.children(...roleOptions(inviteRole)),
 						),
 						Button(h, { tone: "primary", type: "submit" })
@@ -1124,7 +1124,7 @@ export const Share = Html.component({
 							canChange
 								? h.select
 										.attrs({ "aria-label": t(h, "share.roleForLabel", { label }), ...sx(styles.roleSelect) })
-										.on("change", ({ value }) => ShareMessage.ChangedRole({ id: entry.id, role: value }))
+										.on("change", ({ value }) => ShareMessage.PickedRole({ id: entry.id, role: value }))
 										.children(...roleOptions(entry.role))
 								: RoleBadge(h, { label: roleLabel(props, entry.role) }),
 							canChange &&
@@ -1177,7 +1177,7 @@ export const Share = Html.component({
 									"aria-describedby": `${base}-general-description`,
 									...sx(field.input, styles.generalSelect),
 								})
-								.on("change", ({ value }) => ShareMessage.ChoseGeneral({ value }))
+								.on("change", ({ value }) => ShareMessage.PickedGeneral({ value }))
 								.children(
 									...general.options.map((o) =>
 										h.option
@@ -1195,7 +1195,7 @@ export const Share = Html.component({
 						h.select
 							.key(`general-role-${model.attempt}`)
 							.attrs({ "aria-label": t(h, "share.roleForValue", { value: (current?.label ?? t(h, "share.generalAccess2")) }), ...sx(styles.roleSelect, styles.generalRole) })
-							.on("change", ({ value }) => ShareMessage.ChoseGeneralRole({ role: value }))
+							.on("change", ({ value }) => ShareMessage.PickedGeneralRole({ role: value }))
 							.children(...roleOptions(general.role)),
 					h.p
 						.attrs({ id: `${base}-general-description`, ...sx(styles.muted) })

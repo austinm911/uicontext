@@ -83,7 +83,7 @@ export const QualityStrip = Html.component({
 const SortKey = Schema.Literals(["name", "js", "css", "tests"])
 type SortKey = typeof SortKey.Type
 
-const Message = UiSchema.TaggedEnum({ ChoseSort: { key: SortKey } })
+const Message = UiSchema.TaggedEnum({ PickedSort: { key: SortKey } })
 
 export const kindLabel = { component: "Component", block: "Block", template: "Template" } as const
 
@@ -164,7 +164,7 @@ export const QualityPage = Html.component({
 }).make({
 	init: () => ({ sort: "js" as const, descending: true }),
 	update: {
-		ChoseSort: ($, { key }) => $.evolve(key === $.model.sort ? { descending: !$.model.descending } : { sort: key, descending: key !== "name" }),
+		PickedSort: ($, { key }) => $.evolve(key === $.model.sort ? { descending: !$.model.descending } : { sort: key, descending: key !== "name" }),
 	},
 	view: (h, { sort, descending }): View.Content<typeof Message.Type> => {
 		const [previous, next] = pageNeighbors("/quality")
@@ -191,7 +191,7 @@ export const QualityPage = Html.component({
 		})
 		const SortHeader = (key: SortKey, label: string, numeric: boolean) =>
 			h.th.key(key).attrs({ scope: "col", class: numeric ? "quality-num" : undefined, "aria-sort": sort === key ? (descending ? "descending" : "ascending") : undefined }).children(
-				h.button.attrs({ type: "button", class: "quality-sort" }).on("click", Message.ChoseSort({ key })).children(
+				h.button.attrs({ type: "button", class: "quality-sort" }).on("click", Message.PickedSort({ key })).children(
 					label,
 					sort === key ? Icon(h, "down", 12) : null,
 				),

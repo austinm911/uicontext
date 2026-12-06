@@ -213,7 +213,7 @@ const DateRangePickerModel = Schema.Struct({
 const DateRangePickerMessage = UiSchema.TaggedEnum({
 	ToggledPopover: { open: Schema.Boolean },
 	PickedPreset: { preset: RangePresetId },
-	PickedRange: { start: Schema.DateTimeUtc, end: Schema.DateTimeUtc },
+	PickedRangeCalendar: { start: Schema.DateTimeUtc, end: Schema.DateTimeUtc },
 	RequestedMonth: { month: Schema.DateTimeUtc },
 	CommittedStart: { value: Schema.NullOr(Schema.String) },
 	CommittedEnd: { value: Schema.NullOr(Schema.String) },
@@ -222,7 +222,7 @@ const DateRangePickerMessage = UiSchema.TaggedEnum({
 	ClickedCancel: {},
 	ClickedCustom: {},
 	/** an agent sets the range: two ISO days, or a preset */
-	ChoseRange: { start: IsoDate, end: IsoDate },
+	PickedRange: { start: IsoDate, end: IsoDate },
 })
 type DateRangePickerMessage = typeof DateRangePickerMessage.Type
 
@@ -258,7 +258,7 @@ const DateRangePickerAgent = Agent.contract({
 		from: (_model, props) => ({ value: props.value, today: props.today, presets: presetsOf(props).map((p) => ({ id: p.id, ...p.range })) }),
 	},
 	actions: {
-		ChoseRange: {
+		PickedRange: {
 			description: "Apply a period: its first and last day as ISO days (see presets for the usual ones)",
 			enabled: (_model, props) => props.disabled !== true,
 			check: (_model, props, message: { readonly start: string; readonly end: string }) => {
@@ -308,7 +308,7 @@ export const DateRangePicker = Html.component({
 				const preset = presetsOf(p).find((x) => x.id === message.preset)
 				return preset === undefined ? m : apply(preset.range, m.compare)
 			}
-			case "PickedRange":
+			case "PickedRangeCalendar":
 				return $.evolve({ draft: { start: fromCalendarDay(message.start), end: fromCalendarDay(message.end) } })
 			case "RequestedMonth":
 				return $.evolve({ month: fromCalendarDay(message.month) })
@@ -330,7 +330,7 @@ export const DateRangePicker = Html.component({
 				return $.evolve({ open: false, draft: null })
 			case "ClickedCustom":
 				return $.run(focusById(`${idOf(p)}-start-first`))
-			case "ChoseRange":
+			case "PickedRange":
 				return p.disabled === true || message.start > message.end ? m : apply({ start: message.start, end: message.end }, p.compare === true)
 		}
 	},
@@ -440,7 +440,7 @@ export const DateRangePicker = Html.component({
 									...(p.disabled === undefined ? {} : { disabled: p.disabled }),
 								},
 								onEmit: {
-									Picked: ({ start, end }) => DateRangePickerMessage.PickedRange({ start, end }),
+									Picked: ({ start, end }) => DateRangePickerMessage.PickedRangeCalendar({ start, end }),
 									RequestedMonth: ({ month: next }) => DateRangePickerMessage.RequestedMonth({ month: next }),
 								},
 								view: (calendar) =>

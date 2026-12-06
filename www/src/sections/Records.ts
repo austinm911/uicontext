@@ -14,7 +14,7 @@ import { backlogFields, backlogRecords, customers, people, statusOptions } from 
 // customers they're for, a health rating and their files. The calendar shows the backlog's issues on
 // their due dates, each chip with its priority and assignee. The month is the page's (an app keeps
 // it in the URL); the calendar's own Previous, Today and Next buttons, PageUp and PageDown, and an
-// agent's ChoseMonth all ask the page for another month with RequestedMonth.
+// agent's PickedMonth all ask the page for another month with RequestedMonth.
 
 const Message = UiSchema.TaggedEnum({
 	RequestedOpenRecord: { item: Schema.String },

@@ -10,7 +10,7 @@ import { sx, liveRegion } from "./Sx.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { color, corner, density, font, motion, space, stroke } from "./tokens.stylex.ts"
 import { touchArea } from "./touch.stylex.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t, tParts } from "./Locale.ts"
 
 // Inherited Settings: settings that inherit downward (organization → workspace → team or channel), showing
 // which level a value comes from, with an override control.
@@ -124,8 +124,8 @@ export type ScopeSettingProps = typeof ScopeSettingProps.Type
 const canEdit = (props: ScopeSettingProps) => allows(props.can, "edit")
 
 export const ScopeSettingMessage = UiSchema.TaggedEnum({
-	ChoseInherit: {},
-	ChoseValue: { value: Schema.String },
+	PickedInherit: {},
+	PickedValue: { value: Schema.String },
 })
 
 export const ScopeSettingEvents = UiSchema.TaggedEnum({
@@ -184,7 +184,7 @@ const ScopeSettingAgent = Agent.contract({
 	choices: (_model, props) =>
 		props.options.flatMap((o) => (o.lockedReason === undefined ? [{ value: o.value, label: o.label }] : [])),
 	actions: {
-		ChoseValue: {
+		PickedValue: {
 			description: "Set a value at this level (value from page_query). Target: { value, setHere } as in the snapshot.",
 			consequential: (_model, props) => props.consequential !== false,
 			target: (_model, props) => {
@@ -196,7 +196,7 @@ const ScopeSettingAgent = Agent.contract({
 			settled: (_model, props, message: { readonly value: string }) =>
 				(here(props).value === message.value && pendingOf(props.outcome) === null) || refusalOf(props.outcome) !== null,
 		},
-		ChoseInherit: {
+		PickedInherit: {
 			description: "Stop setting it here and take the inherited value. Target: { value, setHere }.",
 			consequential: (_model, props) => props.consequential !== false,
 			target: (_model, props) => {
@@ -334,11 +334,11 @@ export const ScopeSetting = Html.component({
 	init: () => null,
 	subscriptions: ($) => [ScopeSettingAgent($)],
 	update: {
-		ChoseInherit: ($) =>
+		PickedInherit: ($) =>
 			editable($.props) && $.props.levels.length > 1 && here($.props).value !== undefined
 				? $.emit(ScopeSettingEvents.RequestedInherit())
 				: $.model,
-		ChoseValue: ($, { value }) =>
+		PickedValue: ($, { value }) =>
 			editable($.props) && valueProblem($.props, value) === undefined && here($.props).value !== value
 				? $.emit(ScopeSettingEvents.RequestedValue({ value }))
 				: $.model,
@@ -371,9 +371,8 @@ export const ScopeSetting = Html.component({
 				: plain
 					? `Inherit: ${optionLabel(props, resolved.inherited.value)} (from ${resolved.inherited.from.label})`
 					: [
-							h.span.attrs(sx(styles.inheritLabel)).children(t(h, "scope.inherit")),
-							h.span.attrs(sx(styles.strong)).children(optionLabel(props, resolved.inherited.value)),
-							h.span.attrs(sx(styles.inheritLabel)).children(t(h, "scope.fromLabel", { label: resolved.inherited.from.label })),
+							...tParts(h, "scope.inheritValueFrom", { value: h.span.attrs(sx(styles.strong)).children(optionLabel(props, resolved.inherited.value)), label: resolved.inherited.from.label })
+								.map((part) => (typeof part === "string" ? h.span.attrs(sx(styles.inheritLabel)).children(part) : part)),
 						]
 		const radio = (value: string, label: unknown, hint: string | undefined, locked: string | undefined) => {
 			const checked = chosen === value
@@ -387,7 +386,7 @@ export const ScopeSetting = Html.component({
 						.checked(checked)
 						.disabled(off)
 						.on("change", () =>
-							value === INHERIT ? ScopeSettingMessage.ChoseInherit() : ScopeSettingMessage.ChoseValue({ value }),
+							value === INHERIT ? ScopeSettingMessage.PickedInherit() : ScopeSettingMessage.PickedValue({ value }),
 						),
 					h.span
 						.attrs(sx(styles.optionText))
@@ -408,7 +407,7 @@ export const ScopeSetting = Html.component({
 						})
 						.disabled(disabled)
 						.on("change", ({ value }) =>
-							value === INHERIT ? ScopeSettingMessage.ChoseInherit() : ScopeSettingMessage.ChoseValue({ value }),
+							value === INHERIT ? ScopeSettingMessage.PickedInherit() : ScopeSettingMessage.PickedValue({ value }),
 						)
 						.children(
 							canInherit &&

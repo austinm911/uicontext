@@ -26,7 +26,7 @@ import { fileName, formatValue, ratingMax, TITLE } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { direction, inlineKey } from "./Direction.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t, tParts } from "./Locale.ts"
 
 // Form View: a public form over a collection. Each response asks to create one record. It's the
 // `form` layout of a View: `view.form` (a FormConfig) says which fields it asks, in what order, with
@@ -107,13 +107,13 @@ export type FormViewModel = typeof FormViewModel.Type
 
 export const FormViewMessage = UiSchema.TaggedEnum({
 	/** a control's new value; agents fill fields with it too */
-	ChangedField: { field: Schema.String, value: Value },
+	UpdatedField: { field: Schema.String, value: Value },
 	/** a choice chip or a relation's row, ticked or unticked */
 	ToggledChoice: { field: Schema.String, choice: Schema.String },
 	/** an arrow, Home or End on a choice card or a star */
 	PressedChoiceKey: { field: Schema.String, from: Schema.String, pressed: Schema.String },
 	LeftField: { field: Schema.String },
-	ChangedDraft: { field: Schema.String, text: Schema.String },
+	UpdatedDraft: { field: Schema.String, text: Schema.String },
 	AddedLink: { field: Schema.String },
 	RemovedLink: { field: Schema.String, url: Schema.String },
 	ClickedErrorLink: { field: Schema.String },
@@ -551,7 +551,7 @@ const FormViewAgent = Agent.contract<FormViewModel, FormViewProps, FormViewMessa
 	},
 	choices: (model, props) => questionsOf(props, model).shown.map((a) => ({ value: a.key, label: a.label })),
 	actions: {
-		ChangedField: {
+		UpdatedField: {
 			description:
 				"Fill one field: { field: its key, value }. Text, email, URL, phone and date take a string; number and rating a number; checkbox a boolean; select and person one choice value; multi-select, relation and attachment a list.",
 			enabled: (model, props) => fillable(phaseOf(model, props)),
@@ -1078,7 +1078,7 @@ const Control = (
 		"aria-required": asked.required ? ("true" as const) : undefined,
 		readonly: locked ? "" : undefined,
 	}
-	const change = (value: Value) => FormViewMessage.ChangedField({ field: asked.key, value })
+	const change = (value: Value) => FormViewMessage.UpdatedField({ field: asked.key, value })
 	const group = (role: Html.AriaRole) => ({
 		role,
 		id: ids.id,
@@ -1211,7 +1211,7 @@ const Control = (
 						.ref(InputRef.at(asked.key))
 						.attrs({ ...common, type: "url", inputmode: "url", autocomplete: "url", placeholder: t(h, "formView.https") })
 						.value(draft)
-						.on("input", ({ value }) => FormViewMessage.ChangedDraft({ field: asked.key, text: value }))
+						.on("input", ({ value }) => FormViewMessage.UpdatedDraft({ field: asked.key, text: value }))
 						.on(
 							"keydown",
 							({ key, composing }) => (key === "Enter" && !composing ? FormViewMessage.AddedLink({ field: asked.key }) : undefined),
@@ -1246,7 +1246,7 @@ const Control = (
 						...sx(styles.search),
 					})
 					.value(draft)
-					.on("input", ({ value }) => FormViewMessage.ChangedDraft({ field: asked.key, text: value })),
+					.on("input", ({ value }) => FormViewMessage.UpdatedDraft({ field: asked.key, text: value })),
 				h.p.attrs({ role: "status", ...sx(liveRegion.quiet, styles.noMatch) }).children(options.length === 0 ? t(h, "formView.noValueMatchDraft", { value: (field.relation?.target?.toLowerCase() ?? t(h, "formView.records")), draft: draft.trim() }) : null),
 				!(options.length === 0) && h.ul.attrs({ ...group(single ? "radiogroup" : "group"), id: listId, ...sx(styles.options) }).children(
 							...options.map((option, index) => {
@@ -1387,7 +1387,7 @@ const Question = (
 					key: asked.key,
 					checked: held === true,
 					required: asked.required,
-					onToggle: (checked) => FormViewMessage.ChangedField({ field: asked.key, value: checked }),
+					onToggle: (checked) => FormViewMessage.UpdatedField({ field: asked.key, value: checked }),
 					field: {
 						id,
 						"aria-describedby": ids.describedBy,
@@ -1463,7 +1463,7 @@ export const FormView = Html.component({
 	init: ($) => ({ ...initModel($.props, makeRequestNonce(), 0), request: $.props.outcome?.request ?? null }),
 	subscriptions: ($) => [FormViewAgent($)],
 	update: {
-		ChangedField: ($, { field, value }) => {
+		UpdatedField: ($, { field, value }) => {
 			const asked = askedOf($.props, $.model, field)
 			if (asked === undefined || !fillable(phaseOf($.model, $.props))) return $.model
 			const rules = rulesFor(shownNow($.props, $.model))
@@ -1506,7 +1506,7 @@ export const FormView = Html.component({
 			if (heldEmpty(state.values[field])) return $.model
 			return $.evolve({ form: rulesFor(all).blur(state, field) })
 		},
-		ChangedDraft: ($, { field, text }) => {
+		UpdatedDraft: ($, { field, text }) => {
 			const { [field]: _, ...rejected } = $.model.form.rejected
 			const asked = askedOf($.props, $.model, field)
 			return $.evolve({
@@ -1664,10 +1664,12 @@ export const FormView = Html.component({
 						h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(config.title),
 						config.description !== undefined && phase !== "submitted" && h.p.attrs(sx(styles.description)).children(config.description),
 						anyRequired && fillable(phase) && h.p.attrs(sx(styles.requiredNote)).children(
-							t(h, "formView.fieldsMarked"),
-							h.span.attrs({ "aria-hidden": "true", ...sx(styles.star, styles.starInline) }).children("*"),
-							h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.withAnAsterisk")),
-							t(h, "formView.areRequired"),
+							...tParts(h, "formView.markedFieldsAreRequired", {
+								mark: h.span.children(
+									h.span.attrs({ "aria-hidden": "true", ...sx(styles.star, styles.starInline) }).children("*"),
+									h.span.attrs(sx(styles.srOnly)).children(t(h, "formView.withAnAsterisk")),
+								),
+							}),
 						),
 					),
 					body,

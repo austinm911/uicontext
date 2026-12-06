@@ -17,7 +17,7 @@ import { color, corner, density, elevation, font, motion, space, stroke } from "
 import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { icsFileName, toIcs } from "./Ics.ts"
-import { countLabel, given, localeOf, localeSource, t, timeZoneOf, withLocale } from "../Locale.ts"
+import { countLabel, given, localeOf, localeSource, t, timeZoneOf, tParts, withLocale, withNotes } from "../Locale.ts"
 
 // BookingPage: the public page people book a time on. The host's card says who, what and how long
 // (with a choice of lengths); a month shows the days that have a time left, in the visitor's zone,
@@ -326,7 +326,7 @@ const HostCard = (h: Html.H<BookingPageMessage>, props: BookingPageProps, model:
 			type.durations.map((n) => h.button.key(String(n)).attrs({ type: "button", "aria-pressed": n === model.duration ? "true" : "false", ...sx(styles.duration, n === model.duration && styles.durationOn) })
 				.on("click", BookingPageMessage.PickedDuration({ minutes: n })).children(minutesText(n, props.locale))),
 		),
-		props.rescheduling !== undefined && h.p.attrs(sx(styles.was)).children(t(h, "booking.was"), h.span.attrs(sx(styles.wasTime)).children(whenText(props.rescheduling, model.zone, props.locale, model.hour12 ?? undefined))),
+		props.rescheduling !== undefined && h.p.attrs(sx(styles.was)).children(...tParts(h, "booking.wasTime", { time: h.span.attrs(sx(styles.wasTime)).children(whenText(props.rescheduling, model.zone, props.locale, model.hour12 ?? undefined)) })),
 		type.description !== undefined && type.description !== "" && h.p.attrs(sx(styles.description)).children(type.description),
 	)
 }
@@ -530,7 +530,7 @@ export const BookingPage = Html.component({
 								"aria-disabled": open ? undefined : "true",
 								"aria-pressed": open ? (model.day === day ? "true" : "false") : undefined,
 								"aria-current": day === today ? "date" : undefined,
-								"aria-label": `${dayLabel.format(epochDay(day) * 86_400_000)}${(open ? `, ${countLabel(h, count, "time")}` : t(h, "booking.noTimes"))}`,
+								"aria-label": withNotes(h, dayLabel.format(epochDay(day) * 86_400_000), [open ? countLabel(h, count, "time") : t(h, "booking.noTimes")]),
 								...sx(styles.day, !open && styles.dayNone, model.day === day && styles.dayOn),
 							}).on("click", BookingPageMessage.ClickedDay({ day }))
 								.on("keydown", ({ key }) => (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", " "].includes(key) ? BookingPageMessage.PressedDayKey({ day, key }) : undefined), { preventDefault: true })

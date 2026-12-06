@@ -121,7 +121,7 @@ const Message = UiSchema.TaggedEnum({
 	Pen: { event: PadEvent },
 	ClickedUndo: {},
 	ClickedClear: {},
-	ChoseMode: { mode: Schema.Literals(["draw", "type"]) },
+	PickedMode: { mode: Schema.Literals(["draw", "type"]) },
 	Typed: { text: Schema.String },
 })
 
@@ -229,7 +229,7 @@ export const SignaturePad = Html.component({
 			return $.evolve({ strokes }).emit(SignaturePadEvents.Changed({ mode: "draw", path: signaturePath(strokes), text: "" }))
 		},
 		ClickedClear: ($) => $.evolve({ strokes: [], text: "" }).emit(SignaturePadEvents.Changed({ mode: $.model.mode, path: "", text: "" })),
-		ChoseMode: ($, { mode }) => {
+		PickedMode: ($, { mode }) => {
 			if (mode === $.model.mode) return $.model
 			const text = mode === "type" && $.model.text === "" ? ($.props.name ?? "") : $.model.text
 			return $.evolve({ mode, text }).emit(SignaturePadEvents.Changed({ mode, path: mode === "draw" ? signaturePath($.model.strokes) : "", text: mode === "type" ? text : "" }))
@@ -243,7 +243,7 @@ export const SignaturePad = Html.component({
 		const hint = props.invalid === true && empty ? "Sign here to continue." : props.hint
 		const id = props.id ?? "signature"
 		const modeButton = (mode: "draw" | "type", label: string) =>
-			h.button.attrs({ type: "button", "aria-pressed": `${model.mode === mode}`, disabled: disabled ? "" : undefined, ...sx(styles.mode, model.mode === mode && styles.modeOn) }).on("click", Message.ChoseMode({ mode })).children(label)
+			h.button.attrs({ type: "button", "aria-pressed": `${model.mode === mode}`, disabled: disabled ? "" : undefined, ...sx(styles.mode, model.mode === mode && styles.modeOn) }).on("click", Message.PickedMode({ mode })).children(label)
 		return h.fieldset.attrs({ "aria-describedby": hint === undefined ? undefined : `${id}-hint`, ...sx(styles.root) }).children(
 			h.div.attrs(sx(styles.head)).children(
 				h.legend.attrs(sx(styles.label)).children(props.label),

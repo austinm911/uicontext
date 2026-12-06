@@ -9,7 +9,7 @@ import { chart, series } from "./chart.stylex.ts"
 import { ChartColor, ChartFormat } from "./Data.ts"
 import { formatShort, formatValue } from "./Format.ts"
 import { Announce, DataTable, frameStyles, keyHelp, navigationKeys, slotOf, stepFor } from "./Frame.ts"
-import { localeOf, localeSource, t } from "../Locale.ts"
+import { localeOf, localeSource, t, tParts } from "../Locale.ts"
 
 // Histogram: how a set of numbers is spread: response times, order sizes, prices, ages. The values
 // fall into even bins on a round step, each a bar as tall as how many landed there, with lines for
@@ -278,7 +278,7 @@ export const Histogram = Html.component({
 				h.p.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
 					range === undefined
 						? plural(total)
-						: h.span.children(h.span.attrs(sx(styles.strong)).children(formatValue(counted, { style: "number" }, locale)), t(h, "histogram.ofPluralInRange", { plural: plural(props.values.length) })),
+						: h.span.children(...tParts(h, "histogram.countOfTotalInRange", { count: h.span.attrs(sx(styles.strong)).children(formatValue(counted, { style: "number" }, locale)), total: plural(props.values.length) })),
 				),
 			),
 			model.table

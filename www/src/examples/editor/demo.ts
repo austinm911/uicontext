@@ -60,10 +60,10 @@ const tasksSeed: ReadonlyArray<Item> = [
 
 const Message = UiSchema.TaggedEnum({
 	EditedTitle: { title: Schema.String },
-	ChoseIcon: { icon: Schema.NullOr(Schema.String) },
-	ChoseCover: { cover: Schema.NullOr(Schema.String) },
+	PickedIcon: { icon: Schema.NullOr(Schema.String) },
+	PickedCover: { cover: Schema.NullOr(Schema.String) },
 	EditedBody: { blocks: Schema.Array(Block) },
-	ChoseCommand: { command: Schema.String, block: Schema.String },
+	PickedCommand: { command: Schema.String, block: Schema.String },
 	CommentedOn: { range: Range },
 	OpenedComment: { comment: Schema.String },
 	PickedView: { view: Schema.String },
@@ -97,11 +97,11 @@ export const SpecPage = Html.component({
 	}),
 	update: {
 		EditedTitle: ($, { title }) => $.evolve({ title }),
-		ChoseIcon: ($, { icon }) => $.evolve({ icon }),
-		ChoseCover: ($, { cover }) => $.evolve({ cover }),
+		PickedIcon: ($, { icon }) => $.evolve({ icon }),
+		PickedCover: ($, { cover }) => $.evolve({ cover }),
 		EditedBody: ($, { blocks }) => $.evolve({ blocks }),
 		// "/database" puts a database where the `/` was; the app makes the collection
-		ChoseCommand: ($, { command, block }) =>
+		PickedCommand: ($, { command, block }) =>
 			command === "database" ? $.evolve({ blocks: (b) => insertDatabase(b, block, { kind: "database", id: "tasks", title: "Launch tasks" }).blocks }) : $.model,
 		CommentedOn: ($, { range }) => {
 			const id = `c${$.model.comments.length + 1}`
@@ -129,8 +129,8 @@ export const SpecPage = Html.component({
 				},
 				onEmit: {
 					RequestedTitle: ({ title }) => Message.EditedTitle({ title }),
-					RequestedIcon: ({ icon }) => Message.ChoseIcon({ icon }),
-					RequestedCover: ({ cover }) => Message.ChoseCover({ cover }),
+					RequestedIcon: ({ icon }) => Message.PickedIcon({ icon }),
+					RequestedCover: ({ cover }) => Message.PickedCover({ cover }),
 				},
 			}),
 			h.div.attrs(sx(styles.column)).children(
@@ -150,7 +150,7 @@ export const SpecPage = Html.component({
 					},
 					onEmit: only({
 						RequestedChange: ({ blocks }) => Message.EditedBody({ blocks }),
-						RequestedChooseCommand: ({ command, block }) => Message.ChoseCommand({ command, block }),
+						RequestedPickCommand: ({ command, block }) => Message.PickedCommand({ command, block }),
 						RequestedAction: ({ action, range }) => (action === "comment" ? Message.CommentedOn({ range }) : undefined),
 						RequestedOpenComment: ({ comment }) => Message.OpenedComment({ comment }),
 					}),

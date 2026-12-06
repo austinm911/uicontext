@@ -24,7 +24,7 @@ const attribution = {
 
 const Message = UiSchema.TaggedEnum({
 	Acted: { action: Schema.String },
-	ChoseVersion: { version: Schema.String },
+	PickedVersion: { version: Schema.String },
 	ClickedReset: {},
 })
 
@@ -56,7 +56,7 @@ export const ArtifactSection = Html.component({
 					: action === "delete"
 						? $.evolve({ deleted: true })
 						: $.model,
-		ChoseVersion: ($, { version }) => $.evolve({ version }),
+		PickedVersion: ($, { version }) => $.evolve({ version }),
 		ClickedReset: ($) => $.evolve({ version: "v3", edits: 2, changed: true, deleted: false }),
 	},
 	view: (h, model) =>
@@ -206,7 +206,7 @@ export const ArtifactSection = Html.component({
 						},
 						onEmit: {
 							RequestedAction: ({ action }) => Message.Acted({ action }),
-							RequestedChooseVersion: ({ version }) => Message.ChoseVersion({ version }),
+							RequestedPickVersion: ({ version }) => Message.PickedVersion({ version }),
 						},
 					}),
 				),

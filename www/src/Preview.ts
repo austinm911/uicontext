@@ -10,7 +10,7 @@ import { insetFreeClass } from "./PreviewAttrs.ts"
 import { isSectionSlug, preloadSection, renderPreview } from "./sections/index.ts"
 import { Directed, DirectionToggle, PreviewDirection, PreviewTheme, previewThemes, ThemeDots } from "./Themes.ts"
 
-const Message = UiSchema.TaggedEnum({ ChoseTheme: { theme: PreviewTheme }, ChoseDirection: { direction: PreviewDirection }, Toggled: {}, DialogChanged: { open: Schema.Boolean } })
+const Message = UiSchema.TaggedEnum({ PickedTheme: { theme: PreviewTheme }, PickedDirection: { direction: PreviewDirection }, Toggled: {}, DialogChanged: { open: Schema.Boolean } })
 const ControlPreview = Component.lazy("ControlPreview", () =>
 	import("./ControlPreview.ts").then(({ ControlPreview }) => ControlPreview),
 )
@@ -49,8 +49,8 @@ export const Preview = Html.component({
 }).make({
 	init: () => ({ theme: "default", direction: "ltr", toggled: false, dialog: false }),
 	update: {
-		ChoseTheme: ($, { theme }) => $.evolve({ theme }),
-		ChoseDirection: ($, { direction }) => $.evolve({ direction }),
+		PickedTheme: ($, { theme }) => $.evolve({ theme }),
+		PickedDirection: ($, { direction }) => $.evolve({ direction }),
 		Toggled: ($) => $.evolve({ toggled: !$.model.toggled }),
 		DialogChanged: ($, { open }) => $.evolve({ dialog: open }),
 	},
@@ -119,8 +119,8 @@ export const Preview = Html.component({
 					h.span.attrs({ class: "line-tab", "aria-current": "true" }).children("Preview"),
 				),
 				h.div.attr("class", "example-tools").children(
-					DirectionToggle(h, direction, (direction) => Message.ChoseDirection({ direction })),
-					ThemeDots(h, theme, (option) => Message.ChoseTheme({ theme: option })),
+					DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
+					ThemeDots(h, theme, (option) => Message.PickedTheme({ theme: option })),
 				),
 			),
 			h.div.attr("class", "example-panel").children(

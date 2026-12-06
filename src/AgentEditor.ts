@@ -15,7 +15,7 @@ import { Notice } from "./domain/Notice.ts"
 import { StatusBadge } from "./StatusBadge.ts"
 import { Outcome, pendingOf, refusalOf } from "./domain/Outcome.ts"
 import { Callout } from "./Callout.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, tParts } from "./Locale.ts"
 
 // Agent Settings: one agent's identity and settings. `AgentAvatar` and `AgentCard` show who an agent is in
 // lists, galleries and headers; `AgentEditor` is its settings form: name, description and
@@ -514,12 +514,12 @@ const AgentEditorMessage = UiSchema.TaggedEnum({
 	UpdatedDescription: { text: Schema.String },
 	UpdatedInstructions: { text: Schema.String, caret: Schema.optional(Schema.NullOr(Schema.Number)) },
 	MovedCaret: { caret: Schema.NullOr(Schema.Number) },
-	ChoseToken: { insert: Schema.String },
+	PickedToken: { insert: Schema.String },
 	SubmittedSave: {},
 	ClickedDiscard: {},
-	ChoseModel: { value: Schema.String },
+	PickedModel: { value: Schema.String },
 	ToggledTool: { tool: Schema.String, on: Schema.Boolean },
-	ChoseOption: { choice: Schema.String, value: Schema.String },
+	PickedOption: { choice: Schema.String, value: Schema.String },
 	ClickedAddKnowledge: {},
 	ClickedRemoveKnowledge: { source: Schema.String },
 	ClickedPublish: {},
@@ -673,7 +673,7 @@ const AgentEditorAgent = Agent.contract({
 					? `Instructions can be at most ${p.instructions.maxLength} characters.`
 					: undefined,
 		},
-		ChoseToken: {
+		PickedToken: {
 			description: "Insert a field token at the caret in the instructions",
 			enabled: (_m, p) => editable(p) && (p.instructions.tokens ?? []).length > 0,
 			check: (_m, p, message: { readonly insert: string }) =>
@@ -686,7 +686,7 @@ const AgentEditorAgent = Agent.contract({
 			description: "Throw away unsaved text edits",
 			enabled: (m, p) => dirtyFields(m, p).length > 0,
 		},
-		ChoseModel: {
+		PickedModel: {
 			description: "Choose the model by its value",
 			enabled: (_m, p) => editable(p) && idle(p) && p.model !== undefined,
 			check: (_m, p, message: { readonly value: string }) => {
@@ -702,7 +702,7 @@ const AgentEditorAgent = Agent.contract({
 				return tool === undefined ? `${message.tool} isn't a tool here.` : tool.disabled
 			},
 		},
-		ChoseOption: {
+		PickedOption: {
 			description: "Choose an option in one of the agent's choices (see page_query)",
 			enabled: (_m, p) => editable(p) && idle(p) && (p.choices ?? []).length > 0,
 			check: (_m, p, message: { readonly choice: string; readonly value: string }) => {
@@ -900,7 +900,7 @@ export const AgentEditor = Html.component({
 				? $.evolve({ ...edit($.model, $.props, "instructions", text), caret: caret ?? text.length })
 				: $.model,
 		MovedCaret: ($, { caret }) => (caret === null ? $.model : $.evolve({ caret })),
-		ChoseToken: ($, { insert }) => {
+		PickedToken: ($, { insert }) => {
 			if (!editable($.props) || insert === "") return $.model
 			const text = shown($.model, $.props, "instructions")
 			const at = $.model.caret < 0 || $.model.caret > text.length ? text.length : $.model.caret
@@ -930,7 +930,7 @@ export const AgentEditor = Html.component({
 			)
 		},
 		ClickedDiscard: ($) => $.evolve({ drafts: noTexts, base: noTexts, sent: false }),
-		ChoseModel: ($, { value }) => {
+		PickedModel: ($, { value }) => {
 			const option = modelOption($.props, value)
 			return editable($.props) && idle($.props) && option !== undefined && option.disabled === undefined
 				? $.emit(AgentEditorEvents.RequestedModel({ id: $.props.id, model: value }))
@@ -942,7 +942,7 @@ export const AgentEditor = Html.component({
 				? $.emit(AgentEditorEvents.RequestedTool({ id: $.props.id, tool, on }))
 				: $.model
 		},
-		ChoseOption: ($, { choice, value }) => {
+		PickedOption: ($, { choice, value }) => {
 			const option = optionOf($.props, choice, value)
 			return editable($.props) && idle($.props) && option !== undefined && option.disabled === undefined
 				? $.emit(AgentEditorEvents.RequestedChoice({ id: $.props.id, choice, value }))
@@ -1096,7 +1096,7 @@ export const AgentEditor = Html.component({
 									h.select
 										.attrs({ "aria-label": t(h, "agentEditor.insertAFieldAt"), ...sx(field.input, styles.insert) })
 										.value("")
-										.on("change", ({ value }) => AgentEditorMessage.ChoseToken({ insert: value }))
+										.on("change", ({ value }) => AgentEditorMessage.PickedToken({ insert: value }))
 										.children(
 											h.option.key("").attrs({ value: "" }).children(t(h, "agentEditor.insertField")),
 											...(p.instructions.tokens ?? []).map((t) =>
@@ -1143,7 +1143,7 @@ export const AgentEditor = Html.component({
 									})
 									.disabled(!canEdit || busy)
 									.value(p.model.value)
-									.on("change", ({ value }) => AgentEditorMessage.ChoseModel({ value }))
+									.on("change", ({ value }) => AgentEditorMessage.PickedModel({ value }))
 									.children(
 										...p.model.options.map((o) =>
 											h.option
@@ -1173,7 +1173,7 @@ export const AgentEditor = Html.component({
 												.attrs({ type: "radio", name: `${base}-${c.id}`, value: o.value, ...sx(styles.control) })
 												.checked(c.value === o.value)
 												.disabled(o.disabled !== undefined || busy)
-												.on("change", () => AgentEditorMessage.ChoseOption({ choice: c.id, value: o.value })),
+												.on("change", () => AgentEditorMessage.PickedOption({ choice: c.id, value: o.value })),
 											o.label,
 											o,
 										),
@@ -1278,7 +1278,7 @@ export const AgentEditor = Html.component({
 						? [
 								DialogBody(h, [
 									h.label.attrs(sx(field.label)).children(
-										h.span.children(t(h, "agentEditor.type"), h.strong.children(p.name), t(h, "agentEditor.toConfirm")),
+										h.span.children(...tParts(h, "agentEditor.typeToConfirm", { name: h.strong.children(p.name) })),
 										h.input
 											.attrs({ type: "text", autocomplete: "off", spellcheck: "false", ...sx(field.input) })
 											.value(model.typedName)

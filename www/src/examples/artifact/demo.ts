@@ -17,7 +17,7 @@ const styles = stylex.create({
 const Message = UiSchema.TaggedEnum({
 	OpenedArtifact: { id: Schema.String },
 	ClosedViewer: {},
-	ChoseVersion: { version: Schema.String },
+	PickedVersion: { version: Schema.String },
 })
 
 export const AgentDeliverables = Html.component({
@@ -29,7 +29,7 @@ export const AgentDeliverables = Html.component({
 	update: {
 		OpenedArtifact: ($, { id }) => $.evolve({ open: id }),
 		ClosedViewer: ($) => $.evolve({ open: null }),
-		ChoseVersion: ($, { version }) => $.evolve({ version }),
+		PickedVersion: ($, { version }) => $.evolve({ version }),
 	},
 	view: (h, { open, version }) => {
 		const shown = artifacts.find((a) => a.id === open)
@@ -61,7 +61,7 @@ export const AgentDeliverables = Html.component({
 							actions: [{ id: "download", label: "Download" }],
 							attribution: { actor: forge },
 						},
-						onEmit: only({ RequestedChooseVersion: ({ version }) => Message.ChoseVersion({ version }) }),
+						onEmit: only({ RequestedPickVersion: ({ version }) => Message.PickedVersion({ version }) }),
 					}),
 				],
 			}),

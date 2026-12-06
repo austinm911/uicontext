@@ -170,7 +170,7 @@ export const Conversation = <M>(h: Html.H<M>, options: {
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
 						can: options.answer === undefined ? [] : ["answer"], state: entry.state, timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
-					onEmit: { RequestedChoose: ({ choice }) => options.answer?.(entry.id, choice) },
+					onEmit: { RequestedPick: ({ choice }) => options.answer?.(entry.id, choice) },
 				}))
 			}
 		}

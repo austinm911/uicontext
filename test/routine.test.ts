@@ -88,7 +88,7 @@ describe("RoutineCard", () => {
 				s.send({ _tag: "UpdatedSchedule", text: "every hour" }).emitted(
 					RoutineCardEvents.RequestedPreview({ id: "r1", text: "every hour", timeZone: "America/New_York" }),
 				)
-				s.send({ _tag: "ChoseTimeZone", timeZone: "Europe/London" }).emitted(
+				s.send({ _tag: "PickedTimeZone", timeZone: "Europe/London" }).emitted(
 					RoutineCardEvents.RequestedPreview({ id: "r1", text: "every hour", timeZone: "Europe/London" }),
 				)
 				s.send({ _tag: "SubmittedSchedule" }).emitted(
@@ -128,7 +128,7 @@ describe("RoutineCard", () => {
 			const first = root.emitted.find(isPreviewRequest)
 			if (first?.request === undefined) throw new Error("Expected the initial preview request")
 
-			root.send({ _tag: "ChoseTimeZone", timeZone: "Europe/London" })
+			root.send({ _tag: "PickedTimeZone", timeZone: "Europe/London" })
 			yield* TestHost.settle
 			const london = root.emitted.findLast(isPreviewRequest)
 			if (london?.request === undefined) throw new Error("Expected a new preview request for London")
@@ -167,9 +167,9 @@ describe("RoutineCard", () => {
 			const root = yield* TestHost.mount(RoutineCard, props)
 			root.send({ _tag: "ClickedEditSchedule" })
 			yield* TestHost.settle
-			root.send({ _tag: "ChoseTimeZone", timeZone: "Europe/London" })
+			root.send({ _tag: "PickedTimeZone", timeZone: "Europe/London" })
 			yield* TestHost.settle
-			root.send({ _tag: "ChoseTimeZone", timeZone: base.timeZone })
+			root.send({ _tag: "PickedTimeZone", timeZone: base.timeZone })
 			yield* TestHost.settle
 			root.send({ _tag: "ClickedCancelEdit" })
 			yield* TestHost.settle
@@ -368,7 +368,7 @@ describe("RoutineCard's agent contract", () => {
 					steps: [
 						{ id: "routine:r1", action: "ClickedEditSchedule" },
 						{ id: "routine:r1", action: "UpdatedSchedule", input: { text: "every Monday at 8am" } },
-						{ id: "routine:r1", action: "ChoseTimeZone", input: { timeZone: "Mars/Olympus" } },
+						{ id: "routine:r1", action: "PickedTimeZone", input: { timeZone: "Mars/Olympus" } },
 					],
 				})
 				expect(edited.results[2].error).toContain("isn't a time zone")

@@ -364,7 +364,7 @@ export const FilterBarMessage = UiSchema.TaggedEnum({
 	/** a new, empty group, whose picker opens next */
 	AddedGroup: {},
 	RemovedGroup: { group: Schema.Number },
-	SetFilter: { filter: Filter },
+	UpdatedFilter: { filter: Filter },
 	ClearedFilter: {},
 	ClickedView: { view: Schema.String },
 	ClickedSaveView: {},
@@ -459,7 +459,7 @@ const FilterAgent = Agent.contract({
 		},
 	},
 	actions: {
-		SetFilter: {
+		UpdatedFilter: {
 			description:
 				"Replace the whole filter. Each condition is { key, op, value }: op from the field's ops; value an option value list for choices, text, a number, an ISO date, true/false",
 			check: (_model, props, message: { readonly filter: Filter }) => checkFilterOn(props.properties, message.filter),
@@ -808,7 +808,7 @@ export const FilterBar = Html.component({
 					FilterBarEvents.RequestedChangeFilter({ filter: { ...filter, groups: [...groups, { conditions: [], match: "any" }] } }),
 				),
 			RemovedGroup: ({ group }) => (groups[group] === undefined ? $.model : change(withoutGroup(filter, group))),
-			SetFilter: ({ filter: next }) => (checkFilterOn(props.properties, next) === undefined ? change(next) : $.model),
+			UpdatedFilter: ({ filter: next }) => (checkFilterOn(props.properties, next) === undefined ? change(next) : $.model),
 			ClearedFilter: () => change({ conditions: [], match: filter.match }),
 			ClickedView: ({ view }) =>
 				view === props.view || !(props.views ?? []).some((v) => v.id === view)

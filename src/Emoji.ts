@@ -31,7 +31,7 @@ export {
 	FREQUENT_EMOJI,
 	insertEmoji,
 } from "./Emoji.core.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeSource, t, withNotes } from "./Locale.ts"
 
 // --- styles ----------------------------------------------------------------------------------------
 
@@ -218,7 +218,7 @@ export const EmojiPanel = <M>(h: Html.H<M>, options: EmojiPanelOptions<M>) => {
 				...shown.map((e) => options.choice(h.button.key(e.emoji).attrs({
 					type: "button",
 					tabindex: "-1",
-					"aria-label": `${e.name.replaceAll("_", " ")}${(mine.has(e.emoji) ? t(h, "emoji.yours") : "")}`,
+					"aria-label": withNotes(h, e.name.replaceAll("_", " "), [mine.has(e.emoji) && t(h, "emoji.yours")]),
 					"aria-pressed": `${mine.has(e.emoji)}`,
 					title: `:${e.name}:`,
 					...sx(styles.choice, mine.has(e.emoji) && styles.chosen),
@@ -238,7 +238,7 @@ export type EmojiPickerProps = typeof EmojiPickerProps.Type
 const EmojiPickerModel = Schema.Struct({ query: Schema.String, category: EmojiCategory })
 
 const EmojiPickerMessage = UiSchema.TaggedEnum({
-	ChangedQuery: { query: Schema.String },
+	UpdatedQuery: { query: Schema.String },
 	ClickedCategory: { category: EmojiCategory },
 	ClickedEmoji: { emoji: Schema.String, on: Schema.Boolean },
 })
@@ -261,7 +261,7 @@ export const EmojiPicker = Html.component({
 }).make({
 	init: () => ({ query: "", category: "frequent" as const }),
 	update: {
-		ChangedQuery: ($, { query }) => $.evolve({ query }),
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
 		ClickedCategory: ($, { category }) => $.evolve({ category }),
 		// a pick clears the search, so the picker opens fresh next time
 		ClickedEmoji: ($, { emoji, on }) => $.evolve({ query: "" }).emit(EmojiPickerEvents.RequestedChange({ emoji, on })),
@@ -273,7 +273,7 @@ export const EmojiPicker = Html.component({
 			category: model.category,
 			mine,
 			search: (input, first) => input
-				.on("input", ({ value }) => EmojiPickerMessage.ChangedQuery({ query: value }))
+				.on("input", ({ value }) => EmojiPickerMessage.UpdatedQuery({ query: value }))
 				.on("keydown", ({ key }) => key === "Enter" && first !== undefined
 					? EmojiPickerMessage.ClickedEmoji({ emoji: first, on: !mine.includes(first) })
 					: undefined),

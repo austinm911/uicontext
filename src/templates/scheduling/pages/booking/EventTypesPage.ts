@@ -37,7 +37,7 @@ export const EventTypesPageMessage = UiSchema.TaggedEnum({
 	ToggledActive: { type: Schema.String, checked: Schema.Boolean },
 	ClickedEdit: { type: Schema.String },
 	ClickedNew: {},
-	ChangedField: { field: Schema.Literals(["title", "slug", "location", "description"]), value: Schema.String },
+	UpdatedField: { field: Schema.Literals(["title", "slug", "location", "description"]), value: Schema.String },
 	ToggledLength: { minutes: Schema.Number, checked: Schema.Boolean },
 	PickedColor: { value: Schema.String },
 	SubmittedType: {},
@@ -131,7 +131,7 @@ export const EventTypesPageNoDeps = Html.component({
 				return found === undefined ? $.model : $.evolve({ editing: { draft: found, tried: false, error: null, busy: false } })
 			},
 			ClickedNew: () => $.evolve({ editing: { draft: { id: "", slug: "", host: me, title: "", durations: [30], location: "Video call", color: "blue", active: true }, tried: false, error: null, busy: false } }),
-			ChangedField: ({ field, value }) => edit({ [field]: field === "slug" ? value.toLowerCase().replaceAll(/\s+/gu, "-") : value }),
+			UpdatedField: ({ field, value }) => edit({ [field]: field === "slug" ? value.toLowerCase().replaceAll(/\s+/gu, "-") : value }),
 			ToggledLength: ({ minutes: n, checked }) => {
 				if (editing === null) return $.model
 				const list = checked ? [...new Set([...editing.draft.durations, n])].sort((a, b) => a - b) : editing.draft.durations.filter((d) => d !== n)
@@ -202,16 +202,16 @@ export const EventTypesPageNoDeps = Html.component({
 				children: [
 					h.form.attrs({ id: "type-editor-form", novalidate: "", ...sx(styles.form) }).on("submit", EventTypesPageMessage.SubmittedType(), { preventDefault: true }).children(
 						FormField(h, { id: "type-title", label: "Title", ...(problems.title === undefined ? {} : { error: problems.title }) }, (attrs) =>
-							Input(h, { invalid: problems.title !== undefined }).attrs({ ...attrs, value: editing.draft.title, placeholder: "Intro call", autofocus: "" }).on("input", ({ value }) => EventTypesPageMessage.ChangedField({ field: "title", value }))),
+							Input(h, { invalid: problems.title !== undefined }).attrs({ ...attrs, value: editing.draft.title, placeholder: "Intro call", autofocus: "" }).on("input", ({ value }) => EventTypesPageMessage.UpdatedField({ field: "title", value }))),
 						FormField(h, { id: "type-slug", label: "Link", ...(problems.slug === undefined ? {} : { error: problems.slug }) }, (attrs) =>
-							InputGroup(h, { start: `/book/${me}/` }, Input(h, { invalid: problems.slug !== undefined, style: inGroup }).attrs({ ...attrs, value: editing.draft.slug, placeholder: "intro", autocomplete: "off", spellcheck: "false" }).on("input", ({ value }) => EventTypesPageMessage.ChangedField({ field: "slug", value })))),
+							InputGroup(h, { start: `/book/${me}/` }, Input(h, { invalid: problems.slug !== undefined, style: inGroup }).attrs({ ...attrs, value: editing.draft.slug, placeholder: "intro", autocomplete: "off", spellcheck: "false" }).on("input", ({ value }) => EventTypesPageMessage.UpdatedField({ field: "slug", value })))),
 						FormField(h, { id: "type-lengths", label: "Lengths", group: true, ...(problems.durations === undefined ? {} : { error: problems.durations }) }, (field) =>
 							h.div.attrs({ role: "group", "aria-labelledby": field["aria-labelledby"], ...sx(styles.lengths) }).children(LENGTHS.map((n) =>
 								Checkbox(h, { key: `len-${n}`, checked: editing.draft.durations.includes(n), label: minutes(n), onToggle: (checked) => EventTypesPageMessage.ToggledLength({ minutes: n, checked }) })))),
 						FormField(h, { id: "type-location", label: "Where" }, (attrs) =>
-							Input(h).attrs({ ...attrs, value: editing.draft.location, placeholder: "Video call, a phone number or an address" }).on("input", ({ value }) => EventTypesPageMessage.ChangedField({ field: "location", value }))),
+							Input(h).attrs({ ...attrs, value: editing.draft.location, placeholder: "Video call, a phone number or an address" }).on("input", ({ value }) => EventTypesPageMessage.UpdatedField({ field: "location", value }))),
 						FormField(h, { id: "type-description", label: "What it's for", optional: true }, (attrs) =>
-							Textarea(h).attrs({ ...attrs, rows: "3", value: editing.draft.description ?? "" }).on("input", ({ value }) => EventTypesPageMessage.ChangedField({ field: "description", value }))),
+							Textarea(h).attrs({ ...attrs, rows: "3", value: editing.draft.description ?? "" }).on("input", ({ value }) => EventTypesPageMessage.UpdatedField({ field: "description", value }))),
 						SwatchPicker(h, {
 							name: "type-color",
 							label: "Color",

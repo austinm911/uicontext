@@ -165,7 +165,7 @@ describe("ThreadPane", () => {
 	})
 })
 
-const ApprovalMessage = UiSchema.TaggedEnum({ Chose: { choice: Schema.String } })
+const ApprovalMessage = UiSchema.TaggedEnum({ Picked: { choice: Schema.String } })
 
 const ApprovalHost = Html.component({
 	name: "ApprovalHost",
@@ -173,7 +173,7 @@ const ApprovalHost = Html.component({
 	message: ApprovalMessage,
 }).make({
 	init: () => ({ state: { _tag: "Pending" }, chosen: "" }),
-	update: { Chose: ($, { choice }) => $.evolve({ chosen: choice, state: { _tag: "Answered", choice, actor: ada, at: "" } }) },
+	update: { Picked: ($, { choice }) => $.evolve({ chosen: choice, state: { _tag: "Answered", choice, actor: ada, at: "" } }) },
 	view: (h, model) =>
 		h.div.children(
 			Approval(h, {
@@ -183,7 +183,7 @@ const ApprovalHost = Html.component({
 					choices: [{ id: "always", label: "Always allow" }, { id: "deny", label: "Deny", dismiss: true }, { id: "approve", label: "Approve", primary: true }],
 					can: ["answer"], state: model.state,
 				},
-				onEmit: { RequestedChoose: ({ choice }) => ApprovalMessage.Chose({ choice }) },
+				onEmit: { RequestedPick: ({ choice }) => ApprovalMessage.Picked({ choice }) },
 			}),
 			h.output.children(model.chosen),
 		),

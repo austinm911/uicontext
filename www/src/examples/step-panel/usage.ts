@@ -6,7 +6,7 @@ import type { StepPickerApp } from "../../../../src/StepPicker.ts"
 
 const Message = UiSchema.TaggedEnum({
 	PickedStep: { step: Schema.String, app: Schema.String, event: Schema.String },
-	SetStepField: { step: Schema.String, field: Schema.String, value: Schema.String },
+	UpdatedStepField: { step: Schema.String, field: Schema.String, value: Schema.String },
 	TestedStep: { step: Schema.String },
 })
 
@@ -28,7 +28,7 @@ export const StepSetup = (
 		// the events this app answers; the rest it leaves alone
 		onEmit: (e) =>
 			e._tag === "RequestedAppEvent" ? Message.PickedStep({ step: e.id, app: e.app, event: e.event })
-			: e._tag === "RequestedField" ? Message.SetStepField({ step: e.id, field: e.field, value: e.value })
+			: e._tag === "RequestedField" ? Message.UpdatedStepField({ step: e.id, field: e.field, value: e.value })
 			: e._tag === "RequestedTest" ? Message.TestedStep({ step: e.id })
 			: undefined,
 	})

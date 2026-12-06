@@ -7,7 +7,7 @@ import { Avatar } from "./Glyph.ts"
 import { sx } from "./Sx.ts"
 import { scheme } from "./themes.stylex.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "./tokens.stylex.ts"
-import { countLabel, localeSource, t } from "./Locale.ts"
+import { countLabel, localeSource, t, withNotes } from "./Locale.ts"
 
 // Call: a quick call in a channel or a DM. As a `bar` it docks under the sidebar while you work:
 // who's in it (a ring around whoever's speaking), how long it's run, and mute, video, share and leave.
@@ -304,7 +304,7 @@ export const Call = Html.component({
 				),
 				h.ul.attrs({ "aria-label": t(h, "call.inTheNounof", { nounOf: nounOf(props) }), ...sx(styles.faces) }).children(
 					...people.slice(0, BAR_FACES).map((p) => h.li.key(p.id).attrs({
-						"aria-label": `${p.name}${(p.muted === true ? t(h, "call.muted") : "")}${(p.speaking === true && p.muted !== true ? t(h, "call.speaking") : "")}`,
+						"aria-label": withNotes(h, p.name, [p.muted === true && t(h, "call.muted"), p.speaking === true && p.muted !== true && t(h, "call.speaking")]),
 						...sx(styles.face, p.speaking === true && p.muted !== true && styles.speaking),
 					}).children(
 						Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 28),
@@ -329,7 +329,7 @@ export const Call = Html.component({
 					h.span.attrs(sx(styles.screenText)).children(t(h, "call.nameIsSharingTheir", { name: sharer.name })),
 				),
 				...people.map((p) => h.li.key(p.id).attrs({
-					"aria-label": `${p.name}${(p.muted === true ? t(h, "call.muted") : "")}${(p.speaking === true && p.muted !== true ? t(h, "call.speaking") : "")}`,
+					"aria-label": withNotes(h, p.name, [p.muted === true && t(h, "call.muted"), p.speaking === true && p.muted !== true && t(h, "call.speaking")]),
 					...sx(styles.tile, styles.tileStage, p.speaking === true && p.muted !== true && styles.tileSpeaking),
 				}).children(
 					Avatar(h, { id: p.id, name: p.name, agent: p.agent === true }, 64),

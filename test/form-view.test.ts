@@ -72,12 +72,12 @@ const props: FormViewProps = {
 }
 
 const fill = (s: { send: (m: FormViewMessage) => unknown }) => {
-	s.send(FormViewMessage.ChangedField({ field: "title", value: "Lumen Freight" }))
-	s.send(FormViewMessage.ChangedField({ field: "contact", value: "Priya Shah" }))
-	s.send(FormViewMessage.ChangedField({ field: "email", value: "priya@lumen.test" }))
-	s.send(FormViewMessage.ChangedField({ field: "size", value: "s" }))
-	s.send(FormViewMessage.ChangedField({ field: "urgency", value: 4 }))
-	s.send(FormViewMessage.ChangedField({ field: "consent", value: true }))
+	s.send(FormViewMessage.UpdatedField({ field: "title", value: "Lumen Freight" }))
+	s.send(FormViewMessage.UpdatedField({ field: "contact", value: "Priya Shah" }))
+	s.send(FormViewMessage.UpdatedField({ field: "email", value: "priya@lumen.test" }))
+	s.send(FormViewMessage.UpdatedField({ field: "size", value: "s" }))
+	s.send(FormViewMessage.UpdatedField({ field: "urgency", value: 4 }))
+	s.send(FormViewMessage.UpdatedField({ field: "consent", value: true }))
 }
 
 const story = (p: FormViewProps = props) => Story.make(FormView, p)
@@ -124,7 +124,7 @@ describe("Form View", () => {
 					["start", "someday", "Enter a date"],
 				]
 				for (const [field, value] of bad) {
-					s.send(FormViewMessage.ChangedField({ field, value }))
+					s.send(FormViewMessage.UpdatedField({ field, value }))
 					s.send(FormViewMessage.LeftField({ field }))
 				}
 				const errors = errorsOf(s.model as FormViewModel, props)
@@ -133,8 +133,8 @@ describe("Form View", () => {
 				}
 				// untouched required fields stay quiet until a submit
 				expect(errors.some((e) => e.field === "contact")).toBe(false)
-				s.send(FormViewMessage.ChangedField({ field: "email", value: "ana@acme.test" }))
-				s.send(FormViewMessage.ChangedField({ field: "budget", value: "1,200" }))
+				s.send(FormViewMessage.UpdatedField({ field: "email", value: "ana@acme.test" }))
+				s.send(FormViewMessage.UpdatedField({ field: "budget", value: "1,200" }))
 				const after = errorsOf(s.model as FormViewModel, props)
 				expect(after.some((e) => e.field === "email" || e.field === "budget")).toBe(false)
 			}),
@@ -183,15 +183,15 @@ describe("Form View", () => {
 				expect(keys({ kind: "bug", steps: "Click save" })).toEqual(["kind", "steps", "browser"])
 				expect(keys({ kind: "billing", steps: "Click save" })).toEqual(["kind"])
 				const s = yield* story(support)
-				s.send(FormViewMessage.ChangedField({ field: "kind", value: "bug" }))
+				s.send(FormViewMessage.UpdatedField({ field: "kind", value: "bug" }))
 				s.send(FormViewMessage.SubmittedForm()).resolve(HtmlCommand.Focus, { found: true })
 				// the shown required question blocks the submit
 				expect(errorsOf(s.model as FormViewModel, support).map((e) => e.field)).toEqual(["steps"])
-				s.send(FormViewMessage.ChangedField({ field: "steps", value: "Click save twice" }))
+				s.send(FormViewMessage.UpdatedField({ field: "steps", value: "Click save twice" }))
 				// switching away hides it: no error, and its answer isn't sent
-				s.send(FormViewMessage.ChangedField({ field: "kind", value: "billing" }))
+				s.send(FormViewMessage.UpdatedField({ field: "kind", value: "billing" }))
 				// a hidden question takes no answer
-				s.send(FormViewMessage.ChangedField({ field: "browser", value: "Firefox" }))
+				s.send(FormViewMessage.UpdatedField({ field: "browser", value: "Firefox" }))
 				expect(s.model.form.values["browser"]).toBe("")
 				s.send(FormViewMessage.SubmittedForm())
 				const request = s.model.request!
@@ -205,8 +205,8 @@ describe("Form View", () => {
 				const s = yield* story()
 				fill(s)
 				s.send(FormViewMessage.ToggledChoice({ field: "interests", choice: "a" }))
-				s.send(FormViewMessage.ChangedField({ field: "budget", value: "12,500" }))
-				s.send(FormViewMessage.ChangedDraft({ field: "docs", text: "acme.test/rfp.pdf" }))
+				s.send(FormViewMessage.UpdatedField({ field: "budget", value: "12,500" }))
+				s.send(FormViewMessage.UpdatedDraft({ field: "docs", text: "acme.test/rfp.pdf" }))
 				s.send(FormViewMessage.AddedLink({ field: "docs" }))
 				s.send(FormViewMessage.SubmittedForm())
 				const request = s.model.request!
@@ -242,8 +242,8 @@ describe("Form View", () => {
 				const before = yield* snapshot("demo-form")
 				expect(before.state).toMatchObject({ state: "open", records: 0 })
 				expect(before.state.fields.map((f: { key: string }) => f.key)).not.toContain("source")
-				expect(before.actions.map((a: { name: string }) => a.name)).toEqual(["ChangedField", "SubmittedForm"])
-				const wrong = yield* act([{ id: "demo-form", action: "ChangedField", input: { field: "size", value: "huge" } }])
+				expect(before.actions.map((a: { name: string }) => a.name)).toEqual(["UpdatedField", "SubmittedForm"])
+				const wrong = yield* act([{ id: "demo-form", action: "UpdatedField", input: { field: "size", value: "huge" } }])
 				expect(wrong.results[0].error).toContain("isn't a choice")
 				const empty = yield* act([{ id: "demo-form", action: "SubmittedForm" }])
 				expect(empty.results[0].after.errors.length).toBe(6)
@@ -254,14 +254,14 @@ describe("Form View", () => {
 					["size", "l"],
 					["urgency", 3],
 					["consent", true],
-				].map(([field, value]) => ({ id: "demo-form", action: "ChangedField", input: { field, value } }))
+				].map(([field, value]) => ({ id: "demo-form", action: "UpdatedField", input: { field, value } }))
 				yield* act(steps)
 				const refused = yield* act([{ id: "demo-form", action: "SubmittedForm" }])
 				expect(refused.results[0].after).toMatchObject({ state: "refused", refusal: "Use your work email." })
 				yield* TestHost.settle
 				expect(root.text()).toContain("Use your work email.")
 				expect(refused.results[0].after.fields.find((f: { key: string }) => f.key === "contact").value).toBe("Priya")
-				yield* act([{ id: "demo-form", action: "ChangedField", input: { field: "email", value: "priya@lumen.test" } }])
+				yield* act([{ id: "demo-form", action: "UpdatedField", input: { field: "email", value: "priya@lumen.test" } }])
 				const accepted = yield* act([{ id: "demo-form", action: "SubmittedForm" }])
 				expect(accepted.results[0].after).toMatchObject({ state: "submitted" })
 				yield* TestHost.settle
@@ -310,7 +310,7 @@ describe("Form View", () => {
 				s.send(FormViewMessage.ToggledChoice({ field: "interests", choice: "a" }))
 				s.send(FormViewMessage.ToggledChoice({ field: "interests", choice: "f" }))
 				expect(s.model.form.values.interests).toEqual(["a"])
-				s.send(FormViewMessage.ChangedDraft({ field: "docs", text: "not a link" }))
+				s.send(FormViewMessage.UpdatedDraft({ field: "docs", text: "not a link" }))
 				s.send(FormViewMessage.AddedLink({ field: "docs" }))
 				expect(errorsOf(s.model as FormViewModel, props).find((e) => e.field === "docs")?.message).toContain("full link")
 			}),

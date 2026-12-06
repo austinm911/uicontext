@@ -21,9 +21,9 @@ const Message = UiSchema.TaggedEnum({
 		description: Schema.optional(Schema.String),
 		instructions: Schema.optional(Schema.String),
 	},
-	ChoseModel: { model: Schema.String },
+	PickedModel: { model: Schema.String },
 	ToggledTool: { tool: Schema.String, on: Schema.Boolean },
-	Chose: { choice: Schema.String, value: Schema.String },
+	Picked: { choice: Schema.String, value: Schema.String },
 	AddedSource: {},
 	RemovedSource: { source: Schema.String },
 	Published: {},
@@ -148,10 +148,10 @@ export const AgentSection = Html.component({
 				instructions: s.instructions ?? $.model.instructions,
 				changed: true,
 			}),
-		ChoseModel: ($, { model }) => $.evolve({ model, changed: true }),
+		PickedModel: ($, { model }) => $.evolve({ model, changed: true }),
 		ToggledTool: ($, { tool, on }) =>
 			$.evolve({ tools: (t) => (on ? [...t, tool] : t.filter((x) => x !== tool)), changed: true }),
-		Chose: ($, { choice, value }) =>
+		Picked: ($, { choice, value }) =>
 			$.evolve(choice === "access" ? { access: value, changed: true } : { fallback: value, changed: true }),
 		AddedSource: ($) =>
 			$.evolve({
@@ -362,9 +362,9 @@ export const AgentSection = Html.component({
 						},
 						onEmit: {
 							RequestedSave: (s) => Message.Saved(s),
-							RequestedModel: ({ model }) => Message.ChoseModel({ model }),
+							RequestedModel: ({ model }) => Message.PickedModel({ model }),
 							RequestedTool: ({ tool, on }) => Message.ToggledTool({ tool, on }),
-							RequestedChoice: ({ choice, value }) => Message.Chose({ choice, value }),
+							RequestedChoice: ({ choice, value }) => Message.Picked({ choice, value }),
 							RequestedAddKnowledge: () => Message.AddedSource(),
 							RequestedRemoveKnowledge: ({ source }) => Message.RemovedSource({ source }),
 							RequestedPublish: () => Message.Published(),

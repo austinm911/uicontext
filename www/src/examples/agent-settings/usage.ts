@@ -5,7 +5,7 @@ import { AgentEditor } from "../../../../src/AgentEditor.ts"
 
 const Message = UiSchema.TaggedEnum({
 	SavedAgent: { name: Schema.optional(Schema.String), instructions: Schema.optional(Schema.String) },
-	ChoseAgentModel: { model: Schema.String },
+	PickedAgentModel: { model: Schema.String },
 })
 
 // your app owns the agent's settings; the editor asks for each change
@@ -20,6 +20,6 @@ export const SupportBotSettings = (h: Html.H<typeof Message.Type>, agent: { read
 		},
 		onEmit: (e) =>
 			e._tag === "RequestedSave" ? Message.SavedAgent({ name: e.name, instructions: e.instructions })
-			: e._tag === "RequestedModel" ? Message.ChoseAgentModel({ model: e.model })
+			: e._tag === "RequestedModel" ? Message.PickedAgentModel({ model: e.model })
 			: undefined,
 	})

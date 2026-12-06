@@ -93,7 +93,7 @@ const StatusPickerModel = Schema.Struct({
 type StatusPickerModel = typeof StatusPickerModel.Type
 
 const StatusPickerMessage = UiSchema.TaggedEnum({
-	ChangedText: { text: Schema.String },
+	UpdatedText: { text: Schema.String },
 	PickedEmoji: { emoji: Schema.String },
 	ToggledEmojiPicker: { open: Schema.Boolean },
 	ChangedClearAfter: { after: Schema.String },
@@ -288,7 +288,7 @@ export const StatusPicker = Html.component({
 	init: () => ({ draft: null, picking: false }),
 	subscriptions: ($) => [StatusAgent($)],
 	update: {
-		ChangedText: ($, { text }) => $.evolve({ draft: { ...draftOf($.model, $.props), text } }),
+		UpdatedText: ($, { text }) => $.evolve({ draft: { ...draftOf($.model, $.props), text } }),
 		PickedEmoji: ($, { emoji }) => $.evolve({ draft: { ...draftOf($.model, $.props), emoji }, picking: false }),
 		ToggledEmojiPicker: ($, { open }) => $.evolve({ picking: open }),
 		ChangedClearAfter: ($, { after }) => {
@@ -329,7 +329,7 @@ export const StatusPicker = Html.component({
 					}),
 					h.input.attrs({ type: "text", "aria-label": t(h, "presence.status"), placeholder: t(h, "presence.whatSYourStatus"), maxlength: "100", ...sx(styles.input) })
 						.value(draft.text)
-						.on("input", ({ value }) => StatusPickerMessage.ChangedText({ text: value })),
+						.on("input", ({ value }) => StatusPickerMessage.UpdatedText({ text: value })),
 				),
 				draft.text === "" && h.ul.attrs({ "aria-label": t(h, "presence.suggestions"), ...sx(styles.presets) }).children(
 					...PRESETS.map((p) => h.li.key(p.text).children(

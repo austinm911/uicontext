@@ -4,9 +4,9 @@ import { Schema } from "effect"
 import { StatusPicker, type UserStatus } from "../../../../src/Presence.ts"
 
 const Message = UiSchema.TaggedEnum({
-	SetStatus: { emoji: Schema.String, text: Schema.String, until: Schema.optional(Schema.String) },
+	UpdatedStatus: { emoji: Schema.String, text: Schema.String, until: Schema.optional(Schema.String) },
 	ClearedStatus: {},
-	SetAway: { away: Schema.Boolean },
+	ToggledAway: { away: Schema.Boolean },
 	Paused: { until: Schema.NullOr(Schema.String) },
 })
 
@@ -15,9 +15,9 @@ export const Status = (h: Html.H<typeof Message.Type>, status: UserStatus | null
 	StatusPicker(h, {
 		props: { status, away, pausedUntil, now },
 		onEmit: {
-			RequestedStatus: (status) => Message.SetStatus(status),
+			RequestedStatus: (status) => Message.UpdatedStatus(status),
 			RequestedClearStatus: () => Message.ClearedStatus(),
-			RequestedAway: ({ away }) => Message.SetAway({ away }),
+			RequestedAway: ({ away }) => Message.ToggledAway({ away }),
 			RequestedPause: ({ until }) => Message.Paused({ until }),
 		},
 	})

@@ -51,7 +51,7 @@ export type SettingListProps = typeof SettingListProps.Type
 
 export const SettingListMessage = UiSchema.TaggedEnum({
 	Toggled: { id: Schema.String, on: Schema.Boolean },
-	Chose: { id: Schema.String, value: Schema.String },
+	Picked: { id: Schema.String, value: Schema.String },
 })
 export const SettingListEvents = UiSchema.TaggedEnum({
 	/** turn a row's switch on or off */
@@ -77,7 +77,7 @@ const problem = (props: SettingListProps, id: string, kind: "switch" | "choice",
 		return `There's no setting ${id}.`
 	}
 	if ((item.options === undefined) !== (kind === "switch")) {
-		return kind === "switch" ? `${item.label} is a choice: use Chose.` : `${item.label} is on or off: use Toggled.`
+		return kind === "switch" ? `${item.label} is a choice: use Picked.` : `${item.label} is on or off: use Toggled.`
 	}
 	if (value !== undefined && item.options?.some((o) => o.value === value) !== true) {
 		return `${item.label} has no option ${value}.`
@@ -125,7 +125,7 @@ const SettingListAgent = Agent.contract({
 			settled: (_model, props, message: { readonly id: string; readonly on: boolean }) =>
 				settledAt(props, message.id, message.on ? "on" : "off"),
 		},
-		Chose: {
+		Picked: {
 			description: "Choose a value on a choice row, by id (values in the snapshot's options). Target: { id, value }.",
 			consequential: true,
 			targetOf: (_model, props, message: { readonly id: string }) => targetOf(props, message.id),
@@ -225,7 +225,7 @@ export const SettingList = Html.component({
 				? $.emit(SettingListEvents.RequestedSwitch({ id, on }))
 				: $.model
 		},
-		Chose: ($, { id, value }) => {
+		Picked: ($, { id, value }) => {
 			const item = $.props.items.find((i) => i.id === id)
 			return item !== undefined &&
 				editable($.props, item) &&
@@ -290,7 +290,7 @@ export const SettingList = Html.component({
 								: h.select
 										.attrs({ id, "aria-describedby": described, "aria-busy": busy, ...sx(field.input, styles.select) })
 										.disabled(off)
-										.on("change", ({ value }) => SettingListMessage.Chose({ id: item.id, value }))
+										.on("change", ({ value }) => SettingListMessage.Picked({ id: item.id, value }))
 										.children(
 											...item.options.map((o) =>
 												h.option

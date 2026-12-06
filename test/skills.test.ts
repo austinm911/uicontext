@@ -50,7 +50,7 @@ describe("SkillLibrary", () => {
 				)
 				s.send({ _tag: "ToggledEnabled", skill: "r", on: false }).send({ _tag: "ClickedEdit", skill: "r" })
 				expect(s.model.editing).toBeNull()
-				s.send({ _tag: "ChoseScope", scope: "team" }).emitted(SkillLibraryEvents.RequestedScope({ id: "lib", scope: "team" }))
+				s.send({ _tag: "PickedScope", scope: "team" }).emitted(SkillLibraryEvents.RequestedScope({ id: "lib", scope: "team" }))
 			}),
 		))
 

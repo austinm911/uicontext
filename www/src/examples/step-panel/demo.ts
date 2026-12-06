@@ -10,8 +10,8 @@ import { only } from "../../../../src/Emit.ts"
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 34rem)", containerType: "inline-size" } })
 
 const Message = UiSchema.TaggedEnum({
-	SetField: { field: Schema.String, value: Schema.String },
-	ChoseAccount: { account: Schema.String },
+	UpdatedField: { field: Schema.String, value: Schema.String },
+	PickedAccount: { account: Schema.String },
 	Tested: {},
 	FinishedTest: {},
 })
@@ -39,8 +39,8 @@ export const CreateContact = Html.component({
 		stale: false,
 	}),
 	update: {
-		SetField: ($, { field, value }) => $.evolve({ fields: (f) => ({ ...f, [field]: value }), stale: $.model.test === "done" }),
-		ChoseAccount: ($, { account }) => $.evolve({ account }),
+		UpdatedField: ($, { field, value }) => $.evolve({ fields: (f) => ({ ...f, [field]: value }), stale: $.model.test === "done" }),
+		PickedAccount: ($, { account }) => $.evolve({ account }),
 		Tested: ($) => $.evolve({ test: "running" }).run(RunTest.make()),
 		FinishedTest: ($) => $.evolve({ test: "done", stale: false }),
 	},
@@ -87,8 +87,8 @@ export const CreateContact = Html.component({
 					can: ["test", "connect", "rename", "change"],
 				},
 				onEmit: only({
-					RequestedAccount: ({ account }) => Message.ChoseAccount({ account }),
-					RequestedField: ({ field, value }) => Message.SetField({ field, value }),
+					RequestedAccount: ({ account }) => Message.PickedAccount({ account }),
+					RequestedField: ({ field, value }) => Message.UpdatedField({ field, value }),
 					RequestedTest: () => Message.Tested(),
 				}),
 			}),

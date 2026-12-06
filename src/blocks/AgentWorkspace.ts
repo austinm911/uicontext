@@ -55,7 +55,7 @@ export const AgentWorkspace = Html.component({
 				Approval(h, {
 					key: approval.id,
 					props: approval,
-					onEmit: { RequestedChoose: ({ choice }) => AgentWorkspaceEvents.RequestedAnswer({ id: approval.id, digest: approval.digest, choice }) },
+					onEmit: { RequestedPick: ({ choice }) => AgentWorkspaceEvents.RequestedAnswer({ id: approval.id, digest: approval.digest, choice }) },
 				}),
 			),
 		))

@@ -18,7 +18,7 @@ import { localeSource, t } from "./Locale.ts"
 // goes up, Space ticks or picks, and Escape closes.
 //
 //   TreeSelect(h, { props: { label: "Teams", nodes, value: model.teams, multiple: true },
-//     onEmit: { RequestedChange: ({ value }) => Msg.ChoseTeams({ value }) } })
+//     onEmit: { RequestedChange: ({ value }) => Msg.PickedTeams({ value }) } })
 //
 // `coveringSelection` and `pathTo` work alone.
 

@@ -24,11 +24,36 @@ export interface AllowList {
 export const renamedComponents = { Table: "DataGrid", List: "RecordList" } as const
 type Renamed = typeof renamedComponents
 
+/**
+ * Actions whose name changed, besides every `Chose<X>`, which is now `Picked<X>`. Deprecated: the
+ * old names still work for one release.
+ */
+export const renamedActions = {
+	ChangedDraft: "UpdatedDraft",
+	ChangedEmail: "UpdatedEmail",
+	ChangedField: "UpdatedField",
+	ChangedQuery: "UpdatedQuery",
+	ChangedRole: "PickedRole",
+	ChangedText: "UpdatedText",
+	ChangedZoom: "PickedZoom",
+	Chose: "Picked",
+	SetField: "UpdatedField",
+	SetFilter: "UpdatedFilter",
+} as const
+type RenamedActions = typeof renamedActions
+
+/** An action's current name, if it has an older one. */
+export type CurrentAction<A extends string> = A extends keyof RenamedActions ? RenamedActions[A] : A extends `Chose${infer R}` ? `Picked${R}` : A
+
+/** An action's current name: `ChoseModel` is `PickedModel`. */
+export const currentAction = (action: string): string =>
+	(renamedActions as Readonly<Record<string, string>>)[action] ?? (/^Chose[A-Z]/u.test(action) ? `Picked${action.slice(5)}` : action)
+
 /** An entry as written, or the reason it can't work, which TypeScript shows as the error. */
 export type CheckedEntry<E extends string> = string extends E ? E
 	: E extends `${infer C}.${infer A}` ? (
 		C extends keyof Renamed ? `${C} is now ${Renamed[C]}: write ${Renamed[C]}.${A}`
-		: C extends keyof KitContracts ? (A extends "*" | KitContracts[C] ? E : `${C} has no action ${A}`)
+		: C extends keyof KitContracts ? (A extends "*" | KitContracts[C] | (CurrentAction<A> extends KitContracts[C] ? A : never) ? E : `${C} has no action ${A}`)
 		: E
 	)
 	: E extends keyof Renamed ? `${E} is now ${Renamed[E]}`
@@ -89,6 +114,7 @@ export const unknownEntries = (
 		}
 		const action = rest.slice(1)
 		if (action === "" || action === "*" || actions.includes(action)) return []
+		if (actions.includes(currentAction(action))) return [{ entry, suggestion: `${component}.${currentAction(action)}` }]
 		const near = closest(action, actions)
 		return [{ entry, suggestion: near === undefined ? `${component}.*` : `${component}.${near}` }]
 	})
@@ -174,7 +200,11 @@ const page = (all: ReadonlyArray<Json>, start: number) => {
 }
 
 const allowedAction = (allow: AllowList, entry: AgentEntry, action: string) =>
-	allow.actions.includes(`${entry.component}.${action}`) || allow.actions.includes(`${entry.component}.*`)
+	allow.actions.some((a) => {
+		if (a === `${entry.component}.*`) return true
+		const dot = a.indexOf(".")
+		return dot !== -1 && a.slice(0, dot) === entry.component && (a.slice(dot + 1) === action || currentAction(a.slice(dot + 1)) === action)
+	})
 
 /** the allow list names the component at all: agents may read it */
 const listed = (allow: AllowList, entry: AgentEntry) =>
@@ -238,18 +268,21 @@ export const makeTools = (options: {
 					message: `Nothing on the page has the id ${step.id}.`,
 				})
 			}
-			if (!viaTask && !allowedAction(allow, entry, step.action)) {
+			// an action's old name still works, for one release
+			const declared = declaredContracts().get(entry.component) ?? []
+			const action = !declared.includes(step.action) && declared.includes(currentAction(step.action)) ? currentAction(step.action) : step.action
+			if (!viaTask && !allowedAction(allow, entry, action)) {
 				return yield* new AgentError({
 					reason: "not-allowed",
 					message: `${entry.component}.${step.action} isn't allowed on this page.`,
 				})
 			}
-			const prepared = yield* entry.prepare(step.action, step.input, step.target as Json | undefined)
+			const prepared = yield* entry.prepare(action, step.input, step.target as Json | undefined)
 			const decision = yield* policy.decide({
 				id: entry.id,
 				component: entry.component,
 				label: prepared.label,
-				action: step.action,
+				action,
 				description: prepared.description,
 				confirmationTitle: prepared.confirmationTitle,
 				input: step.input,
@@ -261,8 +294,8 @@ export const makeTools = (options: {
 				return yield* new AgentError({
 					reason: "refused",
 					message: prepared.consequential
-						? `${step.action} needs a person to confirm it, and wasn't confirmed.`
-						: `The page refused ${step.action}.`,
+						? `${action} needs a person to confirm it, and wasn't confirmed.`
+						: `The page refused ${action}.`,
 				})
 			}
 			return yield* prepared.run()

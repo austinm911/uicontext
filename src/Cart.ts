@@ -16,7 +16,7 @@ import { currencyOf, localeOf, localeSource, t } from "./Locale.ts"
 // reader's locale. The caller keeps the lines: store what the events ask for and pass them back.
 //
 //   Cart(h, { props: { lines: model.cart, currency: "USD", freeShippingAt: 7500, shipping: 595 },
-//     onEmit: { RequestedQuantity: ({ id, quantity }) => Msg.ChangedQuantity({ id, quantity }), … } })
+//     onEmit: { RequestedQuantity: ({ id, quantity }) => Msg.UpdatedQuantity({ id, quantity }), … } })
 
 export const CartLine = Schema.Struct({
 	id: Schema.String,
