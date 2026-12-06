@@ -16,7 +16,7 @@ import { choice, color, corner, density, elevation, font, motion, space, stroke 
 import { describeRecurrence, EventColor, eventAnchor, eventColors, Guest, millis, type Occurrence, Recurrence, ScheduleEvent, Weekday } from "./Events.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { anchoredTo, followAnchor, withAttr } from "../Anchor.ts"
-import { localeOf, localeSource, t, timeZoneOf } from "../Locale.ts"
+import { given, localeOf, localeSource, t, timeZoneOf } from "../Locale.ts"
 
 // An event's details beside it, and the form that writes one. EventPopover opens next to the event
 // a TimeGrid marks as `selected` (on a phone, from the bottom): the title, when it is in the reader's
@@ -501,12 +501,12 @@ export const EventEditor = Html.component({
 							Switch(h, { checked: draft.allDay, label: "All day", size: "sm", onToggle: (checked) => EventEditorMessage.ToggledAllDay({ checked }) }),
 							draft.allDay
 								? h.div.attrs(sx(ed.pair)).children(
-									DatePicker(h, { key: "start-day", props: { label: "Starts", value: day, today, ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }), clearable: false, id: `${id}-start-day` }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedStartDay({ value }) } }),
-									DatePicker(h, { key: "end-day", props: { label: "Ends", value: draft.end.slice(0, 10), today, min: day, ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }), clearable: false, id: `${id}-end-day`, error: problems.end ?? null }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedEndDay({ value }) } }),
+									DatePicker(h, { key: "start-day", props: { label: "Starts", value: day, today, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-start-day` }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedStartDay({ value }) } }),
+									DatePicker(h, { key: "end-day", props: { label: "Ends", value: draft.end.slice(0, 10), today, min: day, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-end-day`, error: problems.end ?? null }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedEndDay({ value }) } }),
 								)
 								: h.div.attrs(sx(ed.pair)).children(
-									DateTimePicker(h, { key: "start", props: { label: "Starts", value: draft.start, timeZone: draft.timeZone, now: props.now, zonePicker: true, step: 15, id: `${id}-start`, ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }) }, onEmit: { RequestedChange: ({ value, timeZone }) => EventEditorMessage.PickedStart({ value, timeZone }) } }),
-									DateTimePicker(h, { key: "end", props: { label: "Ends", value: draft.end, timeZone: draft.timeZone, now: props.now, step: 15, min: day, id: `${id}-end`, error: problems.end ?? null, localZone: draft.timeZone, ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedEnd({ value }) } }),
+									DateTimePicker(h, { key: "start", props: { label: "Starts", value: draft.start, timeZone: draft.timeZone, now: props.now, zonePicker: true, step: 15, id: `${id}-start`, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value, timeZone }) => EventEditorMessage.PickedStart({ value, timeZone }) } }),
+									DateTimePicker(h, { key: "end", props: { label: "Ends", value: draft.end, timeZone: draft.timeZone, now: props.now, step: 15, min: day, id: `${id}-end`, error: problems.end ?? null, localZone: draft.timeZone, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedEnd({ value }) } }),
 								),
 						),
 						FormField(h, { id: `${id}-repeat`, label: "Repeat", ...(preview !== undefined && draft.repeat === "custom" ? { description: describeRecurrence(preview, day, localeOf(h, props.locale)) } : {}) }, (attrs) =>
@@ -543,7 +543,7 @@ export const EventEditor = Html.component({
 									h.span.key("times").children(draft.count === 1 ? "time" : "times"),
 								],
 							),
-							draft.ends === "on" && DatePicker(h, { key: "until", props: { label: "Last day", value: draft.until, today, min: day, clearable: false, id: `${id}-until`, error: problems.until ?? null, ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedUntil({ value }) } }),
+							draft.ends === "on" && DatePicker(h, { key: "until", props: { label: "Last day", value: draft.until, today, min: day, clearable: false, id: `${id}-until`, error: problems.until ?? null, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedUntil({ value }) } }),
 						),
 						TagInput(h, {
 							key: "guests",

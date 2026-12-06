@@ -9,7 +9,7 @@ import { type Style, sx } from "./Sx.ts"
 import { color, corner, font, motion, space, stroke, density } from "./tokens.stylex.ts"
 import { DiffStat } from "./DiffStat.ts"
 import { iconStroke } from "./IconStroke.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { given, localeOf, localeSource, t } from "./Locale.ts"
 
 // Tool Call Group: a run of an agent's tool calls, folded into one receipt. Folded, it reads like a
 // sentence: "Read 4 files, edited 2 files, ran 3 commands". Open, each call is a row in the past
@@ -277,7 +277,7 @@ export const ToolCallGroup = Html.component({
 							call.status === "running" ? Spinner(h, "Running") : Icon(h, kindIcons[call.kind], styles.icon, call.status === "failed" && styles.failed),
 							h.span.attrs(sx(styles.verb, call.status === "failed" && styles.failed, call.status === "queued" && styles.queued)).children(callWords(call)),
 							call.target !== "" && h.code.attrs({ title: call.target, ...sx(styles.target) }).children(shortTarget(call)),
-							hasStat && DiffStat(h, { additions: call.additions ?? 0, deletions: call.deletions ?? 0, hideZero: true, ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }) }),
+							hasStat && DiffStat(h, { additions: call.additions ?? 0, deletions: call.deletions ?? 0, hideZero: true, ...given("locale", localeOf(h, props.locale)) }),
 							h.span.attrs(sx(styles.meta)).children(
 								call.status === "failed" ? "Failed" : call.status === "waiting" ? "Waiting for you" : call.status === "queued" ? "Next" : call.status === "stopped" ? "Stopped"
 									: call.duration !== undefined ? formatElapsed(call.duration) : "",

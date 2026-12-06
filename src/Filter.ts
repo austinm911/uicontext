@@ -43,7 +43,7 @@ import {
 } from "./Property.ts"
 import { makeRequestNonce } from "./RequestNonce.ts"
 import { only } from "./Emit.ts"
-import { localeOf, localeSource, t } from "./Locale.ts"
+import { given, localeOf, localeSource, t } from "./Locale.ts"
 
 /** "48 deals", or "12 of 48 deals" while a filter hides some: a count says what it counts, in the app's word. */
 const formatCount = (count: { readonly shown: number; readonly total: number; readonly noun?: { readonly one: string; readonly other: string } | undefined }, filtered: boolean, locale?: string) => {
@@ -2427,7 +2427,7 @@ export const ViewToolbar = Html.component({
 							properties: props.fields,
 							filter: view.filter,
 							saveAs: false,
-							...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }),
+							...given("locale", localeOf(h, props.locale)),
 						},
 						onEmit: only({
 							RequestedChangeFilter: ({ filter }) => ViewToolbarMessage.ChangedFilterChips({ filter }),

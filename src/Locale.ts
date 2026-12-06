@@ -85,14 +85,20 @@ export const t = <K extends LabelKey>(from: object, key: K, ...vars: VarsArg<K>)
 	return values === undefined ? text : text.replaceAll(/\{(\w+)\}/gu, (whole, name: string) => (name in values ? String(values[name]) : whole))
 }
 
+/** A piece's own value, else the provider's: a string when the piece always has one. */
+interface Fallback {
+	(from: object, own: string): string
+	(from: object, own: string | undefined): string | undefined
+}
+
 /** The language formats follow: the piece's own `locale` prop, else the provider's, else the reader's browser's. */
-export const localeOf = (from: object, own: string | undefined): string | undefined => own ?? localeRead(from)?.locale
+export const localeOf: Fallback = (from: object, own: string | undefined) => own ?? localeRead(from)?.locale
 
 /** The time zone dates show in: the piece's own, else the provider's, else the reader's. */
-export const timeZoneOf = (from: object, own: string | undefined): string | undefined => own ?? localeRead(from)?.timeZone
+export const timeZoneOf: Fallback = (from: object, own: string | undefined) => own ?? localeRead(from)?.timeZone
 
 /** The currency amounts show in: the piece's own, else the provider's. */
-export const currencyOf = (from: object, own: string | undefined): string | undefined => own ?? localeRead(from)?.currency
+export const currencyOf: Fallback = (from: object, own: string | undefined) => own ?? localeRead(from)?.currency
 
 const filled = new WeakMap<object, { readonly key: string; readonly props: object }>()
 
@@ -116,3 +122,7 @@ export const withLocale = <P extends { readonly locale?: string | undefined; rea
 	filled.set(props, { key, props: out })
 	return out
 }
+
+/** `{ [key]: value }`, or nothing when there's no value: `...given("locale", localeOf(h, props.locale))`. */
+export const given = <K extends string, V>(key: K, value: V | undefined): { readonly [P in K]?: V } =>
+	(value === undefined ? {} : { [key]: value }) as { readonly [P in K]?: V }

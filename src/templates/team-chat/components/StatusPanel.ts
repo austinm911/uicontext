@@ -7,7 +7,7 @@ import { SkeletonList } from "../../../Skeleton.ts"
 import { MeTag, WorkspaceTag } from "../domain/Chat.ts"
 import { GetMe } from "../queries/GetMe.ts"
 import { Chat, ChatLive } from "../services/Chat.ts"
-import { localeSource, timeZoneOf } from "../../../Locale.ts"
+import { given, localeSource, timeZoneOf } from "../../../Locale.ts"
 
 // The reader's status, availability and paused notifications: in a popover from their avatar on a
 // wide screen, and on the You tab on a phone. A change shows at once; the service catches up.
@@ -58,7 +58,7 @@ export const StatusPanelNoDeps = Html.component({
 				away: model.away ?? me.away,
 				pausedUntil: model.pausedUntil !== undefined ? model.pausedUntil : me.pausedUntil,
 				now: h.props.now,
-				...(timeZoneOf(h, h.props.timeZone) === undefined ? {} : { timeZone: timeZoneOf(h, h.props.timeZone) }),
+				...given("timeZone", timeZoneOf(h, h.props.timeZone)),
 				agentId: "team-chat-status",
 			},
 			onEmit: {

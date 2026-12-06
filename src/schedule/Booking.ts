@@ -18,7 +18,7 @@ import { Availability, computeSlots, Slot, slotsByDay } from "./Availability.ts"
 import { millis } from "./Events.ts"
 import { icsFileName, toIcs } from "./Ics.ts"
 import { formatCount } from "../domain/Format.ts"
-import { localeOf, localeSource, t, timeZoneOf, withLocale } from "../Locale.ts"
+import { given, localeOf, localeSource, t, timeZoneOf, withLocale } from "../Locale.ts"
 
 // BookingPage: the public page people book a time on. The host's card says who, what and how long
 // (with a choice of lengths); a month shows the days that have a time left, in the visitor's zone,
@@ -544,7 +544,7 @@ export const BookingPage = Html.component({
 					),
 					h.div.attrs(sx(styles.zone)).children(TimeZonePicker(h, {
 						key: "zone",
-						props: { label: "Time zone", value: zone, now: props.now, ...(localeOf(h, props.locale) === undefined ? {} : { locale: localeOf(h, props.locale) }), localZone: zoneOf(props) },
+						props: { label: "Time zone", value: zone, now: props.now, ...given("locale", localeOf(h, props.locale)), localZone: zoneOf(props) },
 						onEmit: { RequestedChange: ({ value }) => BookingPageMessage.PickedZone({ value }) },
 					})),
 				),
