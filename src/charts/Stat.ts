@@ -141,7 +141,7 @@ export const Stat = <M>(h: Html.H<M>, options: StatOptions) => {
 				? h.span.attrs({ role: "status", "aria-label": t(h, "stat.loadingLabel", { label: options.label }), ...sx(styles.placeholder) })
 				: h.p.attrs({ title: formatValue(options.value, options.format, locale), ...sx(styles.value) }).children(formatShort(options.value, options.format, locale)),
 			options.trend !== undefined && options.trend.length > 1 && options.loading !== true &&
-				h.span.attrs(sx(styles.spark)).children(Sparkline(h, { values: options.trend, label: `${options.label} trend`, format: options.format, width: "fill", height: 28, area: true, locale })),
+				h.span.attrs(sx(styles.spark)).children(Sparkline(h, { values: options.trend, label: t(h, "stat.labelTrend", { label: options.label }), format: options.format, width: "fill", height: 28, area: true, locale })),
 		),
 		change !== undefined && options.loading !== true && h.p.attrs(sx(styles.foot)).children(
 			h.span.attrs({ "aria-hidden": "true", ...sx(styles.change, tone) }).children(

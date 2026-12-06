@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html"
 import { Menu } from "./Menu.ts"
 import { only } from "./Emit.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Mode Picker: how the agent takes what you write. Each mode has a name and a line on what it's
 // for ("Work: does the task in your apps", "Ask: answers, changes nothing"); the button shows the
@@ -34,12 +35,12 @@ export const ModePicker = <M>(h: Html.H<M>, options: ModePickerOptions<M>) => {
 	return Menu(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: {
-			label: current?.label ?? "Mode",
+			label: current?.label ?? t(h, "modePicker.mode"),
 			emphasis: "ghost",
 			size: options.size ?? "sm",
 			...(options.disabled === true ? { disabled: true } : {}),
 			entries: [{
-				_tag: "Radio", group: "mode", label: "Mode", value: current?.id ?? null,
+				_tag: "Radio", group: "mode", label: t(h, "modePicker.mode"), value: current?.id ?? null,
 				options: options.modes.map((m) => ({ value: m.id, label: m.label, description: m.description })),
 			}],
 		},

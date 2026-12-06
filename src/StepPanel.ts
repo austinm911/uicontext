@@ -1424,7 +1424,7 @@ export const StepPanel = Html.component({
 				Popover(h, {
 					id,
 					open,
-					label: `Data for ${label}`,
+					label: t(h, "stepPanel.dataForLabel", { label }),
 					placement: "bottom-end",
 					style: styles.dataPop,
 					onOpenChange: (next) => StepPanelMessage.ToggledDataPicker({ field: editor, open: next }),
@@ -1680,7 +1680,7 @@ export const StepPanel = Html.component({
 										k > 0 && h.span.key(`and-${i}`).attrs(sx(styles.ruleJoin)).children(t(h, "stepPanel.and")),
 										h.div.key(`rule-${i}`).attrs({ role: "group", "aria-label": t(h, "stepPanel.ruleN", { n: i + 1 }), ...sx(styles.rule) }).children(
 											h.div.attrs(sx(styles.ruleCell)).children(
-												pillEditor(ruleEditor(f.id, i, "left"), `Data to check, ${name}`, { long: false, invalid: false, placeholder: "Choose data", labelledBy: labelId }),
+												pillEditor(ruleEditor(f.id, i, "left"), `Data to check, ${name}`, { long: false, invalid: false, placeholder: t(h, "stepPanel.chooseData"), labelledBy: labelId }),
 												allTokens.length > 0 && h.div.attrs(sx(styles.tools)).children(...dataPicker(ruleEditor(f.id, i, "left"), `data to check, ${name}`)),
 											),
 											h.select
@@ -1694,7 +1694,7 @@ export const StepPanel = Html.component({
 											unary
 												? h.span.attrs(sx(styles.ruleCell))
 												: h.div.attrs(sx(styles.ruleCell)).children(
-														pillEditor(ruleEditor(f.id, i, "right"), `Value, ${name}`, { long: false, invalid: false, placeholder: "Type a value", labelledBy: labelId }),
+														pillEditor(ruleEditor(f.id, i, "right"), `Value, ${name}`, { long: false, invalid: false, placeholder: t(h, "stepPanel.typeAValue"), labelledBy: labelId }),
 													),
 											h.button
 												.attrs({ type: "button", "aria-label": t(h, "stepPanel.removeName", { name }), ...sx(styles.pillRemove, styles.ruleRemove) })
@@ -1884,7 +1884,7 @@ export const StepPanel = Html.component({
 									"aria-current": stage === current ? "step" : undefined,
 									"aria-disabled": open ? undefined : "true",
 									"aria-label": `${stageWords[stage]}, ${markWords[mark]}`,
-									...(open ? {} : { title: "Finish the stages before this one first" }),
+									...(open ? {} : { title: t(h, "stepPanel.finishTheStagesBefore") }),
 									...sx(styles.stage, stage === current && styles.stageCurrent, !open && styles.stageLocked),
 								})
 								.on("click", StepPanelMessage.ClickedStage({ stage }))
@@ -1909,7 +1909,7 @@ export const StepPanel = Html.component({
 										for: catalog.for,
 										...(catalog.recent === undefined ? {} : { recent: catalog.recent }),
 										agentId: `${p.agentId ?? `step:${p.id}`}:picker`,
-										label: catalog.for === "trigger" ? "Search triggers" : "Search apps",
+										label: catalog.for === "trigger" ? t(h, "stepPanel.searchTriggers") : t(h, "stepPanel.searchApps"),
 										autoFocus: model.changing || p.autoFocus === true,
 									},
 									onEmit: {
@@ -1992,7 +1992,7 @@ export const StepPanel = Html.component({
 						.children(
 							StatusBadge(h, {
 								tone: test.stale === true && test.status === "succeeded" ? "warning" : testTone[test.status ?? "untested"],
-								label: test.stale === true && test.status === "succeeded" ? "Changed since test" : testWords[test.status ?? "untested"],
+								label: test.stale === true && test.status === "succeeded" ? t(h, "stepPanel.changedSinceTest") : testWords[test.status ?? "untested"],
 							}),
 							p.can.includes("test") &&
 								Button(h, { size: "sm", tone: "primary", emphasis: test.status === "succeeded" && test.stale !== true ? "outline" : "solid" })

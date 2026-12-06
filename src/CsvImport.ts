@@ -337,8 +337,8 @@ export const CsvImport = Html.component({
 				Dropzone(h, {
 					key: "csv",
 					props: {
-						label: `Import ${props.nouns ?? `${props.noun}s`} from CSV`,
-						prompt: "Drop a CSV file here or choose one",
+						label: t(h, "csvImport.importNounsFromCsv", { nouns: (props.nouns ?? `${props.noun}s`) }),
+						prompt: t(h, "csvImport.dropACsvFile"),
 						accept: { types: [".csv", ".tsv", ".txt", "text/csv", "text/tab-separated-values", "text/plain"], typeLabel: "CSV or TSV", typeNoun: "a CSV file", maxSize: props.maxSize ?? 20 * 1024 * 1024, maxFiles: 1 },
 						multiple: false,
 					},

@@ -459,13 +459,13 @@ export const TabStrip = Html.component({
 				tabs.length > 1 &&
 					Menu(h, {
 						props: {
-							label: "All tabs",
+							label: t(h, "tabStrip.allTabs"),
 							iconOnly: true,
 							icon: "⌄",
 							emphasis: "ghost",
 							size: "sm",
 							align: "end",
-							entries: tabs.map((tab) => ({ _tag: "Item" as const, value: tab.id, label: tab.id === current ? `${tab.label} (open)` : tab.label })),
+							entries: tabs.map((tab) => ({ _tag: "Item" as const, value: tab.id, label: tab.id === current ? t(h, "tabStrip.labelOpen", { label: tab.label }) : tab.label })),
 						},
 						onEmit: only({ RequestedPick: ({ value }) => TabStripMessage.PickedAllTabsItem({ id: value }) }),
 					}),

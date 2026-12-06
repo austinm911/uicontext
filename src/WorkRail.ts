@@ -184,14 +184,14 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 	const hasContext = context.connectors.length > 0 || context.folder !== undefined || files.length > 0
 	return h.aside.attrs({ "aria-label": options.label ?? t(h, "workRail.taskDetails"), ...sx(styles.rail, options.style) }).children(
 		Card(h, {
-			id: "progress", title: "Progress", open: open.has("progress"), onToggle: options.onToggle,
+			id: "progress", title: t(h, "workRail.progress"), open: open.has("progress"), onToggle: options.onToggle,
 			...(options.progress.length > 0 ? { count: `${done} of ${options.progress.length}` } : {}),
 			children: options.progress.length === 0
 				? h.p.attrs(sx(styles.empty)).children(t(h, "workRail.thePlanShowsHere"))
 				: ProgressList(h, options.progress),
 		}),
 		Card(h, {
-			id: "outputs", title: "Outputs", open: open.has("outputs"), onToggle: options.onToggle,
+			id: "outputs", title: t(h, "workRail.outputs"), open: open.has("outputs"), onToggle: options.onToggle,
 			...(options.outputs.length > 0 ? { count: String(options.outputs.length) } : {}),
 			children: options.outputs.length === 0
 				? h.p.attrs(sx(styles.empty)).children(t(h, "workRail.filesTheTaskMakes"))
@@ -211,7 +211,7 @@ export const WorkRail = <M>(h: Html.H<M>, options: WorkRailOptions<M>) => {
 				))),
 		}),
 		Card(h, {
-			id: "context", title: "Context", open: open.has("context"), onToggle: options.onToggle,
+			id: "context", title: t(h, "workRail.context"), open: open.has("context"), onToggle: options.onToggle,
 			children: !hasContext
 				? h.p.attrs(sx(styles.empty)).children(t(h, "workRail.theAppsAndFiles"))
 				: h.div.attrs(sx(styles.contents)).children(

@@ -572,12 +572,12 @@ export const SkillLibrary = Html.component({
 									h.h4
 										.attrs({ id: titleId, ...sx(styles.name) })
 										.children(s.href === undefined ? s.name : h.a.attrs({ href: s.href, ...sx(styles.link) }).children(s.name)),
-									s.draft === true && StatusBadge(h, { tone: "accent", label: "Draft from the agent" }),
-									s.isDefault === true && StatusBadge(h, { tone: "info", label: "Default" }),
+									s.draft === true && StatusBadge(h, { tone: "accent", label: t(h, "skills.draftFromTheAgent") }),
+									s.isDefault === true && StatusBadge(h, { tone: "info", label: t(h, "skills.default") }),
 									s.published === true &&
 										StatusBadge(
 											h,
-											s.unsynced === true ? { tone: "warning", label: "Changes not synced" } : { tone: "success", label: "Published" },
+											s.unsynced === true ? { tone: "warning", label: t(h, "skills.changesNotSynced") } : { tone: "success", label: t(h, "skills.published") },
 										),
 								),
 							h.p.attrs(sx(styles.description)).children(s.description),
@@ -688,7 +688,7 @@ export const SkillLibrary = Html.component({
 			(p.scopes ?? []).length > 1 &&
 				h.div.key("scopes").children(
 					PaneSwitcher(h, {
-						label: "Scope",
+						label: t(h, "skills.scope"),
 						panes: (p.scopes ?? []).map((s) => ({ id: s.id, label: s.label })),
 						current: p.scope ?? p.scopes?.[0]?.id ?? "",
 						onCurrentChange: (scope) => SkillLibraryMessage.ChoseScope({ scope }),
@@ -709,9 +709,9 @@ export const SkillLibrary = Html.component({
 					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? SkillLibraryMessage.ClickedClearQuery() : undefined)),
 			h.div.key("list").children(
 				p.status === "loading"
-					? SkeletonList(h, { label: `Loading ${noun}s`, shape: "rows", count: 4 })
+					? SkeletonList(h, { label: t(h, "skills.loadingNounS", { noun }), shape: "rows", count: 4 })
 					: p.skills.length === 0
-						? EmptyState(h, p.empty ?? { title: `No ${noun}s yet` })
+						? EmptyState(h, p.empty ?? { title: t(h, "skills.noNounSYet", { noun }) })
 						: shown.length === 0
 							? h.div.attrs(sx(styles.noMatch)).children(
 									h.p.attrs({ role: "status" }).children(t(h, "skills.noNounSMatch", { noun, query: model.query.trim() })),
@@ -721,7 +721,7 @@ export const SkillLibrary = Html.component({
 			),
 			ConfirmDialog(h, {
 				open: deleting !== undefined,
-				title: deleting === undefined ? `${deleteLabel} this ${noun}?` : `${deleteLabel} “${deleting.name}”?`,
+				title: deleting === undefined ? t(h, "skills.deletelabelThisNoun", { deleteLabel, noun }) : `${deleteLabel} “${deleting.name}”?`,
 				description:
 					p.deleteCopy?.description ?? (deleting?.published === true
 						? "It's removed here and from everyone it was published to. Agents stop using it."

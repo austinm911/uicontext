@@ -244,7 +244,7 @@ export const RoutineEditor = Html.component({
 				can("toggle") && Switch(h, {
 					key: "active",
 					checked: props.active,
-					label: "Active",
+					label: t(h, "routineEditor.active"),
 					disabled: busy === "active",
 					onToggle: (active) => RoutineEditorMessage.ToggledActive({ active }),
 				}),
@@ -303,9 +303,9 @@ export const RoutineEditor = Html.component({
 			ConfirmDialog(h, {
 				key: `delete-${props.id}`,
 				open: model.confirmingDelete,
-				title: `Delete “${props.name}”?`,
+				title: t(h, "routineEditor.deleteName", { name: props.name }),
 				description: "It stops running. Its run history goes with it.",
-				confirmLabel: "Delete routine",
+				confirmLabel: t(h, "routineEditor.deleteRoutine"),
 				onCancel: RoutineEditorMessage.ClickedCancelDelete(),
 				onConfirm: RoutineEditorMessage.ConfirmedDelete(),
 			}),

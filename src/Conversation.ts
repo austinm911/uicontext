@@ -1158,7 +1158,7 @@ const messageTools = <M>(
 			const pressed = a.pressed ?? (a.id === "good" || a.id === "bad" ? m.feedback === a.id : undefined)
 			const attrs: ToolAttrs = {
 				type: "button" as const,
-				title: glyph === undefined ? undefined : done ? "Copied" : a.label,
+				title: glyph === undefined ? undefined : (done ? t(h, "conversation.copied") : a.label),
 				"aria-pressed": pressed === undefined ? undefined : pressed ? "true" : "false",
 				...sx(styles.tool, glyph !== undefined && styles.iconTool, glyph !== undefined && icons[glyph], a.tone === "danger" && styles.danger, pressed && styles.pressed),
 			}

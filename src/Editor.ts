@@ -1495,7 +1495,7 @@ export const Editor = Html.component({
 						AttachEditor({
 							blocks: p.blocks,
 							sync: p.sync,
-							placeholder: p.placeholder ?? "Type '/' for commands",
+							placeholder: p.placeholder ?? t(h, "editor.typeForCommands"),
 							emptyPlaceholder: p.emptyPlaceholder ?? "Write something, or press '/' for commands…",
 							menuOpen,
 							trigger: model.trigger,
@@ -1551,7 +1551,7 @@ export const Editor = Html.component({
 									Menu(h, {
 										key: "block-menu",
 										props: {
-											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? `Actions for ${model.chosen.length} blocks` : "Block actions",
+											label: model.chosen.length > 1 && model.hovered !== null && model.chosen.includes(model.hovered) ? t(h, "editor.actionsForLengthBlocks", { length: model.chosen.length }) : t(h, "editor.blockActions"),
 											entries: blockMenuEntries(p, menuTargets(model)),
 											iconOnly: true,
 											icon: "⠿",

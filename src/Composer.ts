@@ -809,14 +809,14 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 						Menu(h, {
 							key: "shortcuts",
 							props: {
-								label: "Shortcuts",
+								label: t(h, "composer.shortcuts"),
 								iconOnly: true,
 								icon: "\u26A1\uFE0E",
 								emphasis: "ghost",
 								size: "sm",
 								disabled: sending,
 								entries: [
-									{ _tag: "Label", label: "Shortcuts" },
+									{ _tag: "Label", label: t(h, "composer.shortcuts") },
 									...(h.props.shortcuts ?? []).map((s): MenuEntry => ({ _tag: "Item", value: s.id, label: s.description === undefined ? s.label : `${s.label} · ${s.description}` })),
 								],
 							},
@@ -875,7 +875,7 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 							(h.props.schedule ?? []).length > 0 && !blocked && Menu(h, {
 								key: "schedule",
 								props: {
-									label: "Schedule message",
+									label: t(h, "composer.scheduleMessage"),
 									iconOnly: true,
 									icon: "chevron",
 									emphasis: "ghost",
@@ -883,10 +883,10 @@ export const Composer = Html.component(ComposerLogic, { message: ComposerBrowser
 									align: "end",
 									disabled: sending || !hasContent(model),
 									entries: [
-										{ _tag: "Label", label: "Schedule message" },
+										{ _tag: "Label", label: t(h, "composer.scheduleMessage") },
 										...(h.props.schedule ?? []).map((preset): MenuEntry => ({ _tag: "Item", value: preset.id, label: preset.label })),
 										{ _tag: "Separator" },
-										{ _tag: "Item", value: "custom", label: "Custom time…" },
+										{ _tag: "Item", value: "custom", label: t(h, "composer.customTime") },
 									],
 								},
 								onEmit: only({

@@ -379,7 +379,7 @@ export const CommandMenu = Html.component(CommandMenuLogic).make({
 		const dialog = Dialog(h, {
 			open: model.open,
 			onOpenChange: () => CommandMenuMessage.CancelledDialog(),
-			title: props.label ?? "Command menu",
+			title: props.label ?? t(h, "commandMenu.commandMenu"),
 			hideTitle: true,
 			style: styles.dialog,
 			// opened from the keyboard many times a day: it appears and goes at once

@@ -515,7 +515,7 @@ export const Members = Html.component({
 
 		const list =
 			people === null
-				? SkeletonList(h, { label: "Loading people", shape: "rows" })
+				? SkeletonList(h, { label: t(h, "members.loadingPeople"), shape: "rows" })
 				: h.div.attrs(sx(styles.section)).children(
 						searchable &&
 							h.div.attrs({ role: "search", ...sx(styles.toolbar) }).children(
@@ -543,10 +543,10 @@ export const Members = Html.component({
 							),
 						matching.length === 0
 							? EmptyState(h, {
-									title: searching ? "No one matches" : "No members yet",
+									title: searching ? t(h, "members.noOneMatches") : t(h, "members.noMembersYet"),
 									...(searching
 										? {
-												hint: `Nobody's name, email or role has “${model.query.trim()}”.`,
+												hint: t(h, "members.nobodySNameEmail", { query: model.query.trim() }),
 												actions: [
 													h.button
 														.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) })

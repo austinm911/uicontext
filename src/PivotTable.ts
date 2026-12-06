@@ -251,11 +251,11 @@ export const PivotTable = Html.component({
 				? null
 				: h.div.attrs({ role: "group", "aria-label": t(h, "pivotTable.labelHowItS", { label: props.label }), ...sx(styles.controls) }).children(
 					picker("rows", "Rows", rowField.key, dimensions.map((f) => ({ value: f.key, label: f.label })), (key) => PivotTableMessage.ChoseRows({ key })),
-					picker("columns", "Columns", hasColumns ? columnField.key : NONE, [{ value: NONE, label: "None" }, ...dimensions.filter((f) => f.key !== rowField.key).map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseColumns({ key })),
-					picker("value", "Values", valueField?.key ?? NONE, [{ value: NONE, label: "Count of records" }, ...measures.map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseValue({ key })),
+					picker("columns", "Columns", hasColumns ? columnField.key : NONE, [{ value: NONE, label: t(h, "pivotTable.none") }, ...dimensions.filter((f) => f.key !== rowField.key).map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseColumns({ key })),
+					picker("value", "Values", valueField?.key ?? NONE, [{ value: NONE, label: t(h, "pivotTable.countOfRecords") }, ...measures.map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseValue({ key })),
 					valueField === null
 						? null
-						: picker("aggregate", "Summed as", aggregate, [{ value: "sum", label: "Sum" }, { value: "average", label: "Average" }, { value: "count", label: "Count" }], (v) => PivotTableMessage.ChoseAggregate({ aggregate: v === "average" ? "average" : v === "count" ? "count" : "sum" })),
+						: picker("aggregate", "Summed as", aggregate, [{ value: "sum", label: t(h, "pivotTable.sum") }, { value: "average", label: t(h, "pivotTable.average") }, { value: "count", label: t(h, "pivotTable.count") }], (v) => PivotTableMessage.ChoseAggregate({ aggregate: v === "average" ? "average" : v === "count" ? "count" : "sum" })),
 				),
 			h.div.attrs({ tabindex: "0", role: "region", "aria-labelledby": `${base}-caption`, ...sx(styles.frame) }).children(
 				h.table.attrs(sx(styles.table)).children(

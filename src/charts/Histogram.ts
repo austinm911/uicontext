@@ -343,7 +343,7 @@ export const Histogram = Html.component({
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.yAxis) }),
 							Slider(h, {
 								key: `${base}-range`,
-								label: `${props.label}, range`,
+								label: t(h, "histogram.labelRange", { label: props.label }),
 								hideLabel: true,
 								value: [Math.max(lo, range[0]), Math.min(hi, range[1])] as const,
 								min: lo,

@@ -728,7 +728,7 @@ export const RoutineList = <M, C extends View.Children<M>>(
 	},
 ) =>
 	options.status === "loading"
-		? SkeletonList(h, { label: "Loading routines", shape: "block" })
+		? SkeletonList(h, { label: t(h, "routine.loadingRoutines"), shape: "block" })
 		: options.children.length === 0
 			? EmptyState(h, options.empty)
 			: h.section.attrs({ "aria-label": options.label ?? t(h, "routine.routines"), ...sx(styles.list) }).children(options.children)

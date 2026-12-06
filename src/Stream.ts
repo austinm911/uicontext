@@ -253,7 +253,7 @@ export const CodeBlockView = Html.component({
 							.disabled(h.props.streaming === true)
 							.on("click", CodeBlockMessage.ClickedRun())
 							.children(runLabel),
-					CopyButton(h, { props: { value: code, label: "Copy", accessibleName: language === undefined ? "Copy code" : `Copy ${language} code` } }),
+					CopyButton(h, { props: { value: code, label: t(h, "stream.copy"), accessibleName: language === undefined ? "Copy code" : `Copy ${language} code` } }),
 				),
 			),
 			h.pre.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": t(h, "stream.nameCode", { name }), ...sx(styles.codePre, model.wrap && styles.codeWrap, folded && styles.codeFolded) })

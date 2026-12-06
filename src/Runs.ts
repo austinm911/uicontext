@@ -23,7 +23,7 @@ import { Outcome, refusalOf } from "./domain/Outcome.ts"
 import { isLive, RunStatus } from "./domain/Run.ts"
 import { Callout } from "./Callout.ts"
 import { only } from "./Emit.ts"
-import { localeSource, t, timeZoneOf } from "./Locale.ts"
+import { localeOf, localeSource, t, timeZoneOf } from "./Locale.ts"
 
 // Run History: run history and run detail. A run is one execution of a routine, automation, agent or
 // workflow: its status, what triggered it, when, how long, what it cost, and, in the detail, each
@@ -577,13 +577,13 @@ export const RunHistory = Html.component({
 		const where = { timeZone: p.timeZone, locale: p.locale }
 		const selectable = p.selectable === true
 		if (p.status === "loading") {
-			return SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 5 })
+			return SkeletonList(h, { label: t(h, "runs.loadingLabel", { label: p.label.toLowerCase() }), shape: "rows", count: 5 })
 		}
 		if (p.runs.length === 0) {
 			return EmptyState(h, {
-				title: p.empty?.title ?? "No runs yet",
+				title: p.empty?.title ?? t(h, "runs.noRunsYet"),
 				...(p.empty === undefined
-					? { hint: "Runs show here once something starts one." }
+					? { hint: t(h, "runs.runsShowHereOnce") }
 					: p.empty.hint === undefined
 						? {}
 						: { hint: p.empty.hint }),
@@ -683,12 +683,12 @@ export const RunHistory = Html.component({
 								Menu(h, {
 									key: `more-${run.id}`,
 									props: {
-										label: `More for ${name}`,
+										label: t(h, "runs.moreForName", { name }),
 										iconOnly: true,
 										size: "sm",
 										emphasis: "ghost",
 										align: "end",
-										entries: [{ _tag: "Item", value: "delete", label: "Delete", tone: "danger" }],
+										entries: [{ _tag: "Item", value: "delete", label: t(h, "runs.delete"), tone: "danger" }],
 									},
 									onEmit: only({
 										RequestedPick: () => RunHistoryMessage.ClickedDelete({ id: run.id }),
@@ -765,18 +765,16 @@ export const RunHistory = Html.component({
 					),
 				),
 			),
-			LoadMore(h, { hasMore: p.hasMore ?? p.more, loadingMore: p.loadingMore, onMore: RunHistoryMessage.ClickedMore(), label: "Load older runs" }),
+			LoadMore(h, { hasMore: p.hasMore ?? p.more, loadingMore: p.loadingMore, onMore: RunHistoryMessage.ClickedMore(), label: t(h, "runs.loadOlderRuns") }),
 			ConfirmDialog(h, {
 				open: confirming !== null,
 				title:
-					confirming?.action === "delete"
-						? `Delete ${confirming.ids.length === 1 ? "this run" : `${confirming.ids.length} runs`}?`
-						: `Replay ${confirming !== null && confirming.ids.length > 1 ? `${confirming.ids.length} runs` : "this run"}?`,
+					confirming?.action === "delete" ? t(h, "runs.deleteValue", { value: (confirming.ids.length === 1 ? t(h, "runs.thisRun") : t(h, "runs.lengthRuns", { length: confirming.ids.length })) }) : t(h, "runs.replayValue", { value: (confirming !== null && confirming.ids.length > 1 ? t(h, "runs.lengthRuns", { length: confirming.ids.length }) : t(h, "runs.thisRun")) }),
 				description:
 					confirming?.action === "delete"
 						? `${confirmRuns.map((r) => r.title).join(", ")}. Their history and data are removed and can't be restored.`
 						: `${confirmRuns.map((r) => r.title).join(", ")}. Replaying repeats what ${confirming !== null && confirming.ids.length > 1 ? "they" : "it"} did, including messages sent and records written.`,
-				confirmLabel: confirming?.action === "delete" ? "Delete" : "Replay",
+				confirmLabel: confirming?.action === "delete" ? t(h, "runs.delete") : t(h, "runs.replay"),
 				onCancel: RunHistoryMessage.ClickedCancelConfirm(),
 				onConfirm: RunHistoryMessage.ConfirmedAction(),
 			}),
@@ -983,7 +981,8 @@ export const RunDetail = Html.component({
 		},
 	},
 	view: (h, model) => {
-		const { run, steps, locale } = h.props
+		const { run, steps } = h.props
+		const locale = localeOf(h, h.props.locale)
 		const where = { timeZone: timeZoneOf(h, h.props.timeZone), locale }
 		const streaming = h.props.streaming === true
 		const total = run.cost
@@ -1016,12 +1015,12 @@ export const RunDetail = Html.component({
 					Menu(h, {
 						key: "replay-from",
 						props: {
-							label: "Replay from a step",
+							label: t(h, "runs.replayFromAStep"),
 							size: "sm",
 							emphasis: "ghost",
 							align: "end",
 							entries: [
-								{ _tag: "Label", label: "Run again from" },
+								{ _tag: "Label", label: t(h, "runs.runAgainFrom") },
 								...steps.map((s) => ({ _tag: "Item" as const, value: s.id, label: s.title })),
 							],
 						},
@@ -1049,9 +1048,9 @@ export const RunDetail = Html.component({
 				.children(
 					steps.length === 0
 						? streaming
-							? SkeletonList(h, { label: "Waiting for the first step", shape: "rows", count: 2 })
-							: EmptyState(h, { title: "No steps", hint: "This run ended before it did anything." })
-						: AgentPlan(h, { steps: steps.map((s) => toStep(s, locale)), label: "Steps" }),
+							? SkeletonList(h, { label: t(h, "runs.waitingForTheFirst"), shape: "rows", count: 2 })
+							: EmptyState(h, { title: t(h, "runs.noSteps"), hint: t(h, "runs.thisRunEndedBefore") })
+						: AgentPlan(h, { steps: steps.map((s) => toStep(s, locale)), label: t(h, "runs.steps") }),
 				),
 			failed.length > 0 &&
 				h.ul.attrs({ "aria-label": t(h, "runs.stepsToFix"), ...sx(styles.problems) }).children(
@@ -1088,12 +1087,12 @@ export const RunDetail = Html.component({
 					),
 			ConfirmDialog(h, {
 				open: model.confirming !== null,
-				title: model.confirming?.step === undefined ? "Replay this run?" : `Replay from ${steps.find((s) => s.id === model.confirming?.step)?.title ?? "this step"}?`,
+				title: model.confirming?.step === undefined ? t(h, "runs.replayThisRun") : t(h, "runs.replayFromValue", { value: (steps.find((s) => s.id === model.confirming?.step)?.title ?? t(h, "runs.thisStep")) }),
 				description:
 					model.confirming?.step === undefined
 						? `${run.title}. Replaying repeats what it did, including messages sent and records written.`
 						: `${run.title}. The steps before it keep their results; this step and the ones after it run again, including messages sent and records written.`,
-				confirmLabel: "Replay",
+				confirmLabel: t(h, "runs.replay"),
 				onCancel: RunDetailMessage.ClickedCancelConfirm(),
 				onConfirm: RunDetailMessage.ConfirmedReplay(),
 			}),

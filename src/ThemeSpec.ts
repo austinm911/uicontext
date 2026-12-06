@@ -644,13 +644,13 @@ export const ThemeSpec = <M, C extends View.Input<M, unknown> = null>(h: Html.H<
 			options.note === undefined ? null : h.p.attrs(sx(styles.lede, text.meta)).children(options.note),
 		),
 		h.div.attrs(sx(styles.grid)).children(
-			Section(h, { n: 1, title: "Surfaces and ink", wide: true, children: Surfaces(h, values, mode) }),
-			Section(h, { n: 2, title: "Typography", wide: true, children: Typography(h, values) }),
-			Section(h, { n: 3, title: "Signature", wide: true, children: h.div.attrs(sx(styles.signature)).children(options.signature ?? null) }),
-			Section(h, { n: 4, title: "Elevation and shadow", wide: true, children: Elevation(h, values, mode) }),
-			Section(h, { n: 5, title: "Geometry and density", wide: true, children: h.div.attrs(sx(styles.geometry)).children(Geometry(h, values)) }),
-			Section(h, { n: 6, title: "Iconography", children: Icons(h, values) }),
-			Section(h, { n: 7, title: "Motion", children: Motion(h, values) }),
+			Section(h, { n: 1, title: t(h, "themeSpec.surfacesAndInk"), wide: true, children: Surfaces(h, values, mode) }),
+			Section(h, { n: 2, title: t(h, "themeSpec.typography"), wide: true, children: Typography(h, values) }),
+			Section(h, { n: 3, title: t(h, "themeSpec.signature"), wide: true, children: h.div.attrs(sx(styles.signature)).children(options.signature ?? null) }),
+			Section(h, { n: 4, title: t(h, "themeSpec.elevationAndShadow"), wide: true, children: Elevation(h, values, mode) }),
+			Section(h, { n: 5, title: t(h, "themeSpec.geometryAndDensity"), wide: true, children: h.div.attrs(sx(styles.geometry)).children(Geometry(h, values)) }),
+			Section(h, { n: 6, title: t(h, "themeSpec.iconography"), children: Icons(h, values) }),
+			Section(h, { n: 7, title: t(h, "themeSpec.motion"), children: Motion(h, values) }),
 		),
 	)
 }

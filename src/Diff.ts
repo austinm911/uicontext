@@ -932,7 +932,7 @@ const DiffAgent = contract({
 			stale: props.stale === true,
 		}),
 	},
-	choices: (_model, props) => computed(props).hunks.map((h) => ({ value: h.key, label: `+${h.added} -${h.removed} at line ${h.afterStart}` })),
+	choices: (_model, props) => computed(props).hunks.map((h) => ({ value: h.key, label: t(h, "diff.addedRemovedAtLine", { added: h.added, removed: h.removed, afterStart: h.afterStart }) })),
 	actions: {
 		ClickedAccept: {
 			description: "Accept one change (hunk) by its key",
@@ -972,7 +972,7 @@ const FinalDiffAgent = contract({
 			stale: props.stale === true,
 		}),
 	},
-	choices: (_model, props) => computed(props).hunks.map((h) => ({ value: h.key, label: `+${h.added} -${h.removed} at line ${h.afterStart}` })),
+	choices: (_model, props) => computed(props).hunks.map((h) => ({ value: h.key, label: t(h, "diff.addedRemovedAtLine", { added: h.added, removed: h.removed, afterStart: h.afterStart }) })),
 	actions: {
 		ClickedAccept: {
 			description: "Accept one change by key; this applies it for real",

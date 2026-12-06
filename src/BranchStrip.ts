@@ -128,7 +128,7 @@ export const BranchStrip = <M, const P extends View.Children<M> = [], const A ex
 					id: popoverId,
 					open: o.checksOpen === true,
 					onOpenChange: o.toggledChecks,
-					label: "CI checks",
+					label: t(h, "branchStrip.ciChecks"),
 					placement: "bottom-end",
 					style: styles.popover,
 					children: o.checksOpen === true && o.checksPanel !== undefined ? o.checksPanel : [],

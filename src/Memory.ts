@@ -618,9 +618,9 @@ export const MemoryViewer = Html.component({
 
 		const body =
 			p.status === "loading"
-				? SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 4 })
+				? SkeletonList(h, { label: t(h, "memory.loadingLabel", { label: p.label.toLowerCase() }), shape: "rows", count: 4 })
 				: p.entries.length === 0
-					? EmptyState(h, p.empty ?? { title: "Nothing remembered yet" })
+					? EmptyState(h, p.empty ?? { title: t(h, "memory.nothingRememberedYet") })
 					: shown.length === 0
 						? h.div.attrs(sx(styles.row)).children(
 								h.p.attrs({ role: "status", ...sx(styles.sub) }).children(t(h, "memory.nothingRememberedMatchesQuery", { query: model.query.trim() })),
@@ -665,7 +665,7 @@ export const MemoryViewer = Html.component({
 							.disabled(!canSwitch(p))
 							.on("change", ({ checked }) => MemoryViewerMessage.ToggledMemory({ on: checked })),
 						p.memory.label ?? t(h, "memory.useMemory"),
-						p.memory.state === "locked" && StatusBadge(h, { tone: "neutral", label: "Locked" }),
+						p.memory.state === "locked" && StatusBadge(h, { tone: "neutral", label: t(h, "memory.locked") }),
 					),
 			),
 			p.notice !== undefined && h.div.key("notice").children(Callout(h, p.notice, p.notice.text)),
@@ -722,11 +722,7 @@ export const MemoryViewer = Html.component({
 			ConfirmDialog(h, {
 				open: forgetting !== undefined || model.resetting > 0,
 				title:
-					forgetting !== undefined
-						? "Forget this?"
-						: model.resetting === 1
-							? "Reset all memory?"
-							: "Are you sure? This can't be undone.",
+					forgetting !== undefined ? t(h, "memory.forgetThis") : (model.resetting === 1 ? t(h, "memory.resetAllMemory") : t(h, "memory.areYouSureThis")),
 				description:
 					forgetting !== undefined
 						? `“${forgetting.text}” The agent won't use it again.`
@@ -734,7 +730,7 @@ export const MemoryViewer = Html.component({
 							? (p.resetText ?? "Everything remembered here is removed.")
 							: resetDescription(p),
 				confirmDisabled: forgetting === undefined && hasResetScope(p) && !canReset(p),
-				confirmLabel: forgetting !== undefined ? "Forget" : model.resetting === 1 ? "Continue" : "Reset memory",
+				confirmLabel: forgetting !== undefined ? t(h, "memory.forget") : (model.resetting === 1 ? t(h, "memory.continue") : t(h, "memory.resetMemory")),
 				onCancel: MemoryViewerMessage.ClickedCancel(),
 				onConfirm:
 					forgetting !== undefined

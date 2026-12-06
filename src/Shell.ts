@@ -365,9 +365,9 @@ export const Terminal = <M>(
 	},
 ) =>
 	options.status === "loading"
-		? SkeletonList(h, { label: `Loading ${options.label.toLowerCase()}`, shape: "rows", count: 6 })
+		? SkeletonList(h, { label: t(h, "shell.loadingLabel", { label: options.label.toLowerCase() }), shape: "rows", count: 6 })
 		: options.entries.length === 0 && options.streaming !== true
-			? EmptyState(h, options.empty ?? { title: "Nothing has run yet" })
+			? EmptyState(h, options.empty ?? { title: t(h, "shell.nothingHasRunYet") })
 			: h.div
 					.attrs({
 						role: "log",
@@ -389,7 +389,7 @@ export const Terminal = <M>(
 											key: `copy-${e.id}`,
 											props: {
 												value: terminalText([e]),
-												label: "Copy",
+												label: t(h, "shell.copy"),
 												accessibleName: e.command === undefined ? "Copy output" : `Copy ${e.command} and its output`,
 											},
 										}),
@@ -418,7 +418,7 @@ export const Terminal = <M>(
 										e.exitCode !== 0 &&
 										h.div
 											.attrs(sx(termStyles.exit))
-											.children(StatusBadge(h, { tone: "danger", label: `Exited with ${e.exitCode}` })),
+											.children(StatusBadge(h, { tone: "danger", label: t(h, "shell.exitedWithExitcode", { exitCode: e.exitCode }) })),
 								)
 							}),
 						),
@@ -587,8 +587,8 @@ export const FileTree = Html.component({
 	},
 	view: (h, model) => {
 		const p = h.props
-		if (p.status === "loading") return SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "rows", count: 6 })
-		if (p.nodes.length === 0) return EmptyState(h, { title: "No files yet" })
+		if (p.status === "loading") return SkeletonList(h, { label: t(h, "shell.loadingLabel", { label: p.label.toLowerCase() }), shape: "rows", count: 6 })
+		if (p.nodes.length === 0) return EmptyState(h, { title: t(h, "shell.noFilesYet") })
 		const mark = (n: FileNode) =>
 			n.status === undefined
 				? h.span.attrs({ "aria-hidden": "true", ...sx(treeStyles.mark) })

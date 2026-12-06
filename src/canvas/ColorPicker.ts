@@ -410,7 +410,7 @@ export const ColorPicker = Html.component({
 						(["hex", "rgb", "hsl"] as const).map((f) => h.option.key(f).attrs({ value: f }).selected(model.format === f).children(f === "hex" ? t(h, "colorPicker.hex") : f.toUpperCase())),
 					),
 				h.div.attrs(sx(styles.inputs)).children(fields.map(field)),
-				showAlpha ? field({ field: "a", label: "Opacity", text: `${pct(rgb.a)}%` }) : h.span(),
+				showAlpha ? field({ field: "a", label: t(h, "colorPicker.opacity"), text: `${pct(rgb.a)}%` }) : h.span(),
 			),
 			(p.swatches ?? []).length > 0 && h.div.attrs({ role: "group", "aria-label": t(h, "colorPicker.documentColors"), ...sx(styles.swatches) }).children(
 				(p.swatches ?? []).map((s) => h.button.key(s.color + s.name).attrs({

@@ -491,7 +491,7 @@ export const RequestBuilder = Html.component({
 							h.span.attrs(sx(styles.fact)).children(t(h, "requestBuilder.formatnumberMs", { formatNumber: formatNumber(response.timeMs, localeOf(h, props.locale), { maximumFractionDigits: 0 }) })),
 							response.sizeBytes === undefined ? null : h.span.attrs(sx(styles.fact)).children(bytes(response.sizeBytes, localeOf(h, props.locale))),
 							h.span.attrs(sx(styles.grow)),
-							CopyButton(h, { key: "curl", props: { value: toCurl(req, vars), label: "Copy as curl" } }),
+							CopyButton(h, { key: "curl", props: { value: toCurl(req, vars), label: t(h, "requestBuilder.copyAsCurl") } }),
 						),
 						h.div.attrs({ role: "group", "aria-label": t(h, "requestBuilder.show"), ...sx(styles.tabs) }).children(
 							h.button.attrs({ type: "button", "aria-pressed": model.responseTab === "body" ? "true" : "false", ...sx(styles.tab) }).on("click", RequestBuilderMessage.ChoseResponseTab({ tab: "body" })).children(t(h, "requestBuilder.body")),

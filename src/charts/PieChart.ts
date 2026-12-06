@@ -190,7 +190,7 @@ export const PieChart = Html.component({
 			status,
 			height: size,
 			empty: all === 0,
-			emptyText: props.empty ?? "Nothing to show yet.",
+			emptyText: props.empty ?? t(h, "pieChart.nothingToShowYet"),
 			error: props.error,
 			retry: PieChartMessage.ClickedRetry(),
 			allHidden: all > 0 && total === 0 ? PieChartMessage.ClickedShowAll() : undefined,
@@ -199,7 +199,7 @@ export const PieChart = Html.component({
 			id: d.id, label: d.label, color: d.color, index: d.index, shape: "box", hidden: hidden.includes(d.id),
 			value: hidden.includes(d.id) ? undefined : share(d.value),
 		}))
-		const legend = Legend(h, { label: `${props.label}: slices`, entries, toggle: (id) => PieChartMessage.ClickedLegend({ id }), style: styles.legend })
+		const legend = Legend(h, { label: t(h, "pieChart.labelSlices", { label: props.label }), entries, toggle: (id) => PieChartMessage.ClickedLegend({ id }), style: styles.legend })
 		const toggle = props.tableToggle !== false && state === undefined && h.button
 			.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 			.on("click", PieChartMessage.ClickedTableToggle())

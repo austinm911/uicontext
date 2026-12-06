@@ -570,7 +570,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 								id: popoverId,
 								open: model.snoozing === item.id,
 								onOpenChange: (open) => InboxMessage.ToggledSnooze({ item: item.id, open }),
-								label: "Snooze until",
+								label: t(h, "inbox.snoozeUntil"),
 								placement: "bottom-end",
 								children: (props.snoozeChoices ?? []).map((c, i, all) =>
 									h.button

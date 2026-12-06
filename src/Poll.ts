@@ -415,8 +415,8 @@ export const PollComposer = Html.component({
 					),
 				),
 				h.div.attrs(sx(styles.settings)).children(
-					Checkbox(h, { key: "multiple", checked: model.multiple, label: "People can pick more than one", onToggle: (on) => PollComposerMessage.ToggledMultiple({ on }) }),
-					Checkbox(h, { key: "anonymous", checked: model.anonymous, label: "Don't show who voted for what", onToggle: (on) => PollComposerMessage.ToggledAnonymous({ on }) }),
+					Checkbox(h, { key: "multiple", checked: model.multiple, label: t(h, "poll.peopleCanPickMore"), onToggle: (on) => PollComposerMessage.ToggledMultiple({ on }) }),
+					Checkbox(h, { key: "anonymous", checked: model.anonymous, label: t(h, "poll.donTShowWho"), onToggle: (on) => PollComposerMessage.ToggledAnonymous({ on }) }),
 					h.label.attrs(sx(styles.label)).children(
 						t(h, "poll.closes"),
 						Select(h, { size: "sm" })

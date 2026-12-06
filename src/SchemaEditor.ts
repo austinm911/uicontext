@@ -316,7 +316,7 @@ export const SchemaEditor = Html.component({
 									(["string", "number", "integer", "boolean", "object"] as const).map((kind) => h.option.key(`a-${kind}`).attrs({ value: `array:${kind}` }).children(t(h, "schemaEditor.listOfValue", { value: itemNames[kind] }))),
 								),
 							h.span.attrs(sx(styles.required)).children(
-								Checkbox(h, { key: `req-${f.id}`, checked: f.required, label: "Required", onToggle: (on) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { required: on } }) }),
+								Checkbox(h, { key: `req-${f.id}`, checked: f.required, label: t(h, "schemaEditor.required"), onToggle: (on) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { required: on } }) }),
 							),
 							h.span.attrs(sx(styles.actions)).children(
 								h.button.attrs({ type: "button", "aria-label": t(h, "schemaEditor.moveLabelUp", { label }), title: t(h, "schemaEditor.moveUpAlt"), ...sx(styles.icon) }).disabled(i === 0).on("click", SchemaEditorMessage.MovedField({ id: f.id, by: -1 })).children(icon(h, "M8 12V4M4.5 7.5L8 4l3.5 3.5")),
@@ -331,7 +331,7 @@ export const SchemaEditor = Html.component({
 						f.type === "enum"
 							? TagInput(h, {
 								key: `values-${f.id}`,
-								props: { label: `Values of ${label}`, tags: f.values ?? [], placeholder: "Type a value, then Enter" },
+								props: { label: t(h, "schemaEditor.valuesOfLabel", { label }), tags: f.values ?? [], placeholder: t(h, "schemaEditor.typeAValueThen") },
 								onEmit: { RequestedTags: ({ tags }) => SchemaEditorMessage.ChangedField({ id: f.id, patch: { values: tags } }) },
 							})
 							: null,

@@ -302,20 +302,20 @@ export const ChannelHeader = Html.component({
 					)),
 					Menu(h, {
 						props: {
-							label: "Conversation options",
+							label: t(h, "channelHeader.conversationOptions"),
 							iconOnly: true,
 							emphasis: "ghost",
 							align: "end",
 							entries: [
-								{ _tag: "Radio", group: "notify", label: "Notify me about", value: props.notify, options: [
-									{ value: "all", label: "Every new message" },
-									{ value: "mentions", label: "Mentions only" },
-									{ value: "nothing", label: "Nothing" },
+								{ _tag: "Radio", group: "notify", label: t(h, "channelHeader.notifyMeAbout"), value: props.notify, options: [
+									{ value: "all", label: t(h, "channelHeader.everyNewMessage") },
+									{ value: "mentions", label: t(h, "channelHeader.mentionsOnly") },
+									{ value: "nothing", label: t(h, "channelHeader.nothing") },
 								] },
 								{ _tag: "Separator" },
-								...(props.summarize === true ? [{ _tag: "Item" as const, value: "summarize", label: "Summarize" }] : []),
-								{ _tag: "Checkbox", value: "mute", label: "Mute", checked: props.muted },
-								{ _tag: "Item", value: "copy-link", label: "Copy link" },
+								...(props.summarize === true ? [{ _tag: "Item" as const, value: "summarize", label: t(h, "channelHeader.summarize") }] : []),
+								{ _tag: "Checkbox", value: "mute", label: t(h, "channelHeader.mute"), checked: props.muted },
+								{ _tag: "Item", value: "copy-link", label: t(h, "channelHeader.copyLink") },
 							],
 						},
 						onEmit: {

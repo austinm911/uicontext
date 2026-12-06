@@ -25,7 +25,7 @@ import {
 	Sort,
 	Value,
 } from "./domain/Record.ts"
-import { localeSource, t } from "./Locale.ts"
+import { localeOf, localeSource, t } from "./Locale.ts"
 
 // The schemas live in the domain; these names stay for code written against this module.
 export { CellState, Item, OptionTone, Outcome, Property, PropertyKind, PropertyOption, Provenance, Sort, Value }
@@ -815,7 +815,8 @@ export const ValueView = <M>(
 		readonly labelEmpty?: boolean
 	},
 ): View.Content<M, never> => {
-	const { property, value, compact, locale } = options
+	const { property, value, compact } = options
+	const locale = localeOf(h, options.locale)
 	if (isComputedKind(property.kind) && property.error !== undefined) {
 		return h.span
 			.attrs({ title: property.error, "aria-label": t(h, "property.errorError", { error: property.error }), ...sx(styles.value, styles.failed) })

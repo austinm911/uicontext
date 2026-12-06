@@ -776,10 +776,10 @@ export const ConnectorCatalog = Html.component({
 					.children(filtered ? t(h, "connect.lengthOfLengthShown", { length: shown.length, length2: props.connectors.length }) : ""),
 			shown.length === 0
 				? EmptyState(h, {
-						title: filtered ? "Nothing matches" : (props.emptyTitle ?? "Nothing to connect yet"),
+						title: filtered ? t(h, "connect.nothingMatches") : (props.emptyTitle ?? t(h, "connect.nothingToConnectYet")),
 						...(filtered
 							? {
-									hint: "Try another name, or clear the filters.",
+									hint: t(h, "connect.tryAnotherNameOr"),
 									actions: [
 										Button(h, { size: "sm" }).on("click", ConnectorCatalogMessage.ClearedFilters()).children(t(h, "connect.clearFilters")),
 									],

@@ -49,7 +49,7 @@ export const QueryView = <M, A, E, R = never>(h: Html.H<M>, result: AsyncResult.
 		if (options.failure !== undefined) return options.failure(error)
 		return h.div.attrs({ role: "alert" }).children(EmptyState(h, {
 			title: sentenceOf(options.copy ?? {}, Option.getOrUndefined(error), "Couldn't load this."),
-			hint: "Check your connection, then try again.",
+			hint: t(h, "queryView.checkYourConnectionThen"),
 			...(options.retry === undefined ? {} : { actions: [Button(h, { size: "sm" }).on("click", options.retry).children(t(h, "queryView.tryAgain"))] }),
 		}))
 	}

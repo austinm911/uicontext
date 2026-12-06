@@ -329,11 +329,11 @@ export const Suggest = Html.component({
 						Popover(h, {
 							id: whyId,
 							open: model.whyOpen,
-							label: `Why ${p.value.label}`,
+							label: t(h, "suggest.whyLabel2", { label: p.value.label }),
 							onOpenChange: (open) => SuggestMessage.ToggledWhy({ open }),
 							children: [
 								h.div.attrs(sx(styles.why)).children(
-									h.div.attrs(sx(styles.whyHead)).children(AiMark(h, { label: p.source ?? "AI" }), t(h, "suggest.suggestsLabel", { label })),
+									h.div.attrs(sx(styles.whyHead)).children(AiMark(h, { label: p.source ?? t(h, "suggest.ai") }), t(h, "suggest.suggestsLabel", { label })),
 									p.reasonLoading === true || (p.reason === undefined && model.whyOpen)
 										? h.span
 												.attrs({ role: "status", ...sx(styles.shimmer) })
@@ -366,7 +366,7 @@ export const Suggest = Html.component({
 					h.div
 						.attrs(sx(styles.cardHead))
 						.children(
-							AiMark(h, { label: p.source ?? "Suggestion" }),
+							AiMark(h, { label: p.source ?? t(h, "suggest.suggestion") }),
 							h.h3.attrs(sx(styles.cardTitle)).children(p.title ?? label),
 						),
 					p.reason !== undefined && h.p.attrs(sx(styles.cardReason)).children(p.reason),
@@ -432,8 +432,8 @@ export const Suggest = Html.component({
 					p.value.glyph !== undefined && GlyphView(h, p.value.glyph),
 					h.span.attrs(sx(styles.label)).children(p.value.label),
 					AiMark(h, {
-						label: "Auto",
-						title: `Applied automatically${p.source === undefined ? "" : ` by ${p.source}`}`,
+						label: t(h, "suggest.auto"),
+						title: t(h, "suggest.appliedAutomaticallyValue", { value: (p.source === undefined ? "" : t(h, "suggest.bySource", { source: p.source })) }),
 					}),
 					...why,
 					waitingOn === null

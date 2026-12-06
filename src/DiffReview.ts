@@ -263,7 +263,7 @@ export const DiffReview = Html.component({
 				props: {
 					id: props.id,
 					agentId: `${props.agentId ?? `review:${props.id}`}:files`,
-					label: props.label ?? "Changes",
+					label: props.label ?? t(h, "diffReview.changes"),
 					files: props.files.map((f) => ({ ...f, comments: markersOf(props.comments, f.path) })),
 					layout: props.layout ?? "unified",
 					can: commenting ? ["comment"] : [],

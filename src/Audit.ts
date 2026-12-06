@@ -659,10 +659,10 @@ export const AuditLog = Html.component({
 			props.entries.length === 0
 				? h.div.attrs(sx(styles.scroller)).children(
 						EmptyState(h, {
-							title: filtering ? "Nothing matches" : (props.emptyTitle ?? "Nothing recorded yet"),
+							title: filtering ? t(h, "audit.nothingMatches") : (props.emptyTitle ?? t(h, "audit.nothingRecordedYet")),
 							...(filtering
 								? {
-										hint: "Try other words or fewer filters.",
+										hint: t(h, "audit.tryOtherWordsOr"),
 										actions: [Button(h, { size: "sm" }).on("click", AuditLogMessage.ClearedFilters()).children(t(h, "audit.clearFilters"))],
 									}
 								: props.emptyHint === undefined
@@ -688,7 +688,7 @@ export const AuditLog = Html.component({
 								h.tbody.children(...rows),
 							),
 						),
-			LoadMore(h, { hasMore: props.hasMore, loadingMore: props.loadingMore, onMore: AuditLogMessage.ClickedMore(), label: "Load older entries", controls: `${base}-table` }),
+			LoadMore(h, { hasMore: props.hasMore, loadingMore: props.loadingMore, onMore: AuditLogMessage.ClickedMore(), label: t(h, "audit.loadOlderEntries"), controls: `${base}-table` }),
 		)
 	},
 })

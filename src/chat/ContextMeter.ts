@@ -121,9 +121,9 @@ export const ContextMeter = Html.component({
 		const id = h.id("context")
 		const free = Math.max(0, usage.limit - used)
 		const parts = [
-			{ key: "system", label: "Instructions and memory", tokens: usage.system, fill: styles.system, swatch: styles.systemSwatch },
-			{ key: "files", label: "Files", tokens: usage.files, fill: styles.files, swatch: styles.filesSwatch },
-			{ key: "conversation", label: "Conversation", tokens: usage.conversation, fill: styles.conversation, swatch: styles.conversationSwatch },
+			{ key: "system", label: t(h, "contextMeter.instructionsAndMemory"), tokens: usage.system, fill: styles.system, swatch: styles.systemSwatch },
+			{ key: "files", label: t(h, "contextMeter.files"), tokens: usage.files, fill: styles.files, swatch: styles.filesSwatch },
+			{ key: "conversation", label: t(h, "contextMeter.conversation"), tokens: usage.conversation, fill: styles.conversation, swatch: styles.conversationSwatch },
 		] as const
 		// the bar draws in thousandths of the limit, so a tiny part still shows as a sliver
 		let x = 0
@@ -163,7 +163,7 @@ export const ContextMeter = Html.component({
 				open: model.open,
 				onOpenChange: (open) => ContextMeterMessage.ToggledPanel({ open }),
 				placement: "top-start",
-				label: "Context window",
+				label: t(h, "contextMeter.contextWindow"),
 				children: [
 					h.div.attrs(sx(styles.panel)).children(
 						h.div.attrs(sx(styles.head)).children(

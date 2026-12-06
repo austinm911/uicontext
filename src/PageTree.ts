@@ -992,7 +992,7 @@ export const PageTree = Html.component({
 										Menu(h, {
 											key: row.key,
 											// the row opens it with Shift+F10, so the tree stays one Tab stop
-											props: { label: `Actions for ${label}`, entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
+											props: { label: t(h, "pageTree.actionsForLabel", { label }), entries: pageMenuEntries(props, page, index, byId), iconOnly: true, icon: "⋯", emphasis: "ghost", size: "xs", tabbable: false },
 											onEmit: only({
 												RequestedPick: ({ value }) => PageTreeMessage.PickedRowAction({ key: row.key, action: value }),
 											}),

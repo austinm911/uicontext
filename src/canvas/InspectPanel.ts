@@ -145,8 +145,8 @@ export const InspectPanel = <M>(h: Html.H<M>, options: {
 			(s.effects ?? []).filter((e) => e.visible !== false).flatMap((e) => spec(e.kind === "blur" ? "Blur" : "Shadow", e.kind === "blur" ? px(e.blur) : `${px(e.x)} ${px(e.y)} ${px(e.blur)} ${px(e.spread)} · ${shadowColor(e.color)}`)),
 		),
 		h.div.attrs(sx(styles.codeHead)).children(
-			SegmentedControl(h, { key: "code", label: "Code", size: "sm", value: options.format, options: [{ value: "css", label: "CSS" }, { value: "jsx", label: "Component" }], onChange: (v) => options.onFormat(v as CodeFormat) }),
-			CopyButton(h, { key: `copy-${options.format}`, props: { value: code, label: "Copy", accessibleName: `Copy ${options.format === "css" ? "CSS" : "component code"}` } }),
+			SegmentedControl(h, { key: "code", label: t(h, "inspectPanel.code"), size: "sm", value: options.format, options: [{ value: "css", label: t(h, "inspectPanel.css") }, { value: "jsx", label: t(h, "inspectPanel.component") }], onChange: (v) => options.onFormat(v as CodeFormat) }),
+			CopyButton(h, { key: `copy-${options.format}`, props: { value: code, label: t(h, "inspectPanel.copy"), accessibleName: `Copy ${options.format === "css" ? "CSS" : "component code"}` } }),
 		),
 		h.pre.attrs({ dir: "ltr", role: "region", "aria-label": options.format === "css" ? t(h, "inspectPanel.css") : t(h, "inspectPanel.componentCode"), tabindex: "0", ...sx(styles.code) }).children(h.code.children(code)),
 	)

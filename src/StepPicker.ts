@@ -483,7 +483,7 @@ export const StepPicker = Html.component({
 		const base = `step-picker-${p.agentId ?? p.for}`.replaceAll(/[^a-zA-Z0-9_-]/gu, "-")
 		const listId = `${base}-results`
 		if (p.status === "loading") {
-			return h.div.attrs(sx(styles.wrap)).children(SkeletonList(h, { label: "Loading apps", shape: "rows", count: 6 }))
+			return h.div.attrs(sx(styles.wrap)).children(SkeletonList(h, { label: t(h, "stepPicker.loadingApps"), shape: "rows", count: 6 }))
 		}
 		const groups = groupsOf(model, p)
 		const active = activeOf(model, p)

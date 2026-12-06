@@ -243,8 +243,8 @@ export const AlignBar = <M>(h: Html.H<M>, options: {
 	h.div.attrs({ role: "toolbar", "aria-label": t(h, "inspector.align"), ...sx(styles.bar) }).children(
 		alignButtons.map(([edge, label, icon]) => h.span.key(edge).children(IconButton(h, { label, icon, onClick: options.onAlign(edge), disabled: options.count === 0 }))),
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.sep) }),
-		IconButton(h, { label: "Distribute horizontal spacing", icon: "distributeX", onClick: options.onDistribute("x"), disabled: options.count < 3 }),
-		IconButton(h, { label: "Distribute vertical spacing", icon: "distributeY", onClick: options.onDistribute("y"), disabled: options.count < 3 }),
+		IconButton(h, { label: t(h, "inspector.distributeHorizontalSpacing"), icon: "distributeX", onClick: options.onDistribute("x"), disabled: options.count < 3 }),
+		IconButton(h, { label: t(h, "inspector.distributeVerticalSpacing"), icon: "distributeY", onClick: options.onDistribute("y"), disabled: options.count < 3 }),
 	)
 
 // --- the nine-point grid --------------------------------------------------------------------------
@@ -264,7 +264,7 @@ export const AlignmentGrid = <M>(h: Html.H<M>, options: {
 	readonly onPick: (x: LayoutAlign, y: LayoutAlign) => M
 	readonly disabled?: boolean
 }) => {
-	const items = places.flatMap((y) => places.map((x) => ({ value: `${x}:${y}`, label: `${placeName[y][0] === "middle" && placeName[x][1] === "centre" ? "Centre" : `${placeName[y][0]} ${placeName[x][1]}`}` })))
+	const items = places.flatMap((y) => places.map((x) => ({ value: `${x}:${y}`, label: `${(placeName[y][0] === "middle" && placeName[x][1] === "centre" ? t(h, "inspector.centre") : `${placeName[y][0]} ${placeName[x][1]}`)}` })))
 	return KitRadioGroup(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: { value: `${options.x}:${options.y}`, items: items.map((i) => ({ value: i.value, disabled: options.disabled === true })), disabled: options.disabled === true, readOnly: false },
@@ -329,11 +329,11 @@ export const SizingControl = <M>(h: Html.H<M>, options: {
 		h.span.attrs({ "aria-hidden": "true", ...sx(styles.axis) }).children(options.axis === "w" ? "W" : "H"),
 		SegmentedControl(h, {
 			key: `sizing-${options.axis}`,
-			label: options.axis === "w" ? "Width sizing" : "Height sizing",
+			label: options.axis === "w" ? t(h, "inspector.widthSizing") : t(h, "inspector.heightSizing"),
 			size: "sm",
 			fullWidth: true,
 			value: options.value,
-			options: (["fixed", "hug", "fill"] as const).map((v) => ({ value: v, label: v === "fixed" ? "Fixed" : v === "hug" ? "Hug" : "Fill", disabled: !options.allow.includes(v) })),
+			options: (["fixed", "hug", "fill"] as const).map((v) => ({ value: v, label: v === "fixed" ? t(h, "inspector.fixed") : (v === "hug" ? t(h, "inspector.hug") : t(h, "inspector.fill")), disabled: !options.allow.includes(v) })),
 			onChange: (value) => options.onPick(value as Sizing),
 		}),
 	)
@@ -374,7 +374,7 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 	const paints = options.paints === null ? [] : [...options.paints].reverse()
 	return InspectorSection(h, {
 		title: options.title,
-		actions: [IconButton(h, { label: `Add ${options.title.toLowerCase()}`, icon: "plus", onClick: options.onAdd, disabled: options.disabled === true })],
+		actions: [IconButton(h, { label: t(h, "inspector.addTitle", { title: options.title.toLowerCase() }), icon: "plus", onClick: options.onAdd, disabled: options.disabled === true })],
 		children: [
 			h.div.attrs(sx(styles.paints)).children(
 				options.paints === null
@@ -395,13 +395,13 @@ export const PaintList = <M>(h: Html.H<M>, options: PaintListOptions<M>) => {
 									RequestedShift: ({ by, live }) => options.onOpacity(paint.id, Math.min(1, Math.max(0, (paint.opacity ?? 1) + by / 100)), live),
 								},
 							}),
-							IconButton(h, { label: visible ? `Hide ${options.title.toLowerCase()}` : `Show ${options.title.toLowerCase()}`, icon: visible ? "eye" : "eyeOff", onClick: options.onToggle(paint.id, !visible), disabled: options.disabled === true }),
-							IconButton(h, { label: `Remove ${options.title.toLowerCase()}`, icon: "minus", onClick: options.onRemove(paint.id), disabled: options.disabled === true }),
+							IconButton(h, { label: visible ? t(h, "inspector.hideTitle", { title: options.title.toLowerCase() }) : t(h, "inspector.showTitle", { title: options.title.toLowerCase() }), icon: visible ? "eye" : "eyeOff", onClick: options.onToggle(paint.id, !visible), disabled: options.disabled === true }),
+							IconButton(h, { label: t(h, "inspector.removeTitle", { title: options.title.toLowerCase() }), icon: "minus", onClick: options.onRemove(paint.id), disabled: options.disabled === true }),
 							Popover(h, {
 								id: popover,
 								open: options.open === paint.id,
 								onOpenChange: (open) => options.onOpen(open ? paint.id : null),
-								label: `${options.title} color`,
+								label: t(h, "inspector.titleColor", { title: options.title }),
 								placement: "bottom-start",
 								style: styles.picker,
 								children: [options.open === paint.id && ColorPicker(h, {
@@ -436,8 +436,8 @@ export const EffectList = <M>(h: Html.H<M>, options: {
 	readonly disabled?: boolean
 }) =>
 	InspectorSection(h, {
-		title: "Effects",
-		actions: [IconButton(h, { label: "Add effect", icon: "plus", onClick: options.onAdd, disabled: options.disabled === true })],
+		title: t(h, "inspector.effects"),
+		actions: [IconButton(h, { label: t(h, "inspector.addEffect"), icon: "plus", onClick: options.onAdd, disabled: options.disabled === true })],
 		children: [h.div.attrs(sx(styles.paints)).children(options.effects.map((effect) => {
 			const visible = effect.visible !== false
 			const field = (name: "x" | "y" | "blur" | "spread", label: string, full: string) => NumberScrubber(h, {
@@ -452,8 +452,8 @@ export const EffectList = <M>(h: Html.H<M>, options: {
 				h.select.attrs({ "aria-label": t(h, "inspector.effect"), ...sx(styles.select) }).disabled(options.disabled === true)
 					.on("change", ({ value }) => options.onKind(effect.id, value as EffectKind))
 					.children((Object.keys(effectNames) as Array<EffectKind>).map((k) => h.option.key(k).attrs({ value: k }).selected(k === effect.kind).children(effectNames[k]))),
-				IconButton(h, { label: visible ? "Hide effect" : "Show effect", icon: visible ? "eye" : "eyeOff", onClick: options.onToggle(effect.id, !visible), disabled: options.disabled === true }),
-				IconButton(h, { label: "Remove effect", icon: "minus", onClick: options.onRemove(effect.id), disabled: options.disabled === true }),
+				IconButton(h, { label: visible ? t(h, "inspector.hideEffect") : t(h, "inspector.showEffect"), icon: visible ? "eye" : "eyeOff", onClick: options.onToggle(effect.id, !visible), disabled: options.disabled === true }),
+				IconButton(h, { label: t(h, "inspector.removeEffect"), icon: "minus", onClick: options.onRemove(effect.id), disabled: options.disabled === true }),
 				h.div.attrs(sx(styles.effectFields)).children(
 					effect.kind === "blur"
 						? [field("blur", "B", "Blur")]
@@ -515,12 +515,12 @@ export const TypeControls = <M>(h: Html.H<M>, options: {
 		]),
 		SegmentedControl(h, {
 			key: `${options.key}-align`,
-			label: "Text alignment",
+			label: t(h, "inspector.textAlignment"),
 			size: "sm",
 			fullWidth: true,
 			value: v.align,
 			disabled: options.disabled === true,
-			options: [{ value: "left", label: "Left" }, { value: "center", label: "Centre" }, { value: "right", label: "Right" }],
+			options: [{ value: "left", label: t(h, "inspector.left") }, { value: "center", label: t(h, "inspector.centre") }, { value: "right", label: t(h, "inspector.right") }],
 			onChange: (value) => options.onAlign(value as TextStyle["align"]),
 		}),
 	)

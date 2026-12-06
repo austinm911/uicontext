@@ -951,7 +951,7 @@ export const FieldEditor = Html.component({
 		const numberFormat = (title: string) =>
 			h.div.key("format").attrs(sx(styles.section)).children(
 				h.div.attrs(sx(styles.sectionHead)).children(h.p.attrs(sx(styles.sectionTitle)).children(title)),
-				FormField(h, { id: id("style"), label: "Show as", group: true }, (field) =>
+				FormField(h, { id: id("style"), label: t(h, "fieldEditor.showAs"), group: true }, (field) =>
 					SegmentedControl(h, {
 						key: "style",
 						field,
@@ -960,10 +960,10 @@ export const FieldEditor = Html.component({
 						value: draft.format.style,
 						disabled: busy,
 						options: [
-							{ value: "number", label: "Number" },
-							{ value: "integer", label: "Integer" },
-							{ value: "percent", label: "Percent" },
-							{ value: "currency", label: "Currency" },
+							{ value: "number", label: t(h, "fieldEditor.number") },
+							{ value: "integer", label: t(h, "fieldEditor.integer") },
+							{ value: "percent", label: t(h, "fieldEditor.percent") },
+							{ value: "currency", label: t(h, "fieldEditor.currency") },
 						],
 						onChange: (value) =>
 							FieldEditorMessage.PickedNumberStyle({
@@ -973,17 +973,17 @@ export const FieldEditor = Html.component({
 				),
 				h.div.attrs(sx(styles.grid2)).children(
 					draft.format.style === "currency" &&
-						FormField(h, { id: id("currency"), label: "Currency" }, (attrs) =>
+						FormField(h, { id: id("currency"), label: t(h, "fieldEditor.currency") }, (attrs) =>
 							selectOf(attrs, draft.format.currency ?? "USD", currencies.map((c) => ({ value: c, label: c })), (currency) =>
 								FieldEditorMessage.PickedCurrency({ currency }),
 							),
 						),
 					draft.format.style !== "integer" &&
-						FormField(h, { id: id("decimals"), label: "Decimals" }, (attrs) =>
+						FormField(h, { id: id("decimals"), label: t(h, "fieldEditor.decimals") }, (attrs) =>
 							selectOf(
 								attrs,
 								draft.format.decimals === undefined ? "auto" : String(draft.format.decimals),
-								[{ value: "auto", label: "Automatic" }, ...[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))],
+								[{ value: "auto", label: t(h, "fieldEditor.automatic") }, ...[0, 1, 2, 3, 4].map((n) => ({ value: String(n), label: String(n) }))],
 								(value) => FieldEditorMessage.PickedDecimals({ decimals: value === "auto" ? null : Number(value) }),
 							),
 						),
@@ -1037,7 +1037,7 @@ export const FieldEditor = Html.component({
 										id: swatchesId,
 										open: model.toneOpen === index,
 										onOpenChange: (open) => FieldEditorMessage.ToggledTonePicker({ index, open }),
-										label: `Color of ${name}`,
+										label: t(h, "fieldEditor.colorOfName", { name }),
 										children: [
 											h.div.attrs({ role: "radiogroup", "aria-label": t(h, "fieldEditor.colorOfName", { name }), ...sx(styles.swatches) }).children(
 												...optionTones.map((t) =>
@@ -1133,7 +1133,7 @@ export const FieldEditor = Html.component({
 					return numberFormat("Number format")
 				case "rating":
 					return h.div.key("rating").attrs(sx(styles.section)).children(
-						FormField(h, { id: id("max"), label: "Most stars" }, (attrs) =>
+						FormField(h, { id: id("max"), label: t(h, "fieldEditor.mostStars") }, (attrs) =>
 							selectOf(
 								attrs,
 								String(ratingMax({ key: "", label: "", kind: "rating", max: draft.max })),
@@ -1151,7 +1151,7 @@ export const FieldEditor = Html.component({
 					)
 				case "relation":
 					return h.div.key("relation").attrs(sx(styles.section)).children(
-						FormField(h, { id: id("target"), label: "Links to", ...errorOf(problems.target) }, (attrs) =>
+						FormField(h, { id: id("target"), label: t(h, "fieldEditor.linksTo"), ...errorOf(problems.target) }, (attrs) =>
 							selectOf(
 								attrs,
 								draft.target,
@@ -1160,7 +1160,7 @@ export const FieldEditor = Html.component({
 								"Pick a collection",
 							),
 						),
-						FormField(h, { id: id("multiple"), label: "Link more than one record", layout: "inline-end" }, (field) =>
+						FormField(h, { id: id("multiple"), label: t(h, "fieldEditor.linkMoreThanOne"), layout: "inline-end" }, (field) =>
 							Switch(h, {
 								checked: draft.multiple,
 								disabled: busy,
@@ -1177,7 +1177,7 @@ export const FieldEditor = Html.component({
 						relations.length === 0
 							? h.p.attrs(sx(styles.hint)).children(t(h, "fieldEditor.aRollupReadsThrough"))
 							: h.div.attrs(sx(styles.grid2)).children(
-									FormField(h, { id: id("rollup-relation"), label: "Relation" }, (attrs) =>
+									FormField(h, { id: id("rollup-relation"), label: t(h, "fieldEditor.relation") }, (attrs) =>
 										selectOf(
 											attrs,
 											draft.rollupRelation,
@@ -1186,7 +1186,7 @@ export const FieldEditor = Html.component({
 											"Pick a relation",
 										),
 									),
-									FormField(h, { id: id("rollup-field"), label: "Field" }, (attrs) =>
+									FormField(h, { id: id("rollup-field"), label: t(h, "fieldEditor.field") }, (attrs) =>
 										selectOf(
 											attrs,
 											draft.rollupField,
@@ -1195,7 +1195,7 @@ export const FieldEditor = Html.component({
 											draft.rollupRelation === "" ? "Pick a relation first" : "Pick a field",
 										),
 									),
-									FormField(h, { id: id("aggregate"), label: "Calculate" }, (attrs) =>
+									FormField(h, { id: id("aggregate"), label: t(h, "fieldEditor.calculate") }, (attrs) =>
 										selectOf(
 											attrs,
 											draft.aggregate,
@@ -1217,7 +1217,7 @@ export const FieldEditor = Html.component({
 					return h.div.key("formula").attrs(sx(styles.section)).children(
 						FormField(
 							h,
-							{ id: id("formula"), label: "Formula", ...errorOf(problems.formula), description: "Refer to a field with prop(\"Name\")." },
+							{ id: id("formula"), label: t(h, "fieldEditor.formula"), ...errorOf(problems.formula), description: "Refer to a field with prop(\"Name\")." },
 							(attrs) =>
 								Textarea(h, { invalid: problems.formula !== undefined, style: styles.code })
 									.attrs({ ...attrs, spellcheck: "false", placeholder: t(h, "fieldEditor.propValuePropProbability"), readonly: busy ? "" : undefined })
@@ -1237,7 +1237,7 @@ export const FieldEditor = Html.component({
 											.children(f.label),
 									),
 							),
-						FormField(h, { id: id("result"), label: "Gives", group: true }, (field) =>
+						FormField(h, { id: id("result"), label: t(h, "fieldEditor.gives"), group: true }, (field) =>
 							SegmentedControl(h, {
 								key: "result",
 								field,
@@ -1272,7 +1272,7 @@ export const FieldEditor = Html.component({
 		const body = DialogBody(h, [
 					h.div.attrs(sx(styles.body)).children(
 						h.div.attrs(sx(styles.row)).children(
-							FormField(h, { id: id("name"), label: "Name", ...errorOf(problems.name) }, (attrs) =>
+							FormField(h, { id: id("name"), label: t(h, "fieldEditor.name"), ...errorOf(problems.name) }, (attrs) =>
 								Input(h, { invalid: problems.name !== undefined, style: styles.compact })
 									.attrs({
 										...attrs,
@@ -1285,7 +1285,7 @@ export const FieldEditor = Html.component({
 									.value(draft.name)
 									.on("input", ({ value }) => FieldEditorMessage.UpdatedName({ name: value })),
 							),
-							FormField(h, { id: id("kind"), label: "Type", group: true }, () =>
+							FormField(h, { id: id("kind"), label: t(h, "fieldEditor.type"), group: true }, () =>
 								Menu(h, {
 									key: "kind",
 									props: {
@@ -1303,7 +1303,7 @@ export const FieldEditor = Html.component({
 								}),
 							),
 						),
-						FormField(h, { id: id("description"), label: "Description" }, (attrs) =>
+						FormField(h, { id: id("description"), label: t(h, "fieldEditor.description") }, (attrs) =>
 							Input(h, { style: styles.compact })
 								.attrs({
 									...attrs,

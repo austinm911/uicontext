@@ -1083,7 +1083,7 @@ export const TimeGrid = Html.component({
 				),
 				h.div.attrs(sx(styles.views)).children(SegmentedControl(h, {
 					key: narrow ? "views-phone" : "views",
-					label: "View",
+					label: t(h, "timeGrid.view"),
 					size: "sm",
 					value: props.view,
 					options: TimeGridView.literals.map((value) => ({ value, label: viewLabels[value] })),

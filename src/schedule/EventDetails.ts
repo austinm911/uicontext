@@ -191,7 +191,7 @@ export const EventPopover = <M, X extends View.Children<M> = []>(h: Html.H<M>, o
 					Icon(h, "people"),
 					h.div.attrs(sx(pop.guests)).children(
 						h.span.children(`${guests.length} ${(plural.select(guests.length) === "one" ? t(h, "eventDetails.guest") : t(h, "eventDetails.guests"))}`, answered === "" ? "" : h.span.attrs(sx(pop.muted)).children(` · ${answered}`)),
-						AvatarGroup(h, { key: `guests-${o.id}`, props: { label: "Guests", people: guests.map((g) => ({ id: g.id, name: g.name })), max: 6, size: "sm" } }),
+						AvatarGroup(h, { key: `guests-${o.id}`, props: { label: t(h, "eventDetails.guests2"), people: guests.map((g) => ({ id: g.id, name: g.name })), max: 6, size: "sm" } }),
 					),
 				),
 				event.description !== undefined && event.description !== "" && h.div.attrs(sx(pop.row)).children(Icon(h, "notes"), h.p.attrs(sx(pop.notes)).children(event.description)),
@@ -488,28 +488,28 @@ export const EventEditor = Html.component({
 			key: "event-editor",
 			open: props.open,
 			onOpenChange: () => EventEditorMessage.RequestedCloseDialog(),
-			title: props.isNew ? "New event" : "Edit event",
+			title: props.isNew ? t(h, "eventDetails.newEvent") : t(h, "eventDetails.editEvent"),
 			size: "md",
 			children: [
 				h.form.attrs({ novalidate: "", id: `${id}-form`, ...sx(ed.frame) })
 					.on("submit", EventEditorMessage.SubmittedForm(), { preventDefault: true })
 					.children(h.div.attrs(sx(ed.form)).children(
-						FormField(h, { id: `${id}-name`, label: "Title", ...(problems.title === undefined ? {} : { error: problems.title }) }, (attrs) =>
+						FormField(h, { id: `${id}-name`, label: t(h, "eventDetails.title"), ...(problems.title === undefined ? {} : { error: problems.title }) }, (attrs) =>
 							Input(h, { invalid: problems.title !== undefined, style: ed.titleInput }).attrs({ ...attrs, value: draft.title, placeholder: t(h, "eventDetails.designReview"), autocomplete: "off", autofocus: props.isNew ? "" : undefined })
 								.on("input", ({ value }) => EventEditorMessage.ChangedTitle({ value }))),
 						h.div.attrs(sx(ed.when)).children(
-							Switch(h, { checked: draft.allDay, label: "All day", size: "sm", onToggle: (checked) => EventEditorMessage.ToggledAllDay({ checked }) }),
+							Switch(h, { checked: draft.allDay, label: t(h, "eventDetails.allDay"), size: "sm", onToggle: (checked) => EventEditorMessage.ToggledAllDay({ checked }) }),
 							draft.allDay
 								? h.div.attrs(sx(ed.pair)).children(
-									DatePicker(h, { key: "start-day", props: { label: "Starts", value: day, today, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-start-day` }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedStartDay({ value }) } }),
-									DatePicker(h, { key: "end-day", props: { label: "Ends", value: draft.end.slice(0, 10), today, min: day, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-end-day`, error: problems.end ?? null }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedEndDay({ value }) } }),
+									DatePicker(h, { key: "start-day", props: { label: t(h, "eventDetails.starts"), value: day, today, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-start-day` }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedStartDay({ value }) } }),
+									DatePicker(h, { key: "end-day", props: { label: t(h, "eventDetails.ends"), value: draft.end.slice(0, 10), today, min: day, ...given("locale", localeOf(h, props.locale)), clearable: false, id: `${id}-end-day`, error: problems.end ?? null }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedEndDay({ value }) } }),
 								)
 								: h.div.attrs(sx(ed.pair)).children(
-									DateTimePicker(h, { key: "start", props: { label: "Starts", value: draft.start, timeZone: draft.timeZone, now: props.now, zonePicker: true, step: 15, id: `${id}-start`, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value, timeZone }) => EventEditorMessage.PickedStart({ value, timeZone }) } }),
-									DateTimePicker(h, { key: "end", props: { label: "Ends", value: draft.end, timeZone: draft.timeZone, now: props.now, step: 15, min: day, id: `${id}-end`, error: problems.end ?? null, localZone: draft.timeZone, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedEnd({ value }) } }),
+									DateTimePicker(h, { key: "start", props: { label: t(h, "eventDetails.starts"), value: draft.start, timeZone: draft.timeZone, now: props.now, zonePicker: true, step: 15, id: `${id}-start`, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value, timeZone }) => EventEditorMessage.PickedStart({ value, timeZone }) } }),
+									DateTimePicker(h, { key: "end", props: { label: t(h, "eventDetails.ends"), value: draft.end, timeZone: draft.timeZone, now: props.now, step: 15, min: day, id: `${id}-end`, error: problems.end ?? null, localZone: draft.timeZone, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedEnd({ value }) } }),
 								),
 						),
-						FormField(h, { id: `${id}-repeat`, label: "Repeat", ...(preview !== undefined && draft.repeat === "custom" ? { description: describeRecurrence(preview, day, localeOf(h, props.locale)) } : {}) }, (attrs) =>
+						FormField(h, { id: `${id}-repeat`, label: t(h, "eventDetails.repeat"), ...(preview !== undefined && draft.repeat === "custom" ? { description: describeRecurrence(preview, day, localeOf(h, props.locale)) } : {}) }, (attrs) =>
 							Select(h).attrs({ ...attrs, value: draft.repeat }).on("change", ({ value }) => EventEditorMessage.PickedRepeat({ value })).children(
 								RepeatChoice.literals.map((value) => h.option.key(value).attrs({ value, selected: draft.repeat === value ? "" : undefined }).children(repeatLabels[value])),
 							)),
@@ -543,28 +543,28 @@ export const EventEditor = Html.component({
 									h.span.key("times").children(draft.count === 1 ? t(h, "eventDetails.time") : t(h, "eventDetails.times2")),
 								],
 							),
-							draft.ends === "on" && DatePicker(h, { key: "until", props: { label: "Last day", value: draft.until, today, min: day, clearable: false, id: `${id}-until`, error: problems.until ?? null, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedUntil({ value }) } }),
+							draft.ends === "on" && DatePicker(h, { key: "until", props: { label: t(h, "eventDetails.lastDay"), value: draft.until, today, min: day, clearable: false, id: `${id}-until`, error: problems.until ?? null, ...given("locale", localeOf(h, props.locale)) }, onEmit: { RequestedChange: ({ value }) => EventEditorMessage.PickedUntil({ value }) } }),
 						),
 						TagInput(h, {
 							key: "guests",
-							props: { label: "Guests", tags: draft.guests, kind: "email", placeholder: "Add people by email", suggestions: (props.people ?? []).flatMap((p) => (p.email === undefined ? [] : [p.email])) },
+							props: { label: t(h, "eventDetails.guests2"), tags: draft.guests, kind: "email", placeholder: t(h, "eventDetails.addPeopleByEmail"), suggestions: (props.people ?? []).flatMap((p) => (p.email === undefined ? [] : [p.email])) },
 							onEmit: { RequestedTags: ({ tags }) => EventEditorMessage.RequestedGuests({ tags }) },
 						}),
-						FormField(h, { id: `${id}-location`, label: "Location", optional: true }, (attrs) =>
+						FormField(h, { id: `${id}-location`, label: t(h, "eventDetails.location"), optional: true }, (attrs) =>
 							Input(h).attrs({ ...attrs, value: draft.location, placeholder: t(h, "eventDetails.roomOrAnAddress"), autocomplete: "off" }).on("input", ({ value }) => EventEditorMessage.ChangedLocation({ value }))),
-						FormField(h, { id: `${id}-video`, label: "Video call", optional: true, ...(problems.video === undefined ? {} : { error: problems.video }) }, (attrs) =>
+						FormField(h, { id: `${id}-video`, label: t(h, "eventDetails.videoCall"), optional: true, ...(problems.video === undefined ? {} : { error: problems.video }) }, (attrs) =>
 							h.div.attrs(sx(ed.videoRow)).children(
 								Input(h, { invalid: problems.video !== undefined, style: ed.grow }).attrs({ ...attrs, type: "url", inputmode: "url", value: draft.video, placeholder: t(h, "eventDetails.https"), autocomplete: "off" }).on("input", ({ value }) => EventEditorMessage.ChangedVideo({ value })),
 								draft.video === "" && h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", EventEditorMessage.ClickedAddVideo()).children(t(h, "eventDetails.addLink")),
 							)),
-						FormField(h, { id: `${id}-color`, label: "Color", group: true }, (field) =>
+						FormField(h, { id: `${id}-color`, label: t(h, "eventDetails.color"), group: true }, (field) =>
 							h.div.attrs({ role: "radiogroup", "aria-labelledby": field["aria-labelledby"], ...sx(ed.colors) }).children(
 								eventColors.map((c) => h.button.key(c).attrs({
 									type: "button", role: "radio", "aria-checked": draft.color === c ? "true" : "false", "aria-label": c, title: c,
 									...sx(ed.color, swatches[c], draft.color === c && ed.colorOn),
 								}).on("click", EventEditorMessage.PickedColor({ value: c }))),
 							)),
-						FormField(h, { id: `${id}-notes`, label: "Notes", optional: true }, (attrs) =>
+						FormField(h, { id: `${id}-notes`, label: t(h, "eventDetails.notes"), optional: true }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, value: draft.description, rows: "3", placeholder: t(h, "eventDetails.agendaLinksWhatTo") }).on("input", ({ value }) => EventEditorMessage.ChangedDescription({ value }))),
 						props.error !== undefined && props.error !== null && h.p.attrs({ role: "alert", ...sx(ed.error) }).children(props.error),
 					)),

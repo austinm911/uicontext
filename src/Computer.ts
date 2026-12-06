@@ -466,9 +466,9 @@ export const ComputerView = Html.component({
 			p.stateLabel !== undefined
 				? { tone: state.tone, label: p.stateLabel }
 				: p.control === "offered" && running(p)
-					? { tone: "warning", label: "Needs you" }
+					? { tone: "warning", label: t(h, "computer.needsYou") }
 					: p.control === "person" && running(p)
-						? { tone: "accent", label: "You have control" }
+						? { tone: "accent", label: t(h, "computer.youHaveControl2") }
 						: state
 		// the dialog keeps its words while it fades out
 		const takeShown = model.confirmingTake || (model.confirming === null && model.shown === "take")
@@ -509,21 +509,21 @@ export const ComputerView = Html.component({
 			const title = (fallback: string) => p.stateLabel ?? fallback
 			switch (p.state) {
 				case "unassigned":
-					return { title: title(state.label), text: p.reason ?? "A computer is set up the first time an agent needs one.", spin: false }
+					return { title: title(state.label), text: p.reason ?? t(h, "computer.aComputerIsSet"), spin: false }
 				case "booting":
 					return { title: title("Starting the computer…"), text: p.reason, spin: true }
 				case "asleep":
-					return { title: title(state.label), text: p.reason ?? "It wakes when the agent has work.", spin: false }
+					return { title: title(state.label), text: p.reason ?? t(h, "computer.itWakesWhenThe"), spin: false }
 				case "maintenance":
 					return { title: title(state.label), text: p.reason, spin: true }
 				case "reconnecting":
-					return { title: title("Reconnecting…"), text: p.reason ?? "The view dropped. The agent keeps working.", spin: true }
+					return { title: title("Reconnecting…"), text: p.reason ?? t(h, "computer.theViewDroppedThe"), spin: true }
 				case "offline":
-					return { title: title("Lost connection"), text: p.reason ?? "This view can't reach the computer.", spin: false }
+					return { title: title("Lost connection"), text: p.reason ?? t(h, "computer.thisViewCanT"), spin: false }
 				case "ended":
 					return { title: title("Session ended"), text: p.reason, spin: false }
 				default:
-					return source === null ? { title: "Nothing on screen yet", text: p.reason, spin: false } : undefined
+					return source === null ? { title: t(h, "computer.nothingOnScreenYet"), text: p.reason, spin: false } : undefined
 			}
 		})()
 
@@ -685,11 +685,11 @@ export const ComputerView = Html.component({
 				),
 			ConfirmDialog(h, {
 				open: model.confirmingTake || model.confirming !== null,
-				title: takeShown ? "Take control from the agent?" : (confirming?.confirm?.title ?? ""),
+				title: takeShown ? t(h, "computer.takeControlFromThe") : (confirming?.confirm?.title ?? ""),
 				description: takeShown
 					? "The agent stops where it is until you hand control back."
 					: (confirming?.confirm?.description ?? ""),
-				confirmLabel: takeShown ? "Take control" : (confirming?.label ?? "Confirm"),
+				confirmLabel: takeShown ? t(h, "computer.takeControl") : (confirming?.label ?? t(h, "computer.confirm")),
 				onCancel: ComputerViewMessage.ClickedCancel(),
 				onConfirm: takeShown ? ComputerViewMessage.ConfirmedTakeControl() : ComputerViewMessage.ConfirmedAction(),
 			}),

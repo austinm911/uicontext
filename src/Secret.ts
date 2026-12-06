@@ -716,7 +716,7 @@ export const SecretField = Html.component({
 						props.cancel !== undefined
 							? { label: props.cancel.label, message: SecretFieldMessage.ClickedCancel() }
 							: saved !== null
-								? { label: "Cancel", message: SecretFieldMessage.ClickedCancel() }
+								? { label: t(h, "secret.cancel"), message: SecretFieldMessage.ClickedCancel() }
 								: undefined,
 				}),
 			state === "confirming-remove" &&
@@ -987,8 +987,8 @@ export const Vault = Html.component({
 			props.items.length === 0
 				? h.div.attrs(sx(styles.list)).children(
 						EmptyState(h, {
-							title: props.emptyTitle ?? "Nothing saved yet",
-							hint: props.emptyHint ?? "Saved secrets show here by name. Their values can't be viewed.",
+							title: props.emptyTitle ?? t(h, "secret.nothingSavedYet"),
+							hint: props.emptyHint ?? t(h, "secret.savedSecretsShowHere"),
 						}),
 					)
 				: h.ul.attrs(sx(styles.list)).children(
@@ -1078,7 +1078,7 @@ export const Vault = Html.component({
 											attempt: model.attempt,
 											onSubmit: (fields) => VaultMessage.SubmittedReplace({ id: item.id, values: redact(fields) }),
 											onReveal: VaultMessage.ToggledReveal(),
-											onCancel: { label: "Cancel", message: VaultMessage.ClickedCancel() },
+											onCancel: { label: t(h, "secret.cancel"), message: VaultMessage.ClickedCancel() },
 										}),
 									rotating &&
 										confirmRemove(h, {

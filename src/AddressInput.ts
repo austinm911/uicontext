@@ -270,14 +270,14 @@ export const AddressInput = Html.component({
 					Autocomplete(h, {
 						key: `line1-${a.country}`,
 						props: {
-							label: "Address",
+							label: t(h, "addressInput.address"),
 							value: a.line1,
 							suggestions: (props.suggestions ?? []).map((s) => ({ value: s.id, label: s.label })),
 							remote: true,
 							loading: props.looking === true,
-							placeholder: a.country === "JP" ? "Block and building" : "Street and number",
+							placeholder: a.country === "JP" ? t(h, "addressInput.blockAndBuilding") : t(h, "addressInput.streetAndNumber"),
 							autocomplete: autofill.line1,
-							empty: "No addresses found; keep typing, or fill in the rest yourself",
+							empty: t(h, "addressInput.noAddressesFoundKeep"),
 						},
 						onEmit: { Changed: ({ value }) => AddressInputMessage.ChangedLine1({ text: value }) },
 					}),

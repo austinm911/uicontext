@@ -263,7 +263,7 @@ export const AppFrame = <
 	)
 	return AppShell(h, {
 		props: {
-			label: `${app.name} navigation`, agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
+			label: t(h, "appFrame.nameNavigation", { name: app.name }), agentId: options.agentId, panelOpen: panel?.open === true, panelLabel: panel?.label ?? "Panel",
 			...(options.mainLabel === undefined ? {} : { mainLabel: options.mainLabel }),
 			...(options.storageKey === undefined ? {} : { storageKey: options.storageKey }),
 			...(options.shortcuts === undefined ? {} : { shortcuts: options.shortcuts }),
@@ -340,7 +340,7 @@ export const PageBar = <M, const A extends View.Input<M, unknown> = never>(
 	return h.header.attrs(sx(frame.bar)).children(
 		options.sidebarId === undefined
 			? trail
-			: h.div.attrs(sx(frame.lead)).children(SidebarButton(h, { sidebarId: options.sidebarId, label: "Show navigation" }), trail),
+			: h.div.attrs(sx(frame.lead)).children(SidebarButton(h, { sidebarId: options.sidebarId, label: t(h, "appFrame.showNavigation") }), trail),
 		options.actions !== undefined && h.div.attrs(sx(frame.actions)).children(options.actions),
 	)
 }

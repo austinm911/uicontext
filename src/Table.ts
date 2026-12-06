@@ -1651,7 +1651,7 @@ export const Table = Html.component({
 					: `${why} ${bad.length} of ${edits.length} cells kept their values.`
 			return step
 				.evolve({ said })
-				.send(ToastProvider, showToast({ id: `${verb}:${model.nonce}.${model.seq}`, title: `Couldn't ${verb} every cell`, description: said, variant: "danger" }))
+				.send(ToastProvider, showToast({ id: `${verb}:${model.nonce}.${model.seq}`, title: t($, "table.couldnTVerbEvery", { verb }), description: said, variant: "danger" }))
 		}
 
 		/** puts the newest batch back (undo), or applies the newest undone one again (redo) */
@@ -2376,7 +2376,7 @@ export const Table = Html.component({
 					: editingValue === choice
 		const menuItems: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> = [
 			...(menuOpen && !multi && !rating && editingProperty.empty !== undefined && !isEmpty(editingValue)
-				? [{ value: NONE, label: editingProperty.empty ?? `No ${editingProperty.label.toLowerCase()}` }]
+				? [{ value: NONE, label: editingProperty.empty ?? t(h, "table.noLabel", { label: editingProperty.label.toLowerCase() }) }]
 				: []),
 			...menuOptions.map((o) => ({ value: o.value, label: o.label, checked: isChosen(o.value) })),
 		]
@@ -2572,7 +2572,7 @@ export const Table = Html.component({
 								id: h.id("column-menu", column.key),
 								open: model.columnMenu === column.key,
 								onOpenChange: (open) => TableMessage.ToggledColumnMenu({ key: column.key, open }),
-								label: `${column.property.label} column`,
+								label: t(h, "table.labelColumn", { label: column.property.label }),
 								children: [
 									...columnActions.map((a, index) =>
 										h.button
@@ -3050,7 +3050,7 @@ export const Table = Html.component({
 										h.div.attrs(sx(slot.fallback)).children(EmptyState(
 											h,
 											props.empty?.hint === undefined
-												? { title: props.empty?.title ?? "No rows", variant: "compact" }
+												? { title: props.empty?.title ?? t(h, "table.noRows"), variant: "compact" }
 												: { title: props.empty.title, hint: props.empty.hint, variant: "compact" },
 										)),
 									props.create !== undefined &&

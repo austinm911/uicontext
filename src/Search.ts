@@ -591,13 +591,11 @@ export const Search = Html.component({
 					? recentList
 					: props.hint !== undefined && h.p.attrs(sx(styles.hint)).children(props.hint)
 				: props.status === "loading" && props.results.length === 0
-					? SkeletonList(h, { label: "Searching", shape: "rows", count: 4 })
+					? SkeletonList(h, { label: t(h, "search.searching2"), shape: "rows", count: 4 })
 					: props.status === "ready" && props.results.length === 0
 						? EmptyState(h, {
-								title: `No results for “${props.query}”`,
-								hint: selected.length > 0
-									? "Search only shows what you can open. Try other words, or every source."
-									: "Search only shows what you can open. Try other words.",
+								title: t(h, "search.noResultsForQuery", { query: props.query }),
+								hint: selected.length > 0 ? t(h, "search.searchOnlyShowsWhat") : t(h, "search.searchOnlyShowsWhat2"),
 								heading: "p",
 							})
 						: h.ul

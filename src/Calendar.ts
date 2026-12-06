@@ -638,8 +638,8 @@ export const Calendar = Html.component({
 		const date = dateProperty(props)
 		if (date === undefined) {
 			return EmptyState(h, {
-				title: "No date field",
-				hint: "A calendar places records on a date field. Add one to see these records by date.",
+				title: t(h, "calendar.noDateField"),
+				hint: t(h, "calendar.aCalendarPlacesRecords"),
 			})
 		}
 		const today = props.today ?? model.today

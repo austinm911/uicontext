@@ -360,7 +360,7 @@ export const InlineDatabase = Html.component({
 						h.div.attrs(sx(styles.viewMenu)).children(
 							Menu(h, {
 								props: {
-									label: current?.label ?? "Views",
+									label: current?.label ?? t(h, "inlineDatabase.views"),
 									// the views are one choice: the menu marks the one shown, for sight and for screen readers
 									entries: [{ _tag: "Radio" as const, group: "view", value: p.view, options: p.views.map((v) => ({ value: v.id, label: v.label })) }],
 									emphasis: "ghost",

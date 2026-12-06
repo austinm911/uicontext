@@ -194,7 +194,7 @@ export const Treemap = <M>(h: Html.H<M>, options: TreemapOptions<M>) => {
 	const read = (item: TreemapItem) => `${formatValue(item.value, options.format, localeOf(h, options.locale))}, ${formatValue(total <= 0 ? 0 : item.value / total, { style: "percent", digits: 1 }, localeOf(h, options.locale))}`
 	const groupLabel = (item: TreemapItem) => groups.find((g) => g.id === item.group)?.label
 	return h.figure.attrs({ "aria-label": options.label, ...sx(styles.root, options.style) }).children(
-		groups.length > 0 && Legend(h, { label: `${options.label} groups`, entries: groups.map((g, i) => ({ id: g.id, label: g.label, color: g.color, index: i, shape: "box", hidden: false })) }),
+		groups.length > 0 && Legend(h, { label: t(h, "treemap.labelGroups", { label: options.label }), entries: groups.map((g, i) => ({ id: g.id, label: g.label, color: g.color, index: i, shape: "box", hidden: false })) }),
 		h.ul.attrs({ "aria-label": options.label, ...sx(styles.box, styles.height(`${options.height ?? 320}px`)) }).children(
 			tiles.map((tile) => {
 				const { color: c, index } = groupIndex(tile.item, order.get(tile.item.id) ?? 0)

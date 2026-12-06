@@ -177,7 +177,7 @@ export const ScatterChart = Html.component({
 			status,
 			height,
 			empty: all.length === 0,
-			emptyText: props.emptyText ?? "Nothing to plot yet.",
+			emptyText: props.emptyText ?? t(h, "scatter.nothingToPlotYet"),
 			error: props.error,
 			retry: Message.ClickedRetry(),
 			...(everyHidden ? { allHidden: Message.ToggledSeries({ id: props.series[0]?.id ?? "" }) } : {}),
@@ -190,7 +190,7 @@ export const ScatterChart = Html.component({
 		]
 		const many = props.series.length > 1
 		const table: TableData = {
-			caption: `${props.label}: ${props.y.label} against ${props.x.label}.`,
+			caption: t(h, "scatter.labelLabelAgainstLabel2", { label: props.label, label2: props.y.label, label3: props.x.label }),
 			columns: [many ? "Point" : "Name", ...(many ? ["Group"] : []), props.x.label, props.y.label, ...(props.size === undefined ? [] : [props.size.label])],
 			rows: props.series.flatMap((s) =>
 				s.points.map((p) => ({
@@ -204,7 +204,7 @@ export const ScatterChart = Html.component({
 			.on("click", Message.ClickedTableToggle())
 			.children(model.table ? t(h, "scatter.viewAsChart") : t(h, "scatter.viewAsTable"))
 		const legend = many && Legend(h, {
-			label: `${props.label} groups`,
+			label: t(h, "scatter.labelGroups", { label: props.label }),
 			entries: props.series.map((s, i) => ({ id: s.id, label: s.label, color: s.color, index: i, shape: "box", hidden: model.hidden.includes(s.id) })),
 			toggle: (id) => Message.ToggledSeries({ id }),
 		})

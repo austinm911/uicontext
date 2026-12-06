@@ -752,7 +752,7 @@ export const PageTitle = Html.component({
 					id: iconPicker,
 					open: model.picker === "icon",
 					onOpenChange: (open) => PageTitleMessage.ToggledPicker({ picker: "icon", open }),
-					label: "Choose an icon",
+					label: t(h, "pageTitle.chooseAnIcon"),
 					style: styles.picker,
 					children: [
 						h.div.attrs(sx(styles.pickerHead)).children(
@@ -808,7 +808,7 @@ export const PageTitle = Html.component({
 					id: coverPicker,
 					open: model.picker === "cover",
 					onOpenChange: (open) => PageTitleMessage.ToggledPicker({ picker: "cover", open }),
-					label: "Choose a cover",
+					label: t(h, "pageTitle.chooseACover"),
 					placement: "bottom-end",
 					style: styles.picker,
 					children: [

@@ -1002,7 +1002,7 @@ export const FilterBar = Html.component({
 						id,
 						open: model.open === popover,
 						onOpenChange: (open) => FilterBarMessage.ToggledPopover({ popover, open }),
-						label: `${property.label} filter`,
+						label: t(h, "filter.labelFilter", { label: property.label }),
 						children: [
 							h.div.attrs(sx(styles.panel)).children(
 								h.p.attrs(sx(styles.panelTitle)).children(property.label),
@@ -1102,7 +1102,7 @@ export const FilterBar = Html.component({
 						id: pickerId,
 						open: model.open === popover,
 						onOpenChange: (open) => FilterBarMessage.ToggledPopover({ popover, open }),
-						label: `Add a filter to group ${g + 1}`,
+						label: t(h, "filter.addAFilterTo", { g: g + 1 }),
 						children: [propertyPicker(g)],
 					}),
 					h.button
@@ -1143,7 +1143,7 @@ export const FilterBar = Html.component({
 					id: addId,
 					open: model.open === "add",
 					onOpenChange: (open) => FilterBarMessage.ToggledPopover({ popover: "add", open }),
-					label: "Add a filter",
+					label: t(h, "filter.addAFilter2"),
 					children: [propertyPicker(undefined)],
 				}),
 				parts > 0 &&
@@ -1173,7 +1173,7 @@ export const FilterBar = Html.component({
 							id: saveId,
 							open: model.open === "save",
 							onOpenChange: (open) => FilterBarMessage.ToggledPopover({ popover: "save", open }),
-							label: "Save as a new view",
+							label: t(h, "filter.saveAsANew"),
 							children: [
 								h.form
 									.attrs({ "aria-busy": saving ? "true" : undefined, ...sx(styles.panel) })
@@ -2048,7 +2048,7 @@ export const ViewToolbar = Html.component({
 			{
 				_tag: "Radio",
 				group: "sort-field",
-				label: "Sort by",
+				label: t(h, "filter.sortBy"),
 				value: primary?.key ?? null,
 				options: [TITLE_FIELD, ...props.fields.filter(sortable)].map((f) => ({ value: f.key, label: f.label })),
 			},
@@ -2056,29 +2056,29 @@ export const ViewToolbar = Html.component({
 			{
 				_tag: "Radio",
 				group: "sort-direction",
-				label: "Order",
+				label: t(h, "filter.order"),
 				value: primary?.direction ?? null,
 				options: [
-					{ value: "asc", label: "Ascending", disabled: primary === undefined },
-					{ value: "desc", label: "Descending", disabled: primary === undefined },
+					{ value: "asc", label: t(h, "filter.ascending"), disabled: primary === undefined },
+					{ value: "desc", label: t(h, "filter.descending"), disabled: primary === undefined },
 				],
 			},
 			{ _tag: "Separator" },
-			{ _tag: "Item", value: "clear-sort", label: "Clear sort", disabled: view.sort.length === 0 },
+			{ _tag: "Item", value: "clear-sort", label: t(h, "filter.clearSort"), disabled: view.sort.length === 0 },
 		]
 
 		const groupEntries: ReadonlyArray<MenuEntry> = [
 			{
 				_tag: "Radio",
 				group: "group",
-				label: "Group by",
+				label: t(h, "filter.groupBy"),
 				value: view.groupBy ?? "none",
-				options: [{ value: "none", label: "None" }, ...groupFields.map((f) => ({ value: f.key, label: f.label }))],
+				options: [{ value: "none", label: t(h, "filter.none") }, ...groupFields.map((f) => ({ value: f.key, label: f.label }))],
 			},
 		]
 
 		const fieldEntries: ReadonlyArray<MenuEntry> = [
-			{ _tag: "Label", label: "Shown in this view" },
+			{ _tag: "Label", label: t(h, "filter.shownInThisView") },
 			...props.fields.map(
 				(f): MenuEntry => ({
 					_tag: "Checkbox",
@@ -2088,22 +2088,22 @@ export const ViewToolbar = Html.component({
 				}),
 			),
 			{ _tag: "Separator" },
-			{ _tag: "Item", value: "show-all", label: "Show all", disabled: hiddenCount === 0 },
-			{ _tag: "Item", value: "hide-all", label: "Hide all", disabled: hiddenCount === props.fields.length },
+			{ _tag: "Item", value: "show-all", label: t(h, "filter.showAll"), disabled: hiddenCount === 0 },
+			{ _tag: "Item", value: "hide-all", label: t(h, "filter.hideAll"), disabled: hiddenCount === props.fields.length },
 			...(canEditFields
 				? ([
 						{ _tag: "Separator" },
 						{
 							_tag: "Submenu",
 							value: "edit-field",
-							label: "Edit field",
+							label: t(h, "filter.editField"),
 							entries: props.fields.map((f) => ({
 								_tag: "Item" as const,
 								value: `edit:${f.key}`,
 								label: `${kindGlyph[f.kind]}  ${f.label}`,
 							})),
 						},
-						{ _tag: "Item", value: "new-field", label: "+ New field" },
+						{ _tag: "Item", value: "new-field", label: t(h, "filter.newField") },
 					] satisfies ReadonlyArray<MenuEntry>)
 				: []),
 		]
@@ -2139,7 +2139,7 @@ export const ViewToolbar = Html.component({
 					open: model.naming,
 					placement: "bottom-end",
 					onOpenChange: (open) => ViewToolbarMessage.ToggledSaveAs({ open }),
-					label: "Save as a new view",
+					label: t(h, "filter.saveAsANew"),
 					children: [
 						h.form
 							.attrs({ "aria-busy": saving ? "true" : undefined, ...sx(bar.panel) })
@@ -2181,23 +2181,23 @@ export const ViewToolbar = Html.component({
 			Menu(h, {
 				key: "view-options",
 				props: {
-					label: `${active.label} options`,
+					label: t(h, "filter.labelOptions", { label: active.label }),
 					iconOnly: true,
 					emphasis: "ghost",
 					size: "sm",
 					align: "end",
 					entries: [
-						{ _tag: "Item", value: "rename-view", label: "Rename" },
-						{ _tag: "Item", value: "duplicate-view", label: "Duplicate" },
+						{ _tag: "Item", value: "rename-view", label: t(h, "filter.rename") },
+						{ _tag: "Item", value: "duplicate-view", label: t(h, "filter.duplicate") },
 						...(allows(props.can, "shareViews")
 							? [
 									active.shared === true
-										? ({ _tag: "Item", value: "unshare-view", label: "Make private" } as const)
-										: ({ _tag: "Item", value: "share-view", label: "Share with everyone" } as const),
+										? ({ _tag: "Item", value: "unshare-view", label: t(h, "filter.makePrivate") } as const)
+										: ({ _tag: "Item", value: "share-view", label: t(h, "filter.shareWithEveryone") } as const),
 								]
 							: []),
 						{ _tag: "Separator" },
-						{ _tag: "Item", value: "delete-view", label: "Delete view", tone: "danger" },
+						{ _tag: "Item", value: "delete-view", label: t(h, "filter.deleteView"), tone: "danger" },
 					],
 				},
 				onEmit: menuEvents({
@@ -2238,7 +2238,7 @@ export const ViewToolbar = Html.component({
 					open: model.displaying === true,
 					placement: "bottom-end",
 					onOpenChange: (open) => ViewToolbarMessage.ToggledDisplayPanel({ open }),
-					label: "Display options",
+					label: t(h, "filter.displayOptions"),
 					style: bar.sortPopover,
 					children: [
 						h.div.attrs(sx(bar.panel, bar.displayPanel)).children(
@@ -2308,7 +2308,7 @@ export const ViewToolbar = Html.component({
 				h.div.key("layout-wide").attrs(sx(alone ? bar.wideAlone : bar.wide)).children(
 					SegmentedControl(h, {
 						key: "layout",
-						label: "Layout",
+						label: t(h, "filter.layout"),
 						size: "sm",
 						value: view.layout,
 						options: layouts.map((layout) => ({ value: layout, label: layoutNames[layout], icon: layoutGlyph[layout] })),
@@ -2327,7 +2327,7 @@ export const ViewToolbar = Html.component({
 								{
 									_tag: "Radio",
 									group: "layout",
-									label: "Layout",
+									label: t(h, "filter.layout"),
 									value: view.layout,
 									options: layouts.map((layout) => ({ value: layout, label: `${layoutGlyph[layout]}  ${layoutNames[layout]}` })),
 								},
@@ -2447,7 +2447,7 @@ export const ViewToolbar = Html.component({
 							open: model.sorting === true,
 							placement: "bottom-end",
 							onOpenChange: (open) => ViewToolbarMessage.ToggledSortPanel({ open }),
-							label: "Sort",
+							label: t(h, "filter.sort"),
 							style: bar.sortPopover,
 							children: [
 								h.div.attrs(sx(bar.panel)).children(
@@ -2521,7 +2521,7 @@ export const ViewToolbar = Html.component({
 						Menu(h, {
 							key: "group",
 							props: {
-								label: groupField === undefined ? "Group" : `Group: ${groupField.label}`,
+								label: groupField === undefined ? t(h, "filter.group") : t(h, "filter.groupLabel", { label: groupField.label }),
 								emphasis: groupField === undefined ? "ghost" : "outline",
 								size: "sm",
 								align: "end",
@@ -2535,7 +2535,7 @@ export const ViewToolbar = Html.component({
 					Menu(h, {
 						key: "fields",
 						props: {
-							label: hiddenCount === 0 ? "Fields" : `Fields: ${hiddenCount} hidden`,
+							label: hiddenCount === 0 ? t(h, "filter.fields") : t(h, "filter.fieldsHiddencountHidden", { hiddenCount }),
 							emphasis: hiddenCount === 0 ? "ghost" : "outline",
 							size: "sm",
 							align: "end",

@@ -298,7 +298,7 @@ export const AvatarUpload = Html.component({
 				key: "crop",
 				open: model.cropping,
 				onOpenChange: () => AvatarUploadMessage.ClickedCancelCrop(),
-				title: circle ? "Crop your photo" : "Crop the logo",
+				title: circle ? t(h, "avatarUpload.cropYourPhoto") : t(h, "avatarUpload.cropTheLogo"),
 				size: "sm",
 				children: [
 					DialogBody(h, [h.div.attrs(sx(styles.crop)).children(

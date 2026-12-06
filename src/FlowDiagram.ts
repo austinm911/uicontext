@@ -862,7 +862,7 @@ export const FlowDiagram = Html.component({
 	},
 	view: (h, model) => {
 		const p = h.props
-		if (p.status === "loading") return SkeletonList(h, { label: `Loading ${p.label.toLowerCase()}`, shape: "block" })
+		if (p.status === "loading") return SkeletonList(h, { label: t(h, "flowDiagram.loadingLabel", { label: p.label.toLowerCase() }), shape: "block" })
 		const adding = canAdd(p)
 		const fullText = p.maxSteps === undefined ? undefined : `A workflow can have at most ${p.maxSteps} steps.`
 		const confirming = model.confirming === null ? undefined : stepOf(p, model.confirming)
@@ -892,20 +892,20 @@ export const FlowDiagram = Html.component({
 		const menuOf = (s: FlowStep, place: { readonly index: number; readonly length: number; readonly first: number }): ReadonlyArray<MenuEntry> => {
 			const entries: Array<MenuEntry> = []
 			if (p.can.includes("duplicate") && s.kind !== "trigger" && stepAllows(s, "duplicate")) {
-				entries.push({ _tag: "Item", value: "duplicate", label: "Duplicate", disabled: !canDuplicate(p, s) })
+				entries.push({ _tag: "Item", value: "duplicate", label: t(h, "flowDiagram.duplicate"), disabled: !canDuplicate(p, s) })
 			}
 			if (p.can.includes("disable") && s.kind !== "trigger" && stepAllows(s, "disable")) {
-				entries.push({ _tag: "Item", value: s.disabled === true ? "on" : "off", label: s.disabled === true ? "Turn on" : "Turn off", disabled: !canDisable(p, s) })
+				entries.push({ _tag: "Item", value: s.disabled === true ? "on" : "off", label: s.disabled === true ? t(h, "flowDiagram.turnOn") : t(h, "flowDiagram.turnOff"), disabled: !canDisable(p, s) })
 			}
 			if (p.can.includes("move") && s.kind !== "trigger" && stepAllows(s, "move")) {
 				entries.push(
-					{ _tag: "Item", value: "up", label: "Move up", disabled: !canMove(p) || place.index <= place.first },
-					{ _tag: "Item", value: "down", label: "Move down", disabled: !canMove(p) || place.index >= place.length - 1 },
+					{ _tag: "Item", value: "up", label: t(h, "flowDiagram.moveUp"), disabled: !canMove(p) || place.index <= place.first },
+					{ _tag: "Item", value: "down", label: t(h, "flowDiagram.moveDown"), disabled: !canMove(p) || place.index >= place.length - 1 },
 				)
 			}
 			if (allowsRemoval(s) && p.can.includes("remove")) {
 				if (entries.length > 0) entries.push({ _tag: "Separator" })
-				entries.push({ _tag: "Item", value: "remove", label: "Delete", tone: "danger", disabled: !canRemove(p, s) })
+				entries.push({ _tag: "Item", value: "remove", label: t(h, "flowDiagram.delete"), tone: "danger", disabled: !canRemove(p, s) })
 			}
 			return entries
 		}
@@ -961,7 +961,7 @@ export const FlowDiagram = Html.component({
 								h.span
 									.attrs(sx(styles.meta))
 									.children(
-										s.disabled === true && StatusBadge(h, { tone: "neutral", label: "Off" }),
+										s.disabled === true && StatusBadge(h, { tone: "neutral", label: t(h, "flowDiagram.off") }),
 										s.disabled !== true &&
 											s.status !== undefined &&
 											s.status !== "ready" &&
@@ -976,7 +976,7 @@ export const FlowDiagram = Html.component({
 						entries.length > 0 &&
 							Menu(h, {
 								key: `menu-${s.id}`,
-								props: { label: `Actions for ${name(s)}`, entries, iconOnly: true, emphasis: "ghost", size: "xs", align: "end" },
+								props: { label: t(h, "flowDiagram.actionsForName", { name: name(s) }), entries, iconOnly: true, emphasis: "ghost", size: "xs", align: "end" },
 								onEmit: only({
 									RequestedPick: ({ value }) => FlowDiagramMessage.PickedStepMenu({ step: s.id, value }),
 								}),
@@ -1104,7 +1104,7 @@ export const FlowDiagram = Html.component({
 														Tip(h, {
 															key: s.id,
 															open: model.tip === s.id && moving === undefined,
-															text: "Drag, or press to move with the arrow keys",
+															text: t(h, "flowDiagram.dragOrPressTo"),
 															onOpenChange: (open) => (open ? FlowDiagramMessage.RequestedOpenHandleTip({ step: s.id }) : FlowDiagramMessage.RequestedCloseHandleTip({ step: s.id })),
 															trigger: (tooltip) =>
 																tooltip.trigger(sortable
@@ -1190,14 +1190,14 @@ export const FlowDiagram = Html.component({
 			),
 			ConfirmDialog(h, {
 				open: confirming !== undefined,
-				title: `Delete ${confirming === undefined ? "this step" : `“${name(confirming)}”`}?`,
+				title: t(h, "flowDiagram.deleteValue", { value: (confirming === undefined ? t(h, "flowDiagram.thisStep") : `“${name(confirming)}”`) }),
 				description:
 					confirming !== undefined && !stepAllows(confirming, "remove")
 						? "This step can no longer be deleted."
 						: (confirming?.paths ?? []).length > 0
 							? `Its ${confirming?.kind === "loop" ? "loop" : "paths"} and every step in ${confirming?.kind === "loop" ? "it" : "them"} go too. Steps after it move up.`
 							: "Its setup is lost. Steps after it move up, and fields that use its data need new values.",
-				confirmLabel: "Delete",
+				confirmLabel: t(h, "flowDiagram.delete"),
 				confirmDisabled: !confirmationAllowed,
 				onCancel: FlowDiagramMessage.ClickedCancelRemove(),
 				onConfirm: FlowDiagramMessage.ConfirmedRemove(),

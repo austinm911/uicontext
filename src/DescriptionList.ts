@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex"
 import { CopyButton } from "./CopyButton.ts"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, space, stroke } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // DescriptionList: a record's facts as label and value pairs: an order's number, total and address,
 // a server's region and IP, an invoice's dates. `rows` puts the label beside its value and stacks
@@ -101,7 +102,7 @@ export const DescriptionList = <M>(h: Html.H<M>, options: DescriptionListOptions
 						value,
 						item.copy === undefined
 							? null
-							: h.span.attrs(sx(styles.copy)).children(CopyButton(h, { key: `copy-${index}`, props: { value: item.copy, label: "Copy", accessibleName: `Copy ${item.term.toLowerCase()}` } })),
+							: h.span.attrs(sx(styles.copy)).children(CopyButton(h, { key: `copy-${index}`, props: { value: item.copy, label: t(h, "descriptionList.copy"), accessibleName: `Copy ${item.term.toLowerCase()}` } })),
 					),
 				)
 			}),

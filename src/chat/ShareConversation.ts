@@ -133,7 +133,7 @@ export const ShareConversation = Html.component({
 		return Dialog(h, {
 			open,
 			onOpenChange: () => ShareConversationMessage.ClickedClose(),
-			title: "Share chat",
+			title: t(h, "shareConversation.shareChat"),
 			description: "Anyone with the link can read this chat as it is now. Messages you send later stay private.",
 			size: "sm",
 			children: [
@@ -145,11 +145,11 @@ export const ShareConversation = Html.component({
 						),
 					),
 					link === null
-						? Switch(h, { checked: model.showName, label: "Show my name on the shared chat", onToggle: (checked) => ShareConversationMessage.ToggledShowName({ checked }) })
+						? Switch(h, { checked: model.showName, label: t(h, "shareConversation.showMyNameOn"), onToggle: (checked) => ShareConversationMessage.ToggledShowName({ checked }) })
 						: [
 							h.div.key("link").attrs(sx(styles.linkRow)).children(
 								h.input.attrs({ type: "text", readonly: "", value: link.url, "aria-label": t(h, "shareConversation.linkToTheChat"), ...sx(styles.url) }),
-								CopyButton(h, { key: link.url, props: { value: link.url, label: "Copy link" } }),
+								CopyButton(h, { key: link.url, props: { value: link.url, label: t(h, "shareConversation.copyLink") } }),
 							),
 							since > 0 && h.p.key("stale").attrs({ role: "status", ...sx(styles.stale) }).children(
 								t(h, "shareConversation.formatcountSinceYouShared", { formatCount: formatCount(since, "message"), value: (since === 1 ? t(h, "shareConversation.isnT") : t(h, "shareConversation.arenT")) }),

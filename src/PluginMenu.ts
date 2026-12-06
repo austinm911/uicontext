@@ -91,7 +91,7 @@ export const PluginMenu = <M>(h: Html.H<M>, options: PluginMenuOptions<M>) =>
 	Menu(h, {
 		...(options.key === undefined ? {} : { key: options.key }),
 		props: {
-			label: "Add to task", iconOnly: true, icon: "+", emphasis: "ghost", size: "sm",
+			label: t(h, "pluginMenu.addToTask"), iconOnly: true, icon: "+", emphasis: "ghost", size: "sm",
 			entries: pluginMenuEntries(options), ...(options.disabled === true ? { disabled: true } : {}),
 		},
 		onEmit: only({

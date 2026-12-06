@@ -151,7 +151,7 @@ export const FormWizard = <M, C extends View.Children<M>>(h: Html.H<M>, options:
 			completed: options.at.done,
 			...(options.errors === undefined ? {} : { errors: options.errors }),
 			onCurrentChange: options.onStep,
-			label: "Setup steps",
+			label: t(h, "wizard.setupSteps"),
 		}),
 		h.form
 			.attrs({ id: `${options.id}-form`, novalidate: "", "aria-labelledby": stepHeadingId(options.id), "aria-busy": options.busy === true ? "true" : undefined, ...sx(styles.body) })

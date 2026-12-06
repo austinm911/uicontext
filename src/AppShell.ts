@@ -1031,7 +1031,7 @@ export const AppShellComponent = Html.component({
 		const help = Dialog(h, {
 			key: "shell-help",
 			open: model.help,
-			title: "Keyboard shortcuts",
+			title: t(h, "appShell.keyboardShortcuts2"),
 			size: "sm",
 			onOpenChange: () => ShellMessage.DismissedHelp(),
 			children: [

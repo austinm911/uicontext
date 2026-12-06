@@ -341,31 +341,31 @@ export const ScheduleForm = Html.component({
 		const saving = h.props.saving === true
 		const error = (field: string | undefined) => (field === undefined ? {} : { error: field })
 		return h.form.attrs({ "aria-label": t(h, "scheduledTasks.scheduledTask"), novalidate: "", ...sx(styles.form) }).on("submit", () => ScheduleFormMessage.SubmittedForm()).children(
-			FormField(h, { id: "schedule-title", label: "Name", required: true, ...error(shown.title) }, (attrs) =>
+			FormField(h, { id: "schedule-title", label: t(h, "scheduledTasks.name"), required: true, ...error(shown.title) }, (attrs) =>
 				Input(h, { invalid: shown.title !== undefined }).attrs({ ...attrs, autocomplete: "off", placeholder: t(h, "scheduledTasks.weeklyPipelineReview") })
 					.value(model.title).on("input", ({ value }) => ScheduleFormMessage.UpdatedTitle({ value }))),
-			FormField(h, { id: "schedule-instruction", label: "What to do each time", required: true, ...error(shown.instruction) }, (attrs) =>
+			FormField(h, { id: "schedule-instruction", label: t(h, "scheduledTasks.whatToDoEach"), required: true, ...error(shown.instruction) }, (attrs) =>
 				Textarea(h, { invalid: shown.instruction !== undefined }).attrs({ ...attrs, rows: "4", placeholder: t(h, "scheduledTasks.everyFridayRefreshThe") })
 					.value(model.instruction).on("input", ({ value }) => ScheduleFormMessage.UpdatedInstruction({ value }))),
 			h.div.attrs(sx(styles.row)).children(
-				FormField(h, { id: "schedule-repeat", label: "Repeats" }, (attrs) =>
+				FormField(h, { id: "schedule-repeat", label: t(h, "scheduledTasks.repeats") }, (attrs) =>
 					Select(h).attrs(attrs).value(model.repeat).on("change", ({ value }) => ScheduleFormMessage.PickedRepeat({ value })).children(
 						(["once", "daily", "weekdays", "weekly", "monthly"] as const).map((r) => h.option.key(r).attrs({ value: r }).children(
 							{ once: "Once", daily: "Every day", weekdays: "Every weekday", weekly: "Every week", monthly: "Every month" }[r],
 						)),
 					)),
-				model.repeat === "weekly" && FormField(h, { id: "schedule-weekday", label: "On" }, (attrs) =>
+				model.repeat === "weekly" && FormField(h, { id: "schedule-weekday", label: t(h, "scheduledTasks.on") }, (attrs) =>
 					Select(h).attrs(attrs).value(String(model.day)).on("change", ({ value }) => ScheduleFormMessage.PickedDay({ value })).children(
 						weekdays.map((d, i) => h.option.key(d).attrs({ value: String(i) }).children(d)),
 					)),
-				model.repeat === "monthly" && FormField(h, { id: "schedule-date-of-month", label: "On the" }, (attrs) =>
+				model.repeat === "monthly" && FormField(h, { id: "schedule-date-of-month", label: t(h, "scheduledTasks.onThe") }, (attrs) =>
 					Select(h).attrs(attrs).value(String(model.day)).on("change", ({ value }) => ScheduleFormMessage.PickedDay({ value })).children(
 						Array.from({ length: 28 }, (_, i) => h.option.key(`d${i + 1}`).attrs({ value: String(i + 1) }).children(ordinal(i + 1))),
 					)),
-				model.repeat === "once" && FormField(h, { id: "schedule-date", label: "Date", ...error(shown.date) }, (attrs) =>
+				model.repeat === "once" && FormField(h, { id: "schedule-date", label: t(h, "scheduledTasks.date"), ...error(shown.date) }, (attrs) =>
 					Input(h, { invalid: shown.date !== undefined }).attrs({ ...attrs, type: "date", ...(h.props.today === undefined ? {} : { min: h.props.today }) })
 						.value(model.date).on("input", ({ value }) => ScheduleFormMessage.UpdatedDate({ value }))),
-				FormField(h, { id: "schedule-time", label: "At", ...error(shown.time), ...given("description", timeZoneOf(h, h.props.timeZone)?.replaceAll("_", " ")) }, (attrs) =>
+				FormField(h, { id: "schedule-time", label: t(h, "scheduledTasks.at"), ...error(shown.time), ...given("description", timeZoneOf(h, h.props.timeZone)?.replaceAll("_", " ")) }, (attrs) =>
 					Input(h, { invalid: shown.time !== undefined }).attrs({ ...attrs, type: "time", step: "300" })
 						.value(model.time).on("input", ({ value }) => ScheduleFormMessage.UpdatedTime({ value }))),
 			),

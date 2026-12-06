@@ -12,7 +12,7 @@ import { sx } from "../Sx.ts"
 import { color, corner, density, elevation, font, motion, space, stroke } from "../tokens.stylex.ts"
 import { iconStroke } from "../IconStroke.ts"
 import { only } from "../Emit.ts"
-import { localeSource, t } from "../Locale.ts"
+import { localeSource, t, timeZoneOf } from "../Locale.ts"
 
 // Conversation List: the chats in an AI chat's sidebar. Pinned chats first, then each project with
 // its chats, then the rest by when they last changed: Today, Yesterday, Previous 7 days, Previous 30
@@ -443,7 +443,8 @@ export const ConversationList = Html.component({
 			$.evolve({ folded: (all) => (all.includes(project) ? all.filter((p) => p !== project) : [...all, project]) }),
 	},
 	view: (h, model) => {
-		const { conversations, current, now, timeZone } = h.props
+		const { conversations, current, now } = h.props
+		const timeZone = timeZoneOf(h, h.props.timeZone)
 		const projects = h.props.projects ?? []
 		const query = model.query.trim()
 		const shown = query === "" ? conversations : conversations.filter((c) => matchesQuery(c.title, query))
@@ -454,14 +455,14 @@ export const ConversationList = Html.component({
 		const open = conversations.find((c) => c.id === model.menuFor)
 		const hrefOf = (id: string) => h.props.href.replace(":id", encodeURIComponent(id))
 		const menuItems = open === undefined ? [] : [
-			{ value: "rename", label: "Rename" },
-			{ value: open.pinned === true ? "unpin" : "pin", label: open.pinned === true ? "Unpin" : "Pin" },
-			{ value: "share", label: "Share" },
+			{ value: "rename", label: t(h, "conversationList.rename") },
+			{ value: open.pinned === true ? "unpin" : "pin", label: open.pinned === true ? t(h, "conversationList.unpin") : t(h, "conversationList.pin") },
+			{ value: "share", label: t(h, "conversationList.share") },
 			...(projects.length === 0 ? [] : [
 				...projects.map((p) => ({ value: `move:${p.id}`, label: p.name, checked: open.project === p.id })),
-				...(open.project == null ? [] : [{ value: "move:none", label: "Remove from project" }]),
+				...(open.project == null ? [] : [{ value: "move:none", label: t(h, "conversationList.removeFromProject") }]),
 			]),
-			{ value: "delete", label: "Delete" },
+			{ value: "delete", label: t(h, "conversationList.delete") },
 		]
 		return KitMenu(h, {
 			props: {

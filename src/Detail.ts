@@ -681,7 +681,7 @@ export const Detail = Html.component({
 			const shown = (v: Value | undefined) => formatValue(property, v, localeOf($, props.locale)) || "empty"
 			return step.send(ToastProvider, showToast({
 				id: `edited:${request}`,
-				title: `${property.label} changed`,
+				title: t($, "detail.labelChanged", { label: property.label }),
 				description: `${shown(before)} → ${shown(value)}`,
 			}))
 		}

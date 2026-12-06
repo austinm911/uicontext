@@ -7,7 +7,7 @@ import { color, corner, font, space } from "../tokens.stylex.ts"
 import { Chart } from "./Chart.ts"
 import { chart } from "./chart.stylex.ts"
 import type { ChartSeries } from "./Data.ts"
-import { localeOf } from "../Locale.ts"
+import { localeOf, t } from "../Locale.ts"
 
 // BurnChart: a sprint, cycle or milestone between two dates, as work done against work planned. Above
 // the chart, the scope (and how much it grew), what's done and what's left, and a forecast in words:
@@ -209,16 +209,16 @@ export const BurnChart = <M>(h: Html.H<M>, options: BurnChartOptions) => {
 	const hasStarted = days.some((d) => d.started !== undefined)
 	const series: Array<ChartSeries> = down
 		? [
-			{ id: "left", label: "Left", color: 1, points: days.map((d) => ({ x: d.date, y: Math.max(0, d.scope - d.completed) })) },
-			{ id: "pace", label: "Steady pace", color: "quiet", line: "dashed", points: ideal },
+			{ id: "left", label: t(h, "burn.left"), color: 1, points: days.map((d) => ({ x: d.date, y: Math.max(0, d.scope - d.completed) })) },
+			{ id: "pace", label: t(h, "burn.steadyPace"), color: "quiet", line: "dashed", points: ideal },
 		]
 		: [
-			{ id: "scope", label: "Scope", color: "quiet", points: days.map((d) => ({ x: d.date, y: d.scope })) },
-			...(hasStarted ? [{ id: "started", label: "Started", color: 4 as const, points: days.map((d) => ({ x: d.date, y: d.started ?? null })) }] : []),
-			{ id: "completed", label: "Completed", color: 1, points: days.map((d) => ({ x: d.date, y: d.completed })) },
-			{ id: "pace", label: "Steady pace", color: "quiet", line: "dashed", points: ideal },
+			{ id: "scope", label: t(h, "burn.scope"), color: "quiet", points: days.map((d) => ({ x: d.date, y: d.scope })) },
+			...(hasStarted ? [{ id: "started", label: t(h, "burn.started"), color: 4 as const, points: days.map((d) => ({ x: d.date, y: d.started ?? null })) }] : []),
+			{ id: "completed", label: t(h, "burn.completed"), color: 1, points: days.map((d) => ({ x: d.date, y: d.completed })) },
+			{ id: "pace", label: t(h, "burn.steadyPace"), color: "quiet", line: "dashed", points: ideal },
 		]
-	if (forecast.length > 1) series.push({ id: "forecast", label: "Forecast", color: 1, line: "dashed", points: forecast })
+	if (forecast.length > 1) series.push({ id: "forecast", label: t(h, "burn.forecast"), color: 1, line: "dashed", points: forecast })
 	const share = f.scope === 0 ? "" : ` · ${formatNumber(f.completed / f.scope, locale, { style: "percent" })}`
 	// a swatch only where the number is a line on the chart
 	const stat = (label: string, swatch: stylex.StyleXStyles | null, value: string, note: string) =>
@@ -241,12 +241,12 @@ export const BurnChart = <M>(h: Html.H<M>, options: BurnChartOptions) => {
 			key: `burn:${options.key ?? options.label}`,
 			props: {
 				type: "line",
-				label: `${options.label}, ${down ? "burn-down" : "burn-up"} in ${unit.other}`,
+				label: t(h, "burn.labelValueInOther", { label: options.label, value: (down ? t(h, "burn.burnDown") : t(h, "burn.burnUp")), other: unit.other }),
 				x: { kind: "time", unit: "day" },
 				curve: "linear",
 				height: options.height ?? 240,
 				locale: locale ?? "en-US",
-				empty: "Nothing is planned in yet.",
+				empty: t(h, "burn.nothingIsPlannedIn"),
 				series,
 			},
 		}),

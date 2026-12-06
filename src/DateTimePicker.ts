@@ -24,7 +24,7 @@ import {
 	zonedInstant,
 	zoneCity,
 } from "./dates/DateMath.ts"
-import { localeSource, withLocale } from "./Locale.ts"
+import { localeSource, t, withLocale } from "./Locale.ts"
 
 // DateTimePicker: a day, a time and, when it matters, a time zone: a meeting, a booking, a release.
 // The value is the wall-clock time in `timeZone` ("2026-12-04T09:30"), and every pick also reports
@@ -182,14 +182,14 @@ export const DateTimePicker = Html.component({
 		const notes: Array<{ readonly text: string; readonly warn: boolean }> = []
 		if (resolved !== null && date !== null && time !== null) {
 			const moved = model.moved !== null && model.moved.to === `${date}T${time}` ? model.moved.from.slice(11) : resolved.gap ? time : null
-			if (moved !== null) notes.push({ text: `${say(moved)} doesn't happen on ${day(date)} in ${city}: the clocks go forward. It's set for ${say(resolved.wall.slice(11))}.`, warn: true })
+			if (moved !== null) notes.push({ text: t(h, "dateTimePicker.sayDoesnTHappen", { say: say(moved), day: day(date), city, say2: say(resolved.wall.slice(11)) }), warn: true })
 			if (resolved.repeated) {
 				const name = describeZone(zone, resolved.epochMillis, p.locale).abbreviation
-				notes.push({ text: `${say(time)} happens twice on ${day(date)} in ${city}: the clocks go back. This is the first, ${name}.`, warn: true })
+				notes.push({ text: t(h, "dateTimePicker.sayHappensTwiceOn", { say: say(time), day: day(date), city, name }), warn: true })
 			}
 			if (zone !== local) {
 				const there = wallTime(resolved.epochMillis, local)
-				notes.push({ text: `That's ${day(there.date)}, ${say(there.time)} your time (${zoneCity(local).city}).`, warn: false })
+				notes.push({ text: t(h, "dateTimePicker.thatSDaySay", { day: day(there.date), say: say(there.time), city: zoneCity(local).city }), warn: false })
 			}
 		}
 		const shared = {
@@ -204,7 +204,7 @@ export const DateTimePicker = Html.component({
 				DatePicker(h, {
 					key: "date",
 					props: {
-						label: "Date",
+						label: t(h, "dateTimePicker.date"),
 						id: `${id}-date`,
 						value: date !== null && isIsoDate(date) ? date : null,
 						today,
@@ -220,7 +220,7 @@ export const DateTimePicker = Html.component({
 				TimePicker(h, {
 					key: "time",
 					props: {
-						label: "Time",
+						label: t(h, "dateTimePicker.time"),
 						id: `${id}-time`,
 						// a time the clocks skip shows as the one it becomes
 						value: resolved !== null && resolved.gap ? resolved.wall.slice(11) : time !== null && isIsoTime(time) ? time : null,
@@ -236,7 +236,7 @@ export const DateTimePicker = Html.component({
 				TimeZonePicker(h, {
 					key: "zone",
 					props: {
-						label: "Time zone",
+						label: t(h, "dateTimePicker.timeZone"),
 						id: `${id}-zone`,
 						value: zone,
 						now: resolved?.instant ?? p.now,

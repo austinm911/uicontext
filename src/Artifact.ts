@@ -451,7 +451,7 @@ const actionMenu = <M>(
 			open: options.open,
 			onOpenChange: options.onOpenChange,
 			placement: "bottom-end",
-			label: `Actions for ${options.title}`,
+			label: t(h, "artifact.actionsForTitle", { title: options.title }),
 			children: [
 				h.div.attrs(sx(styles.menu)).children(
 				...options.actions.map((a) =>
@@ -758,7 +758,7 @@ export const ArtifactViewer = Html.component({
 							h.span.attrs(sx(styles.codeName)).children((c.filename ?? c.language) ?? t(h, "artifact.code")),
 							h.span.attrs(sx(styles.meta)).children(formatCount(lines.length, "line")),
 							h.span.attrs(sx(styles.spacer)),
-							CopyButton(h, { key: "copy", props: { value: c.text, label: "Copy", accessibleName: `Copy ${c.filename ?? p.title}` } }),
+							CopyButton(h, { key: "copy", props: { value: c.text, label: t(h, "artifact.copy"), accessibleName: `Copy ${c.filename ?? p.title}` } }),
 						),
 						h.pre
 							.attrs({ dir: "ltr", tabindex: "0", role: "region", "aria-label": c.filename ?? p.title, ...sx(styles.code) })
@@ -1203,10 +1203,10 @@ export const ArtifactPanel = Html.component({
 				preview !== "none" &&
 					SegmentedControl(h, {
 						key: "view",
-						label: "Show",
+						label: t(h, "artifact.show"),
 						size: "sm",
 						value: view,
-						options: [{ value: "preview", label: "Preview" }, { value: "code", label: "Code" }],
+						options: [{ value: "preview", label: t(h, "artifact.preview") }, { value: "code", label: t(h, "artifact.code") }],
 						onChange: (value) => ArtifactPanelMessage.ClickedView({ view: value === "code" ? "code" : "preview" }),
 					}),
 				h.button
@@ -1234,7 +1234,7 @@ export const ArtifactPanel = Html.component({
 					p.writing === true ? t(h, "artifact.writing") : (p.editedAt === undefined ? "" : t(h, "artifact.editedRelativetime", { relativeTime: relativeTime(p.editedAt, p.now) })),
 				),
 				h.span.attrs(sx(panelStyles.spacer)),
-				CopyButton(h, { key: "copy", props: { value: p.source, label: "Copy", accessibleName: `Copy ${p.title}` } }),
+				CopyButton(h, { key: "copy", props: { value: p.source, label: t(h, "artifact.copy"), accessibleName: `Copy ${p.title}` } }),
 				h.a
 					.attrs({ href: downloadHref(p.source, filename), download: filename, "aria-label": t(h, "artifact.downloadFilename", { filename }), title: t(h, "artifact.download"), ...sx(panelStyles.iconButton) })
 					.children(panelIcon(h, "M8 2.5v8M4.75 7.25 8 10.5l3.25-3.25M3 13h10")),

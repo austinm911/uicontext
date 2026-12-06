@@ -236,7 +236,7 @@ export const callLabel = (call: ToolCall) => (running(call) ? (call.active ?? ca
 const Payload = <M>(h: Html.H<M>, key: string, label: string, value: string) => [
 	h.div.attrs(sx(styles.payloadHead)).children(
 		h.span.attrs(sx(styles.label)).children(label),
-		CopyButton(h, { key, props: { value, label: "Copy", accessibleName: `Copy ${label.toLowerCase()}` } }),
+		CopyButton(h, { key, props: { value, label: t(h, "toolCall.copy"), accessibleName: `Copy ${label.toLowerCase()}` } }),
 	),
 	h.pre.attrs(sx(styles.code)).children(value),
 ]

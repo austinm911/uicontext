@@ -423,7 +423,7 @@ const picked = (h: H, model: ThemeSignatureModel, items: ReadonlyArray<Item>, ve
 const CommandMenu = (h: H, model: ThemeSignatureModel) =>
 	h.div.attrs(sx(styles.frame)).children(
 		h.div.attrs(sx(styles.panel, styles.material, styles.modal)).children(
-			Menu(h, model, { items: commands, label: "Commands", placeholder: "Type a command or search…", groups: true }),
+			Menu(h, model, { items: commands, label: t(h, "themeSignature.commands"), placeholder: t(h, "themeSignature.typeACommandOr"), groups: true }),
 			picked(h, model, commands, "Ran"),
 		),
 	)
@@ -594,7 +594,7 @@ const QueryPanel = (h: H, model: ThemeSignatureModel) =>
 const Launcher = (h: H, model: ThemeSignatureModel) =>
 	h.div.attrs(sx(styles.frame, styles.backdrop)).children(
 		h.div.attrs(sx(styles.panel, styles.material, styles.modal)).children(
-			Menu(h, model, { items: results, label: "Search for apps and commands", placeholder: "Search for apps and commands…", accent: true, big: true }),
+			Menu(h, model, { items: results, label: t(h, "themeSignature.searchForAppsAnd"), placeholder: t(h, "themeSignature.searchForAppsAnd2"), accent: true, big: true }),
 			h.div.attrs(sx(styles.foot, typeStyle("meta"))).children(
 				h.span.children(model.picked === null ? t(h, "themeSignature.results") : t(h, "themeSignature.openedValue", { value: (filtered(results, model.query)[model.picked]?.label ?? "") })),
 				h.span.attrs(sx(styles.keys)).children(t(h, "themeSignature.open"), Kbd(h, "enter", { size: "sm" }), t(h, "themeSignature.actions"), Kbd(h, "mod+k", { size: "sm" })),

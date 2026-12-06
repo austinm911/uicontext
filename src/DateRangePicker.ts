@@ -418,12 +418,12 @@ export const DateRangePicker = Html.component({
 							h.div.attrs(sx(styles.ends)).children(
 								DateField(h, {
 									key: "start",
-									props: { ...fieldProps, label: "Start", id: `${id}-start`, value: current?.start ?? null },
+									props: { ...fieldProps, label: t(h, "dateRangePicker.start"), id: `${id}-start`, value: current?.start ?? null },
 									onEmit: only({ Committed: ({ value }) => DateRangePickerMessage.CommittedStart({ value }) }),
 								}),
 								DateField(h, {
 									key: "end",
-									props: { ...fieldProps, label: "End", id: `${id}-end`, value: current?.end ?? null },
+									props: { ...fieldProps, label: t(h, "dateRangePicker.end"), id: `${id}-end`, value: current?.end ?? null },
 									onEmit: only({ Committed: ({ value }) => DateRangePickerMessage.CommittedEnd({ value }) }),
 								}),
 							),

@@ -262,7 +262,7 @@ export const ModelPicker = Html.component({
 		const up = h.props.side === "top"
 		const items = [
 			...models.map((m) => ({ value: m.id, label: searchText(m), checked: m.id === value, disabled: m.unavailable !== undefined })),
-			...(offerDefault ? [{ value: DEFAULT_ITEM, label: `Use ${current.name} for new chats` }] : []),
+			...(offerDefault ? [{ value: DEFAULT_ITEM, label: t(h, "modelPicker.useNameForNew", { name: current.name }) }] : []),
 		]
 		return Menu(h, {
 			props: {

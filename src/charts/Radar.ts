@@ -226,7 +226,7 @@ export const RadarChart = Html.component({
 				),
 			h.div.attrs(sx(styles.foot)).children(
 				Legend(h, {
-					label: "Shapes",
+					label: t(h, "radar.shapes"),
 					entries: props.series.map((s, i) => ({ id: s.id, label: s.label, color: s.color, index: i, shape: s.dashed === true ? "dashed" : "box", hidden: model.hidden.includes(s.id) })),
 					toggle: props.series.length > 1 ? (id) => RadarChartMessage.ToggledSeries({ id }) : undefined,
 				}),

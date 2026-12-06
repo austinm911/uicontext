@@ -412,7 +412,7 @@ export const BookingPage = Html.component({
 				const location = props.eventType.location
 				const ics = toIcs({
 					uid: `${model.request ?? model.slot.start}@${props.host.id}`,
-					title: `${props.eventType.title} with ${props.host.name}`,
+					title: t($, "booking.titleWithName", { title: props.eventType.title, name: props.host.name }),
 					start: model.slot.start,
 					end: model.slot.end,
 					location,
@@ -475,14 +475,14 @@ export const BookingPage = Html.component({
 							h.button.attrs({ type: "button", ...sx(...buttonStyle({ size: "sm" })) }).on("click", BookingPageMessage.ClickedPickAnother()).children(t(h, "booking.pickAnotherTime")),
 						),
 						!rescheduling && [
-							FormField(h, { id: "booking-name", label: "Name", required: true, ...(problems.name === undefined ? {} : { error: problems.name }) }, (attrs) =>
+							FormField(h, { id: "booking-name", label: t(h, "booking.name"), required: true, ...(problems.name === undefined ? {} : { error: problems.name }) }, (attrs) =>
 								Input(h, { invalid: problems.name !== undefined }).attrs({ ...attrs, value: model.details.name, autocomplete: "name", autofocus: "" }).on("input", ({ value }) => BookingPageMessage.ChangedDetail({ field: "name", value }))),
-							FormField(h, { id: "booking-email", label: "Email", required: true, ...(problems.email === undefined ? {} : { error: problems.email }) }, (attrs) =>
+							FormField(h, { id: "booking-email", label: t(h, "booking.email"), required: true, ...(problems.email === undefined ? {} : { error: problems.email }) }, (attrs) =>
 								Input(h, { invalid: problems.email !== undefined }).attrs({ ...attrs, type: "email", inputmode: "email", value: model.details.email, autocomplete: "email", spellcheck: "false" }).on("input", ({ value }) => BookingPageMessage.ChangedDetail({ field: "email", value }))),
 						],
-						FormField(h, { id: "booking-notes", label: rescheduling ? "Reason" : "Anything to share first?", optional: true }, (attrs) =>
+						FormField(h, { id: "booking-notes", label: rescheduling ? t(h, "booking.reason") : t(h, "booking.anythingToShareFirst"), optional: true }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3", value: model.details.notes, placeholder: rescheduling ? t(h, "booking.somethingCameUp") : t(h, "booking.whatYouDLike") }).on("input", ({ value }) => BookingPageMessage.ChangedDetail({ field: "notes", value }))),
-						!rescheduling && TagInput(h, { key: "guests", props: { label: "Add guests", tags: model.details.guests, kind: "email", placeholder: "name@example.com", max: 10 }, onEmit: { RequestedTags: ({ tags }) => BookingPageMessage.RequestedGuests({ tags }) } }),
+						!rescheduling && TagInput(h, { key: "guests", props: { label: t(h, "booking.addGuests"), tags: model.details.guests, kind: "email", placeholder: t(h, "booking.nameExampleCom"), max: 10 }, onEmit: { RequestedTags: ({ tags }) => BookingPageMessage.RequestedGuests({ tags }) } }),
 						h.div.attrs(sx(styles.actions)).children(
 							h.button.attrs({ type: "button", ...sx(...buttonStyle()) }).on("click", BookingPageMessage.ClickedBack()).children(t(h, "booking.back")),
 							h.button.attrs({ type: "submit", disabled: pending ? "" : undefined, "aria-disabled": pending ? "true" : undefined, ...sx(...buttonStyle({ tone: "primary" })) })
@@ -544,7 +544,7 @@ export const BookingPage = Html.component({
 					),
 					h.div.attrs(sx(styles.zone)).children(TimeZonePicker(h, {
 						key: "zone",
-						props: { label: "Time zone", value: zone, now: props.now, ...given("locale", localeOf(h, props.locale)), localZone: zoneOf(props) },
+						props: { label: t(h, "booking.timeZone"), value: zone, now: props.now, ...given("locale", localeOf(h, props.locale)), localZone: zoneOf(props) },
 						onEmit: { RequestedChange: ({ value }) => BookingPageMessage.PickedZone({ value }) },
 					})),
 				),
@@ -625,7 +625,7 @@ export const BookingCancel = Html.component({
 				outcome?._tag === "Refused" && h.p.attrs({ role: "alert", ...sx(styles.refusal) }).children(outcome.reason),
 				!done && props.closed === undefined && [
 					h.div.key("reason").attrs(sx(styles.summary)).children(
-						FormField(h, { id: "cancel-reason", label: "Reason", optional: true, description: `${props.host.name.split(" ")[0]} sees this.` }, (attrs) =>
+						FormField(h, { id: "cancel-reason", label: t(h, "booking.reason"), optional: true, description: `${props.host.name.split(" ")[0]} sees this.` }, (attrs) =>
 							Textarea(h).attrs({ ...attrs, rows: "3", value: model.reason }).on("input", ({ value }) => BookingCancelMessage.ChangedReason({ value }))),
 					),
 					h.button.key("go").attrs({ type: "submit", disabled: outcome?._tag === "Pending" ? "" : undefined, ...sx(...buttonStyle({ tone: "danger" })) }).children(outcome?._tag === "Pending" ? t(h, "booking.cancelling") : t(h, "booking.cancelBooking")),

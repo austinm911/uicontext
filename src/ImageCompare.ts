@@ -222,10 +222,10 @@ export const ImageCompare = Html.component({
 				props.modes === true
 					? SegmentedControl(h, {
 						key: `${base}-mode`,
-						label: "Compare by",
+						label: t(h, "imageCompare.compareBy"),
 						size: "sm",
 						value: model.mode,
-						options: [{ value: "slide", label: "Slider" }, { value: "side", label: "Side by side" }],
+						options: [{ value: "slide", label: t(h, "imageCompare.slider") }, { value: "side", label: t(h, "imageCompare.sideBySide") }],
 						onChange: (v) => ImageCompareMessage.PickedMode({ mode: v === "side" ? "side" : "slide" }),
 					})
 					: null,

@@ -134,7 +134,7 @@ export const Breadcrumbs = Html.component({
 							sep,
 							Menu(h, {
 								props: {
-									label: `${hidden.length} more`,
+									label: t(h, "breadcrumbs.lengthMore", { length: hidden.length }),
 									iconOnly: true,
 									icon: "…",
 									emphasis: "ghost",

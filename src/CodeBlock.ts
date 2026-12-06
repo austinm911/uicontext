@@ -206,7 +206,7 @@ export const CodeBlock = Html.component({
 		const shown = long && !model.expanded ? lines.slice(0, fold) : lines
 		const marked = new Set(props.highlight ?? [])
 		const name = props.filename ?? (language === "sh" ? "Command" : "Code")
-		const copy = CopyButton(h, { key: "copy", props: { value: props.code, label: "Copy", accessibleName: `Copy ${props.filename ?? name.toLowerCase()}` } })
+		const copy = CopyButton(h, { key: "copy", props: { value: props.code, label: t(h, "codeBlock.copy"), accessibleName: `Copy ${props.filename ?? name.toLowerCase()}` } })
 		return h.div.attrs({ dir: "ltr", ...sx(styles.root) }).children(
 			props.filename === undefined
 				? h.div.attrs(sx(styles.floatingCopy)).children(copy)

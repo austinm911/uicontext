@@ -365,7 +365,7 @@ export const LeaveDialog = <M>(
 		open: options.open,
 		alert: true,
 		size: "sm",
-		title: "Discard unsaved changes?",
+		title: t(h, "formLayout.discardUnsavedChanges"),
 		description: `Your changes${options.subject === undefined ? "" : ` to ${options.subject}`} haven't been saved. If you leave, they'll be lost.`,
 		onOpenChange: () => options.onStay,
 		children: [],

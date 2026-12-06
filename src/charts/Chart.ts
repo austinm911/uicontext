@@ -686,7 +686,7 @@ export const Chart = Html.component({
 			status,
 			height,
 			empty,
-			emptyText: props.empty ?? "No data for this period.",
+			emptyText: props.empty ?? t(h, "chart.noDataForThis"),
 			error: props.error,
 			retry: ChartMessage.ClickedRetry(),
 			allHidden: allHidden ? ChartMessage.ClickedShowAll() : undefined,
@@ -698,7 +698,7 @@ export const Chart = Html.component({
 		}))
 		const canToggle = props.tableToggle !== false && status !== "loading" && status !== "error" && !empty
 		const top = (showLegend || canToggle) && h.div.attrs(sx(frameStyles.top, styles.top)).children(
-			showLegend ? Legend(h, { label: `${props.label}: series`, entries: legendEntries, toggle: (id) => ChartMessage.ClickedLegend({ id }), style: styles.legendRow }) : h.span,
+			showLegend ? Legend(h, { label: t(h, "chart.labelSeries", { label: props.label }), entries: legendEntries, toggle: (id) => ChartMessage.ClickedLegend({ id }), style: styles.legendRow }) : h.span,
 			canToggle && h.button
 				.attrs({ type: "button", "aria-pressed": `${model.table}`, ...sx(frameStyles.tableToggle) })
 				.on("click", ChartMessage.ClickedTableToggle())

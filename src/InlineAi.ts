@@ -514,7 +514,7 @@ const blockView = (h: H, p: InlineAiProps, model: InlineAiModel) => {
 								onStop: InlineAiMessage.ClickedStop(),
 							})
 						: diffable && model.showDiff
-							? InlineDiff(h, { before: p.original ?? "", after: p.result, label: "Proposed changes" })
+							? InlineDiff(h, { before: p.original ?? "", after: p.result, label: t(h, "inlineAi.proposedChanges") })
 							: Prose(h, p.result),
 				),
 			(p.status === "failed" || p.status === "refused") &&

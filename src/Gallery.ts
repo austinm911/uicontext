@@ -313,13 +313,13 @@ export const Gallery = Html.component({
 		const props = h.props
 		const records = shownRecords(withLocale(h, props))
 		if (props.loading === true && records.length === 0) {
-			return SkeletonList(h, { label: `Loading ${props.label}`, shape: "block" })
+			return SkeletonList(h, { label: t(h, "gallery.loadingLabel", { label: props.label }), shape: "block" })
 		}
 		if (records.length === 0 && props.create === undefined) {
 			return EmptyState(
 				h,
 				props.empty?.hint === undefined
-					? { title: props.empty?.title ?? "No records yet" }
+					? { title: props.empty?.title ?? t(h, "gallery.noRecordsYet") }
 					: { title: props.empty.title, hint: props.empty.hint },
 			)
 		}

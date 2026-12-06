@@ -1480,7 +1480,7 @@ export const RecordList = Html.component({
 		const bulk = model.targets.length
 		const menuItems: ReadonlyArray<{ readonly value: string; readonly label: string; readonly checked?: boolean }> = [
 			...(menuOpen && !multi && editingProperty.kind !== "rating" && editingProperty.empty !== undefined && (!isEmpty(editingValue) || bulk > 1)
-				? [{ value: NONE, label: editingProperty.empty ?? `No ${editingProperty.label.toLowerCase()}` }]
+				? [{ value: NONE, label: editingProperty.empty ?? t(h, "recordList.noLabel", { label: editingProperty.label.toLowerCase() }) }]
 				: []),
 			...menuOptions.map((o) => ({
 				value: o.value,

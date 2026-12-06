@@ -284,8 +284,8 @@ export const VariantEditor = Html.component({
 					Checkbox(h, { key: `pick-${key}`, checked: picked.has(key), ariaLabel: `Select ${name}`, onToggle: (on) => VariantEditorMessage.ToggledRow({ key, on }) }),
 				),
 				h.th.attrs({ scope: "row", ...sx(styles.td, styles.name, !v.offered && styles.off) }).children(h.bdi.children(name)),
-				h.td.attrs(sx(styles.td)).children(cell("price", shown(key, "price", v.price), priceBad, { inputmode: "decimal", placeholder: v.offered ? "Required" : "" })),
-				h.td.attrs(sx(styles.td)).children(cell("sku", v.sku, skuBad, { spellcheck: "false", autocapitalize: "characters", title: skuBad ? "Another variant has this SKU" : undefined })),
+				h.td.attrs(sx(styles.td)).children(cell("price", shown(key, "price", v.price), priceBad, { inputmode: "decimal", placeholder: v.offered ? t(h, "variantEditor.required") : "" })),
+				h.td.attrs(sx(styles.td)).children(cell("sku", v.sku, skuBad, { spellcheck: "false", autocapitalize: "characters", title: skuBad ? t(h, "variantEditor.anotherVariantHasThis") : undefined })),
 				h.td.attrs(sx(styles.td)).children(cell("stock", shown(key, "stock", v.stock), stockBad, { inputmode: "numeric" })),
 				h.td.attrs(sx(styles.td)).children(
 					Checkbox(h, { key: `offer-${key}`, checked: v.offered, ariaLabel: `Offer ${name}`, onToggle: (on) => VariantEditorMessage.ToggledOffered({ key, offered: on }) }),
@@ -315,7 +315,7 @@ export const VariantEditor = Html.component({
 							h.div.attrs(sx(styles.optionValues)).children(
 								TagInput(h, {
 									key: `values-${i}`,
-									props: { label: o.name.trim() === "" ? `Option ${i + 1} values` : `${o.name} values`, tags: o.values, placeholder: "Type a value, then Enter" },
+									props: { label: o.name.trim() === "" ? t(h, "variantEditor.optionNValues", { n: i + 1 }) : t(h, "variantEditor.nameValues", { name: o.name }), tags: o.values, placeholder: t(h, "variantEditor.typeAValueThen") },
 									onEmit: { RequestedTags: ({ tags }) => VariantEditorMessage.ChangedValues({ index: i, values: tags }) },
 								}),
 							),

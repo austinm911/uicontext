@@ -375,7 +375,7 @@ export const Ask = Html.component({
 				"aria-label": question,
 				"aria-invalid": problem !== undefined ? "true" : undefined,
 				"aria-describedby": problem !== undefined ? errorId : undefined,
-				placeholder: props.input?.placeholder ?? (kind === "date" ? undefined : "Your answer"),
+				placeholder: props.input?.placeholder ?? (kind === "date" ? undefined : t(h, "ask.yourAnswer")),
 				readonly: busy ? "" : undefined,
 			} satisfies Html.Attributes
 			return kind === "long"

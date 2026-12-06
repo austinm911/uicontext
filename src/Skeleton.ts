@@ -2,6 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type Style, sx } from "./Sx.ts"
 import { color, corner, density, font, motion, space } from "./tokens.stylex.ts"
+import { localeSource, t } from "./Locale.ts"
 
 // Skeleton: grey shapes in the place of content that's loading. Build one from the real layout: the
 // same container, the same gaps, a text line for each line of text at its font size, a circle for an
@@ -159,9 +160,9 @@ export const SkeletonList = <M>(h: Html.H<M>, options: SkeletonListOptions) => {
 					shape === "rows"
 						? h.div.key(String(i)).attrs(sx(list.row)).children(
 								Skeleton(h, { shape: "circle", style: list.dot }),
-								Skeleton(h, { text: "sm", style: widths[i % widths.length] }),
+								Skeleton(h, { text: t(h, "skeleton.sm"), style: widths[i % widths.length] }),
 							)
-						: h.div.key(String(i)).children(Skeleton(h, { text: "sm", style: widths[i % widths.length] })),
+						: h.div.key(String(i)).children(Skeleton(h, { text: t(h, "skeleton.sm"), style: widths[i % widths.length] })),
 				),
 	)
 }
