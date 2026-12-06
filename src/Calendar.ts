@@ -59,7 +59,7 @@ export const CalendarProps = Schema.Struct({
 	fields: Schema.Array(Property),
 	/** how records show: `start` is the date field they sit on (the first date field by default), with `filter`, `sort` and `hidden` */
 	view: Schema.optional(ViewInput),
-	/** the fields a chip shows after its title, compactly; the first visible select field by default */
+	/** the fields a chip shows before its title, as marks; the first visible select field by default. A date with a time shows the time first */
 	chip: Schema.optional(Schema.Array(Schema.String)),
 	/** the month shown, "2026-12" (see `monthOf`) */
 	month: Schema.String,
@@ -495,6 +495,7 @@ const styles = stylex.create({
 	chipPending: { opacity: 0.6 },
 	chipDragging: { opacity: 0.4 },
 	chipRefused: { boxShadow: `inset 0 0 0 ${stroke.hairline} ${color.danger}` },
+	chipTime: { flexShrink: 0, color: color.muted, fontVariantNumeric: "tabular-nums" },
 	chipTitle: { flexGrow: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
 	// on a phone a day is too narrow for glyphs: the title alone
 	chipMark: { display: { default: "inline-flex", "@media (max-width: 560px)": "none" }, flexShrink: 0, alignItems: "center" },
@@ -664,8 +665,16 @@ export const Calendar = Html.component({
 		const tabDay = [model.focusDay, today, `${month}-01`].find((d) => d !== null && d !== undefined && shownDays.includes(d)) ?? shownDays[0]
 		const tipFields = visibleFields(props.fields, viewOf(props.view, "calendar")).filter((f) => f.key !== date.key)
 		const refused = refusals(model.pending, props.records, props.outcomes).filter((r) => !model.dismissed.includes(r.request))
+		// a record with a time of day says it first: "9:00", in the reader's clock
+		const clock = new Intl.DateTimeFormat(localeOf(h, props.locale), { hour: "numeric", minute: "2-digit", timeZone: "UTC" })
+		const timeOf = (item: Item) => {
+			const v = shownDate(model, props, item, date.key)
+			const time = typeof v === "string" ? /^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})/u.exec(v) : null
+			return time === null ? undefined : clock.format(Date.UTC(1970, 0, 1, Number(time[1]), Number(time[2])))
+		}
 		// the fields' glyphs lead and the title takes the rest, so a narrow day still reads the title
 		const chipBody = (item: Item, mark: typeof styles.chipMark = styles.chipMark) => [
+			...(timeOf(item) === undefined ? [] : [h.span.key("time").attrs(sx(styles.chipTime)).children(timeOf(item))]),
 			...marks
 				.filter((f) => !isEmpty(item.values[f.key]) || f.error !== undefined)
 				.map((f) =>
@@ -704,7 +713,7 @@ export const Calendar = Html.component({
 			)
 			const base = {
 				title: tip(item, locked),
-				"aria-label": titleOf(item),
+				"aria-label": [timeOf(item), titleOf(item)].filter((part) => part !== undefined).join(" "),
 				"aria-keyshortcuts": movable ? "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown" : undefined,
 				"aria-busy": shown._tag === "Pending" ? "true" : undefined,
 				...look,
