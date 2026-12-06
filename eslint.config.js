@@ -339,6 +339,59 @@ const tokenValues = {
 	},
 }
 
+/**
+ * The ways not to style a piece from outside (see "Customize a piece" in the docs): a style prop typed
+ * Schema.Any or Schema.Unknown, a className passed through, and reaching into a piece's markup from
+ * script. Use a variant prop, a token group or a slot instead.
+ */
+const noStyleProp = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const loose = (node) =>
+			node?.type === "MemberExpression" && node.object.name === "Schema" && ["Any", "Unknown"].includes(node.property.name)
+			|| (node?.type === "CallExpression" && node.callee.type === "MemberExpression" && node.callee.object.name === "Schema" && ["optional", "NullOr", "UndefinedOr"].includes(node.callee.property.name) && loose(node.arguments[0]))
+		return {
+			Property(node) {
+				const name = node.key.type === "Identifier" ? node.key.name : node.key.type === "Literal" ? node.key.value : null
+				if (/^(style|styles|class|className|sx)$/u.test(name ?? "") && loose(node.value)) {
+					context.report({ node, message: `A style prop typed ${context.sourceCode.getText(node.value)} is compared by reference and redraws every render. Use a variant prop, a token group or a slot.` })
+				}
+			},
+		}
+	},
+}
+
+const noClassName = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const report = (node) => context.report({ node, message: "Don't pass class names through: joined StyleX classes lose their order. Take a StyleX `style`, or use a variant, a token group or a slot." })
+		return {
+			TSPropertySignature(node) {
+				if (node.key.type === "Identifier" && node.key.name === "className") report(node)
+			},
+			Property(node) {
+				const value = node.value
+				const schema = value.type === "MemberExpression" && value.object.name === "Schema" || value.type === "CallExpression" && value.callee.type === "MemberExpression" && value.callee.object.name === "Schema"
+				if (schema && node.key.type === "Identifier" && /^(class|className)$/u.test(node.key.name)) report(node)
+			},
+		}
+	},
+}
+
+const noReachIn = {
+	meta: { type: "problem", schema: [] },
+	create(context) {
+		const queried = (node) => node?.type === "CallExpression" && node.callee.type === "MemberExpression" && /^querySelector(All)?$/u.test(node.callee.property.name ?? "")
+		return {
+			MemberExpression(node) {
+				if (node.property.type === "Identifier" && ["style", "classList", "className"].includes(node.property.name) && queried(node.object.type === "TSNonNullExpression" ? node.object.expression : node.object)) {
+					context.report({ node, message: "Don't restyle a piece's markup from script: the next change to it breaks this. Use a variant prop, a token group or a slot." })
+				}
+			},
+		}
+	},
+}
+
 export default [
 	{ ignores: ["node_modules/**", "www/dist/**", "public/**", "registry/app-setup/**", "verification/**", ".claude/**"] },
 	{
@@ -348,10 +401,12 @@ export default [
 			parser: babelParser,
 			parserOptions: { requireConfigFile: false, babelOptions: { babelrc: false, configFile: false, parserOpts: { plugins: ["typescript"] } } },
 		},
-		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } }, styles: { rules: { "one-sx": oneSx, "no-style-call": noStyleCall, "token-values": tokenValues } } },
+		plugins: { "@stylexjs": stylex, mobile: { rules: { "input-font-size": inputFontSize } }, styles: { rules: { "one-sx": oneSx, "no-style-call": noStyleCall, "token-values": tokenValues, "no-style-prop": noStyleProp, "no-class-name": noClassName, "no-reach-in": noReachIn } } },
 		rules: {
 			"styles/one-sx": "error",
 			"styles/no-style-call": "error",
+			"styles/no-style-prop": "error",
+			"styles/no-class-name": "error",
 			"@stylexjs/valid-shorthands": "error",
 			"@stylexjs/no-unused": "error",
 			"@stylexjs/enforce-extension": "error",
@@ -390,6 +445,11 @@ export default [
 		// terminal and native renderers style through their own `.style()`
 		files: ["src/tui/**/*.ts", "src/native/**/*.ts"],
 		rules: { "styles/no-style-call": "off" },
+	},
+	{
+		// apps built from pieces: templates, blocks and examples
+		files: ["src/templates/**/*.ts", "src/blocks/**/*.ts", "www/src/examples/**/*.ts"],
+		rules: { "styles/no-reach-in": "error" },
 	},
 	{
 		files: ["www/src/examples/**/*.ts"],
