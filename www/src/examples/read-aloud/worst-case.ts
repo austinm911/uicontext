@@ -54,4 +54,4 @@ export const ReadAloudWorstCase = Html.component({
 		),
 }).pipe(Component.provide(ReadWorstReply.layer))
 
-export const example = { title: "Worst case" }
+export const example = { title: "Worst case", uses: "button markdown" }

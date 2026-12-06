@@ -1,3 +1,4 @@
+import { itemGuides } from "../components.ts"
 import type { KeyRow } from "./keys.ts"
 
 // One record per piece, `pieces/<slug>.ts`: what its docs page says about using it beyond the
@@ -25,7 +26,6 @@ export interface Piece {
 	readonly worstCase: "worst-case.ts" | { readonly none: string }
 }
 
-/** Pages about the kit as a whole (setup, languages, testing), not a piece put on a screen: no record. */
-export const kitPages: ReadonlySet<string> = new Set([
-	"app-setup", "app-bootstrap", "locale", "german-labels", "french-labels", "spanish-labels", "japanese-labels", "arabic-labels", "theme-spec", "testing",
-])
+/** Pages about the kit as a whole (setup, the locale, testing) and items whose docs are a guide (the
+ * language dictionaries), not a piece put on a screen: no record. */
+export const kitPages: ReadonlySet<string> = new Set(["app-setup", "app-bootstrap", "locale", "theme-spec", ...Object.keys(itemGuides)])

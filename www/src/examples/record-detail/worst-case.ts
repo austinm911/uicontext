@@ -5,7 +5,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { color } from "../../../../src/tokens.stylex.ts"
 import { issueFields } from "../_shared/issues.ts"
 import { germanLabel, longEmail, longUrl, worstPeople } from "../_shared/worst-case.ts"
-import { worstIssues } from "../_shared/worst-records.ts"
+import { worstIssues } from "../_shared/worst-issues.ts"
 
 // a long title, an estimate of 1,284 points, every label, a German compound in the trail, a banner
 // and a body with links that have nowhere to break, and the record 1,284th of 10,000

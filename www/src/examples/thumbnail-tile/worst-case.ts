@@ -26,4 +26,4 @@ export const ThumbnailTileWorstCase = <M>(h: Html.H<M>) =>
 		files.map(({ id, ...file }) => h.li.key(id).children(ThumbnailTile(h, { ...file, href: `#file-${id}` }))),
 	)
 
-export const example = { title: "Worst case" }
+export const example = { title: "Worst case", uses: "domain" }

@@ -51,4 +51,4 @@ export const AppFrameWorstCase = <M>(h: Html.H<M>) =>
 		}),
 	)
 
-export const example = { title: "Worst case", stage: "fill" }
+export const example = { title: "Worst case", uses: "empty-state", stage: "fill" }

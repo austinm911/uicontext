@@ -46,4 +46,4 @@ export const WorkspaceRailWorstCase = <M>(h: Html.H<M>) =>
 		h.div.key("tabs").attrs(sx(styles.tabs)).children(TabBar(h, { label: "Bereiche", places, current: "activity" })),
 	)
 
-export const example = { title: "Worst case" }
+export const example = { title: "Worst case", uses: "glyphs" }

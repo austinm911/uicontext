@@ -8,7 +8,7 @@ import { sx } from "../../../../src/Sx.ts"
 import { color, corner, font, space } from "../../../../src/tokens.stylex.ts"
 import { issueFields } from "../_shared/issues.ts"
 import { worstPeople } from "../_shared/worst-case.ts"
-import { worstIssues } from "../_shared/worst-records.ts"
+import { worstIssues } from "../_shared/worst-issues.ts"
 
 // The last five of 1,284 issues: a long title, "x" with nothing filled in, a link with nowhere to
 // break, Japanese and a German compound, an estimate of a million points. Peek at any of them.
