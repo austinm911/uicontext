@@ -109,9 +109,13 @@ const watchScrollport = (viewport: HTMLElement, resized: () => void, scrolled: (
 	resize.observe(viewport)
 	const content = viewport.firstElementChild
 	if (content !== null) resize.observe(content)
+	// rows added or removed: put the reader back before a scroll event can take the moved rows for their place
+	const rows = new MutationObserver(resized)
+	if (content !== null) rows.observe(content, { childList: true, subtree: true })
 	viewport.addEventListener("scroll", scrolled, { passive: true })
 	return () => {
 		resize.disconnect()
+		rows.disconnect()
 		viewport.removeEventListener("scroll", scrolled)
 	}
 }
