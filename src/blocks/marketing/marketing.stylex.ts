@@ -5,6 +5,10 @@ import * as stylex from "@stylexjs/stylex"
 // between and inside sections. Layouts change at 560, 768 and 1024px of a section's own width,
 // written out in each container query.
 
+/**
+ * The marketing sections' display type, which grows with each section's width.
+ * @styling
+ */
 export const type = stylex.defineVars({
 	/** a hero's headline */
 	display: "clamp(2.125rem, 1.35rem + 3.6cqi, 4rem)",
@@ -20,6 +24,10 @@ export const type = stylex.defineVars({
 	tight: "-0.025em",
 })
 
+/**
+ * The space between and inside marketing sections.
+ * @styling
+ */
 export const rhythm = stylex.defineVars({
 	/** above and below a section */
 	section: "clamp(3.5rem, 2.4rem + 5cqi, 7rem)",
