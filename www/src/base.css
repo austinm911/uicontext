@@ -820,8 +820,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 
 /* API reference tables. */
 .api-entry { display: grid; gap: .625rem; min-width: 0; }
-/* a wide table scrolls in its own box instead of widening the page */
-.doc-section > *, .api-entry > *, .example > *, .block-detail > * { min-width: 0; }
 .api-kind { padding: .125rem .5rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .6875rem; font-weight: 500; letter-spacing: .01em; }
 .table-scroll { min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; }
 .api-table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: .84375rem; line-height: 1.55; }
@@ -841,6 +839,8 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 /* On a phone each row becomes a card: the name and type on top, then the default and description
    under small labels, so nothing hides behind a sideways scroll. */
 @media (max-width: 40rem) {
+	/* tables turn into cards here, so their grid tracks may shrink to the screen instead of widening the page */
+	.doc-section > *, .api-entry > *, .example > *, .block-detail > * { min-width: 0; }
 	.api-table { min-width: 0; }
 	.api-table thead { display: none; }
 	.api-table tr { display: grid; gap: .375rem; padding: .75rem .875rem; border-bottom: 1px solid var(--line); }
