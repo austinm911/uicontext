@@ -117,6 +117,8 @@ describe("storefront template", () => {
 		const failure = async (route: StoreRoute, words: string) => {
 			const root = start(route, "sample", 1280, true)
 			await until(() => root.querySelector('[role="alert"]')?.textContent?.includes(words) === true, `the failure shows: ${words}`)
+			// a price filter needs the catalog's prices
+			expect(root.querySelector('input[type="range"], [role="slider"]')).toBeNull()
 			const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
 			expect(retry).toBeDefined()
 			await userEvent.click(retry!)
@@ -126,6 +128,7 @@ describe("storefront template", () => {
 		await failure(StoreRoute.Home(), "Couldn’t load the shop.")
 		await failure(StoreRoute.Product({ params: { handle: "everyday-crew-tee" }, search: {} }), "Couldn’t load this product.")
 		await failure(StoreRoute.Cart(), "Couldn’t load your bag.")
+		await failure(StoreRoute.Collection({ params: { id: "apparel" }, search: { sort: "featured", page: 1 } }), "Couldn’t load")
 		await failure(StoreRoute.Orders({ search: { page: 1 } }), "Couldn’t load orders.")
 	})
 

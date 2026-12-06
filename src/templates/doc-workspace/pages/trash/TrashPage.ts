@@ -2,9 +2,9 @@ import { Command, Component, Router, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Effect, Layer, Schema } from "effect"
-import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -12,6 +12,7 @@ import { color, font, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
 import { TrashTag, TreeTag } from "../../domain/Doc.ts"
 import { ListTrash } from "../../queries/ListTrash.ts"
+import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { DocWorkspaceRoute, homeHref, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -28,6 +29,7 @@ export const TrashPageMessage = UiSchema.TaggedEnum({
 	RequestedRestore: { page: Schema.String },
 	RequestedDeleteForever: { page: Schema.String },
 	SucceededRestorePage: { page: Schema.String },
+	ClickedRetry: {},
 })
 
 export class RestorePage extends Command.Service<RestorePage>()("doc-workspace/RestorePage", {
@@ -88,17 +90,20 @@ export const TrashPageNoDeps = Html.component({
 		RequestedRestore: ($, { page }) => $.run(RestorePage.make({ page }).pipe(Command.afterRefetch("3 seconds"))),
 		SucceededRestorePage: ($, { page }) => $.run(Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Page({ params: { id: page } })).pipe(Command.asNoop)),
 		RequestedDeleteForever: ($, { page }) => $.run(DeletePageForever.make({ page })),
+		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 	},
 	view: (h) => h.div.attrs(sx(frame.page)).children(
 		PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Fieldnotes", href: homeHref() }, { label: "Trash" }] }),
 		h.div.attrs(sx(frame.scroll)).children(h.div.attrs(sx(styles.body)).children(
 			h.p.attrs(sx(styles.intro)).children("Pages stay here until you delete them forever."),
-			AsyncResult.match(h.queries.trash, {
-				onInitial: () => SkeletonList(h, { label: "Loading the trash", shape: "rows", count: 3 }),
-				onFailure: () => h.p.children("Couldn’t load the trash."),
-				onSuccess: ({ value: trash }) => trash.length === 0
-					? EmptyState(h, { icon: "🗑", title: "The trash is empty", hint: "Pages you delete show here, with their subpages." })
-					: h.ul.attrs(sx(styles.list)).children(trash.map(({ page, children, deletedAt }) =>
+			QueryView(h, h.queries.trash, {
+				label: "Loading the trash",
+				loading: () => SkeletonList(h, { label: "Loading the trash", shape: "rows", count: 3 }),
+				copy: { Unreachable: "Couldn’t load the trash." },
+				retry: TrashPageMessage.ClickedRetry(),
+				isEmpty: (trash) => trash.length === 0,
+				empty: () => EmptyState(h, { icon: "🗑", title: "The trash is empty", hint: "Pages you delete show here, with their subpages." }),
+				ready: (trash) => h.ul.attrs(sx(styles.list)).children(trash.map(({ page, children, deletedAt }) =>
 						h.li.key(page.id).attrs(sx(styles.row)).children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(page.icon ?? "📄"),
 							h.span.attrs(sx(styles.text)).children(

@@ -264,7 +264,8 @@ export const CollectionPageNoDeps = Html.component({
 				h.legend.attrs(sx(styles.legend)).children("Availability"),
 				Checkbox(h, { key: `${where}-stock`, checked: f.stock, label: "In stock only", onToggle: (checked) => CollectionPageMessage.ToggledStock({ checked }) }),
 			),
-			hi > lo && h.div.key("price").attrs(sx(styles.group)).children(Slider(h, {
+			// its bounds come from the catalog: no slider until it's here
+			!loading && hi > lo && h.div.key("price").attrs(sx(styles.group)).children(Slider(h, {
 				key: `${where}-price`, label: "Price", value: priceValue, min: lo, max: hi, step: 1, minStepsBetween: 1, format: (n) => `$${n}`,
 				onMove: (range) => CollectionPageMessage.MovedPrice({ range }), onCommit: (range) => CollectionPageMessage.CommittedPrice({ range }),
 			})),

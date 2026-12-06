@@ -3,6 +3,7 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../agent/Agent.ts"
+import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { sx } from "../../Sx.ts"
@@ -13,6 +14,7 @@ import { BoardsTag } from "./domain/Board.ts"
 import { BoardPage } from "./pages/BoardPage.ts"
 import { GetBoard } from "./queries/GetBoard.ts"
 import { ListBoards } from "./queries/ListBoards.ts"
+import { ReloadBoards } from "./queries/ReloadBoards.ts"
 import { BoardRoute } from "./routes.ts"
 import { Boards, BoardsLive } from "./services/Boards.ts"
 import { firstBoard } from "./services/seed.ts"
@@ -31,6 +33,7 @@ const WhiteboardMessage = UiSchema.TaggedEnum({
 	RequestedNewBoard: {},
 	SucceededCreateBoard: { id: Schema.String },
 	FailedCreateBoard: {},
+	ClickedRetry: {},
 })
 
 const WhiteboardModel = Schema.Struct({ route: BoardRoute, now: Schema.String, created: Schema.Number })
@@ -92,6 +95,7 @@ export const WhiteboardNoDeps = Html.component({
 		},
 		SucceededCreateBoard: ($, { id }) => $.run(push(BoardRoute.Board({ params: { id }, search: {} }))),
 		FailedCreateBoard: ($) => $.model,
+		ClickedRetry: ($) => $.run(ReloadBoards.make()),
 	},
 	view: (h, { route, now }) => {
 		const result = h.queries.board
@@ -100,15 +104,19 @@ export const WhiteboardNoDeps = Html.component({
 		const home = BoardRoute.print(BoardRoute.Home({ search: {} }))
 		const body = route._tag === "NotFound"
 			? h.div.attrs(sx(frame.page)).children(EmptyState(h, { heading: "h2", title: "Page not found", hint: "This link doesn't match a board.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
-			: AsyncResult.isSuccess(result)
-				? BoardPage(h, {
-					key: result.value.id,
-					props: { initialBoard: result.value, boards, now, ...(section !== undefined && { section }) },
-					onEmit: (event) => (event._tag === "RequestedBoard" ? WhiteboardMessage.RequestedBoard({ id: event.id }) : WhiteboardMessage.RequestedNewBoard()),
+			: AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "BoardNotFound")
+				? h.div.attrs(sx(frame.page)).children(EmptyState(h, { heading: "h2", title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
+				: QueryView(h, result, {
+					label: "Opening the board",
+					loading: () => h.div.attrs(sx(frame.page)).children(SkeletonList(h, { label: "Opening the board", shape: "block" })),
+					copy: { Unreachable: "Couldn’t load this board." },
+					retry: WhiteboardMessage.ClickedRetry(),
+					ready: (board) => BoardPage(h, {
+						key: board.id,
+						props: { initialBoard: board, boards, now, ...(section !== undefined && { section }) },
+						onEmit: (event) => (event._tag === "RequestedBoard" ? WhiteboardMessage.RequestedBoard({ id: event.id }) : WhiteboardMessage.RequestedNewBoard()),
+					}),
 				})
-				: AsyncResult.isFailure(result)
-					? h.div.attrs(sx(frame.page)).children(EmptyState(h, { heading: "h2", title: "This board didn't open", hint: "It may have been deleted, or the link is wrong.", actions: [h.a.attrs({ href: home }).children("Open the team's board")] }))
-					: h.div.attrs(sx(frame.page)).children(SkeletonList(h, { label: "Opening the board", shape: "block" }))
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(body)
 	},
 })

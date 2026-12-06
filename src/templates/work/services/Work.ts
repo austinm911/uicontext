@@ -1,7 +1,7 @@
 import { Context, Duration, Effect, Layer, Stream, SubscriptionRef } from "effect"
 import type { ScheduleDraft, ScheduledTask } from "../../../ScheduledTasks.ts"
 import { scheduleSentence } from "../../../ScheduledTasks.ts"
-import { roundTrip, SampleLatency } from "../../shared/sample.ts"
+import { roundTrip, SampleLatency, SampleOutage, Unreachable } from "../../shared/sample.ts"
 import { type AppAccess, type Deliverable, type Download, type Entry, type Overview, type Receipt, type Task, type TaskDetail, TaskNotFound, type WorkMode, WorkRefused } from "../domain/Work.ts"
 import { emptyState, exportOf, liveTask, type Script, scriptFor, seed, seedScripts, type State, titleFor, worstState } from "./seed.ts"
 import { sampleClock } from "../../shared/clock.ts"
@@ -24,10 +24,14 @@ export interface StartOptions {
 	readonly scheduled?: string
 }
 
+/** A live read that fails with `Unreachable` during a sample outage. */
+const live = <A, E>(stream: Stream.Stream<A, E>): Stream.Stream<A, E | Unreachable> =>
+	Stream.unwrap(Effect.map(Effect.service(SampleOutage), (down): Stream.Stream<A, E | Unreachable> => (down ? Stream.fail(new Unreachable()) : stream)))
+
 export class Work extends Context.Service<Work, {
-	readonly overview: Stream.Stream<Overview>
+	readonly overview: Stream.Stream<Overview, Unreachable>
 	/** a task's conversation, plan, browser, files and context, live */
-	readonly task: (task: string) => Stream.Stream<TaskDetail, TaskNotFound>
+	readonly task: (task: string) => Stream.Stream<TaskDetail, TaskNotFound | Unreachable>
 	readonly start: (text: string, options: StartOptions) => Effect.Effect<Task, WorkRefused>
 	/** a follow-up on a task */
 	readonly send: (task: string, text: string) => Effect.Effect<void, WorkRefused>
@@ -228,12 +232,12 @@ export class Work extends Context.Service<Work, {
 		})
 
 		return Work.of({
-			overview: SubscriptionRef.changes(state).pipe(
+			overview: live(SubscriptionRef.changes(state).pipe(
 				Stream.map((s): Overview => ({ tasks: s.tasks, scheduled: s.scheduled, apps: s.apps, plugins: s.plugins })),
 				Stream.changesWith((a, b) => a.tasks === b.tasks && a.scheduled === b.scheduled && a.apps === b.apps),
 				Stream.map((o) => ({ ...o, tasks: [...o.tasks].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)) })),
-			),
-			task: (task) => Stream.unwrap(Effect.gen(function* () {
+			)),
+			task: (task) => live(Stream.unwrap(Effect.gen(function* () {
 				const found = (yield* SubscriptionRef.get(state)).details[task]
 				if (found === undefined) return yield* new TaskNotFound({ task })
 				// the live sample task, or one left mid-run, picks up once someone looks at it
@@ -241,7 +245,7 @@ export class Work extends Context.Service<Work, {
 					yield* startRun(task)
 				}
 				return SubscriptionRef.changes(state).pipe(Stream.map((st) => st.details[task]!), Stream.changes)
-			})),
+			}))),
 			start: (text, options) => roundTrip(create(text, options)),
 			send: (task, text) => roundTrip(Effect.gen(function* () {
 				if (text.trim() === "") return yield* new WorkRefused({ reason: "Write something first." })

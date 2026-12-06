@@ -800,7 +800,7 @@ export const ConversationPageNoDeps = Html.component({
 					id: dmWith?.id ?? props.id,
 					...(conversation?.topic === undefined ? {} : { topic: conversation.topic }),
 					...(dmWith === undefined ? {} : { presence: dmWith.presence, ...(dmWith.status === undefined ? {} : { status: dmWith.status.emoji }) }),
-					members: { total: conversation?.memberCount ?? 0, faces: membersOf.slice(0, 3).map((p) => ({ id: p.id, name: p.name, kind: p.kind })) },
+					...(conversation === undefined ? {} : { members: { total: conversation.memberCount, faces: membersOf.slice(0, 3).map((p) => ({ id: p.id, name: p.name, kind: p.kind })) } }),
 					call: call === null ? null : { people: call.people, joined: call.joined },
 					callLabel: "Huddle",
 					notify,

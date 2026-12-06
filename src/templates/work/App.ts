@@ -7,6 +7,7 @@ import * as Agent from "../../agent/Agent.ts"
 import { AgentConfirm } from "../../agent/AgentConfirm.ts"
 import { AppShell } from "../../AppShell.ts"
 import { type AppAccess, PermissionList } from "../../PermissionSheet.ts"
+import { QueryView } from "../../QueryView.ts"
 import { EmptyState } from "../../States.ts"
 import { SkeletonList } from "../../Skeleton.ts"
 import { iconStroke } from "../../IconStroke.ts"
@@ -21,6 +22,7 @@ import { AppAccess as AccessSchema, me } from "./domain/Work.ts"
 import { HomePage } from "./pages/HomePage.ts"
 import { ScheduledPage } from "./pages/scheduled/ScheduledPage.ts"
 import { TaskPage } from "./pages/tasks/TaskPage.ts"
+import { ReloadWork } from "./queries/ReloadWork.ts"
 import { WatchOverview } from "./queries/WatchOverview.ts"
 import { homeHref, WorkRoute } from "./routes.ts"
 import { Work, WorkFixture, WorkLive } from "./services/Work.ts"
@@ -44,6 +46,7 @@ export const WorkAppMessage = UiSchema.TaggedEnum({
 	FailedSetAccess: { reason: Schema.String },
 	/** an agent opens a task, the scheduled tasks, or a new task */
 	RequestedOpen: { task: Schema.optional(Schema.String), page: Schema.optional(Schema.Literals(["home", "scheduled"])) },
+	ClickedRetry: {},
 })
 
 export class SetAccess extends Command.Service<SetAccess>()("work/SetAccess", {
@@ -132,6 +135,7 @@ export const WorkAppNoDeps = Html.component({
 		// the overview has the new access now; the one shown at once can go
 		SucceededSetAccess: ($, { app }) => $.evolve({ access: (all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== app)) }),
 		FailedSetAccess: ($, { reason }) => $.evolve({ access: {}, notice: reason }),
+		ClickedRetry: ($) => $.run(ReloadWork.make()),
 		RequestedOpen: ($, { task, page }) => $.run(push(task !== undefined ? WorkRoute.Task({ params: { task } }) : page === "scheduled" ? WorkRoute.Scheduled() : WorkRoute.Home())),
 	},
 	view: (h, model) => {
@@ -146,7 +150,15 @@ export const WorkAppNoDeps = Html.component({
 		})
 		const task = route._tag === "Task" ? overview?.tasks.find((t) => t.id === route.params.task) : undefined
 		const main = () => {
-			if (overview === undefined) return h.div.attrs(sx(styles.page)).children(SkeletonList(h, { label: "Loading", shape: "rows", count: 6 }))
+			if (overview === undefined) {
+				return h.div.attrs(sx(styles.page)).children(QueryView(h, result, {
+					label: "Loading",
+					loading: () => SkeletonList(h, { label: "Loading", shape: "rows", count: 6 }),
+					copy: { Unreachable: "Couldn’t load your tasks." },
+					retry: WorkAppMessage.ClickedRetry(),
+					ready: () => null,
+				}))
+			}
 			switch (route._tag) {
 				case "Home": return HomePage(h, { key: "home", props: { apps, plugins: overview.plugins, sidebarId: SIDEBAR } })
 				case "Scheduled": return ScheduledPage(h, { key: "scheduled", props: { scheduled: overview.scheduled, now, sidebarId: SIDEBAR } })

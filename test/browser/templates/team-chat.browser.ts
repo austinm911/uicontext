@@ -37,6 +37,8 @@ describe("team chat template", () => {
 		const root = start({ route: conversation("design-crit"), outage: true })
 		const alerts = () => [...root.querySelectorAll('[role="alert"]')].map((a) => a.textContent ?? "")
 		await until(() => alerts().some((a) => a.includes("Couldn’t load this conversation.")) && alerts().some((a) => a.includes("Couldn’t load your conversations.")), "both failures show")
+		// no member count until the members load
+		expect(root.querySelector('button[aria-label$=" members"], button[aria-label$=" member"]')).toBeNull()
 		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
 		expect(retry).toBeDefined()
 		await userEvent.click(retry!)
