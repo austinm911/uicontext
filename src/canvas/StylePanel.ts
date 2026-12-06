@@ -1,8 +1,9 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { SegmentedControl } from "../SegmentedControl.ts"
+import { SwatchPicker } from "../SwatchPicker.ts"
 import { type Style, sx } from "../Sx.ts"
-import { color, corner, elevation, font, space, density } from "../tokens.stylex.ts"
+import { color, corner, elevation, font, space } from "../tokens.stylex.ts"
 import { type CanvasChange, indexScene, isConnector, patch, type Shape, type ShapePatch } from "./Scene.ts"
 import type { DrawStyle } from "./Viewport.ts"
 import { localeSource, t } from "../Locale.ts"
@@ -101,7 +102,8 @@ const styles = stylex.create({
 	panel: {
 		display: "grid",
 		gap: space.md,
-		width: 208,
+		// eight 20px swatches and their gaps on one row
+		width: 240,
 		padding: space.md,
 		borderRadius: corner.popover,
 		backgroundColor: color.overlay,
@@ -109,25 +111,7 @@ const styles = stylex.create({
 		pointerEvents: "auto",
 	},
 	label: { margin: 0, color: color.faint, fontSize: font.xs, fontWeight: 500 },
-	swatches: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: space.xs },
-	swatch: {
-		display: "grid",
-		placeItems: "center",
-		aspectRatio: "1",
-		minHeight: { default: 0, "@media (pointer: coarse)": density.control },
-		padding: 0,
-		borderWidth: 0,
-		borderRadius: corner.tag,
-		backgroundColor: { default: "transparent", "@media (hover: hover) and (pointer: fine)": { default: "transparent", ":hover": color.hover } },
-		cursor: "pointer",
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` },
-	},
-	swatchOn: { backgroundColor: color.selected },
-	dot: { width: 18, height: 18, borderRadius: corner.pill, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.12)" },
-	note: { width: 18, height: 18, borderRadius: `calc(${corner.tag} - 3px)`, boxShadow: "inset 0 0 0 1px rgb(0 0 0 / 0.08)" },
 })
-
-const dyn = stylex.create({ fill: (backgroundColor: string) => ({ backgroundColor }) })
 
 export const StylePanel = <M>(h: Html.H<M>, options: {
 	readonly value: DrawStyle
@@ -138,19 +122,24 @@ export const StylePanel = <M>(h: Html.H<M>, options: {
 	readonly style?: Style
 }) => {
 	const v = options.value
-	const swatchRow = (label: string, colors: ReadonlyArray<{ readonly name: string; readonly color: string }>, current: string, pick: (c: string) => StylePick, shape: "dot" | "note") =>
-		h.div.attrs({ role: "radiogroup", "aria-label": label, ...sx(styles.swatches) }).children(
-			colors.map((c) => h.button.key(c.color).attrs({
-				type: "button", role: "radio", "aria-checked": current.toUpperCase() === c.color.toUpperCase() ? "true" : "false", "aria-label": c.name, title: c.name,
-				...sx(styles.swatch, current.toUpperCase() === c.color.toUpperCase() && styles.swatchOn),
-			}).on("click", options.onPick(pick(c.color))).children(h.span.attrs({ "aria-hidden": "true", ...sx(shape === "dot" ? styles.dot : styles.note, dyn.fill(c.color)) }))),
-		)
+	// real radios: one Tab stop per row, and the arrow keys move and choose
+	const swatchRow = (name: string, label: string, colors: ReadonlyArray<{ readonly name: string; readonly color: string }>, current: string, pick: (c: string) => StylePick, shape: "round" | "square") =>
+		SwatchPicker(h, {
+			name: h.id(name),
+			label,
+			hideLabel: true,
+			size: "sm",
+			shape,
+			swatches: colors.map((c) => ({ value: c.color, name: c.name })),
+			value: colors.find((c) => c.color.toUpperCase() === current.toUpperCase())?.color ?? null,
+			onChange: (c) => options.onPick(pick(c ?? colors[0]!.color)),
+		})
 	return h.div.attrs({ role: "group", "aria-label": t(h, "stylePanel.style"), ...sx(styles.panel, options.style) }).children(
-		swatchRow("Color", boardColors, v.stroke, (c) => ({ _tag: "color", color: c }), "dot"),
+		swatchRow("style-color", t(h, "stylePanel.color"), boardColors, v.stroke, (c) => ({ _tag: "color", color: c }), "round"),
 		SegmentedControl(h, { key: "fill", label: t(h, "stylePanel.fill"), size: "sm", fullWidth: true, value: fillModeOf(v), options: [{ value: "none", label: t(h, "stylePanel.none") }, { value: "tint", label: t(h, "stylePanel.tint") }, { value: "solid", label: t(h, "stylePanel.solid") }], onChange: (mode) => options.onPick({ _tag: "fill", mode: mode as FillMode }) }),
 		SegmentedControl(h, { key: "dash", label: t(h, "stylePanel.line"), size: "sm", fullWidth: true, value: v.dash, options: [{ value: "solid", label: t(h, "stylePanel.solid") }, { value: "dashed", label: t(h, "stylePanel.dashed") }, { value: "dotted", label: t(h, "stylePanel.dotted") }], onChange: (dash) => options.onPick({ _tag: "dash", dash: dash as DrawStyle["dash"] }) }),
 		SegmentedControl(h, { key: "size", label: t(h, "stylePanel.size"), size: "sm", fullWidth: true, value: sizeOf(v), options: [{ value: "s", label: "S" }, { value: "m", label: "M" }, { value: "l", label: "L" }, { value: "xl", label: t(h, "stylePanel.xl") }], onChange: (size) => options.onPick({ _tag: "size", size: size as BoardSize }) }),
 		options.show?.route === true && SegmentedControl(h, { key: "route", label: t(h, "stylePanel.connector"), size: "sm", fullWidth: true, value: v.route, options: [{ value: "straight", label: t(h, "stylePanel.straight") }, { value: "elbow", label: t(h, "stylePanel.elbow") }, { value: "curved", label: t(h, "stylePanel.curved") }], onChange: (route) => options.onPick({ _tag: "route", route: route as DrawStyle["route"] }) }),
-		options.show?.sticky && [h.p.attrs(sx(styles.label)).children(t(h, "stylePanel.note")), swatchRow("Note color", stickyColors, v.sticky, (c) => ({ _tag: "sticky", color: c }), "note")],
+		options.show?.sticky && [h.p.attrs(sx(styles.label)).children(t(h, "stylePanel.note")), swatchRow("style-note", t(h, "stylePanel.noteColor"), stickyColors, v.sticky, (c) => ({ _tag: "sticky", color: c }), "square")],
 	)
 }

@@ -312,8 +312,8 @@ describe("FilterBar logic", () => {
 				{},
 			),
 		).then(({ html }) => {
-			expect(html).toContain('role="radiogroup" aria-label="Fit stars"')
-			expect(html).toContain('aria-label="3 of 5"')
+			expect(html).toContain("Fit stars</legend>")
+			expect(html).toContain('type="radio"')
 			expect(html).toContain("Northwind Labs")
 			expect(html).toContain("Bluefin Freight")
 			expect(html).toContain('type="email"')

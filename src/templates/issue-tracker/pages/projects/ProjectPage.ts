@@ -107,8 +107,9 @@ const styles = stylex.create({
 		display: "inline-flex", alignItems: "center", gap: space.xs, height: `calc(${density.control} - 4px)`, paddingInline: space.md, borderRadius: corner.pill, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line,
 		backgroundColor: { default: "transparent", ":hover": { default: null, "@media (hover: hover) and (pointer: fine)": color.hover } }, color: color.muted, fontFamily: "inherit", fontSize: font.sm, cursor: "pointer",
 		transitionProperty: "background-color, color, border-color", transitionDuration: motion.fast, transitionTimingFunction: motion.ease,
-		outline: { default: "none", ":focus-visible": `2px solid ${color.focusRing}` }, outlineOffset: 1,
+		position: "relative", outline: { default: "none", ":has(input:focus-visible)": `2px solid ${color.focusRing}` }, outlineOffset: 1,
 	},
+	healthInput: { position: "absolute", inset: 0, margin: 0, opacity: 0, cursor: "pointer" },
 	healthOn: { borderColor: color.controlLine, backgroundColor: color.selected, color: color.fg },
 	composerFoot: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: space.md, flexWrap: "wrap" },
 	error: { margin: 0, color: color.danger, fontSize: font.sm },
@@ -251,11 +252,14 @@ export const ProjectPageNoDeps = Html.component({
 						.on("submit", ProjectPageMessage.SubmittedUpdate())
 						.on("keydown", HtmlKeyboard.shortcuts([{ key: "Enter", mod: true, whileTyping: true, message: ProjectPageMessage.SubmittedUpdate() }]), { preventDefault: true })
 						.children(
+							// real radios: one Tab stop, and the arrow keys move and choose
 							h.div.attrs({ role: "radiogroup", "aria-label": "Health", ...sx(styles.health) }).children(...Health.literals.map((health) =>
-								h.button.key(health)
-									.attrs({ type: "button", role: "radio", "aria-checked": `${model.health === health}`, ...sx(styles.healthOption, model.health === health && styles.healthOn) })
-									.on("click", ProjectPageMessage.PickedHealth({ health }))
-									.children(model.health === health ? HealthBadge(h, health) : healthLabel[health]))),
+								h.label.key(health).attrs(sx(styles.healthOption, model.health === health && styles.healthOn)).children(
+									h.input.attrs({ type: "radio", name: h.id("health"), value: health, ...sx(styles.healthInput) })
+										.checked(model.health === health)
+										.on("change", ProjectPageMessage.PickedHealth({ health })),
+									model.health === health ? HealthBadge(h, health) : healthLabel[health],
+								))),
 							Textarea(h).attrs({ rows: "3", "aria-label": "What’s happening", placeholder: "What changed since the last update? What’s at risk?", "aria-invalid": model.error === null ? undefined : "true" })
 								.value(model.body).on("input", ({ value }) => ProjectPageMessage.UpdatedUpdateBody({ body: value })),
 							model.error !== null && h.p.attrs({ role: "alert", ...sx(styles.error) }).children(model.error),

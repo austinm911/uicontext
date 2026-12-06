@@ -154,6 +154,12 @@ const MOTION = [{
 	message: "Press with `scale(${motion.press})`, so reduced motion keeps the press still.",
 }]
 
+// A radio group of buttons is a Tab stop per option with no arrow keys, unless it manages focus itself.
+const RADIO = {
+	selector: "ObjectExpression:has(> Property[key.name='role'][value.value='radio']):not(:has(> Property[key.name='tabindex']))",
+	message: "Use real radios (SwatchPicker, Rating, SegmentedControl, or <input type=\"radio\"> in a label): one Tab stop, and the arrow keys move and choose.",
+}
+
 // Shape, density and depth come from the theme's roles (tokens/source.ts), so switching the design
 // language reshapes every component: corners from `corner`, lift from `elevation`, control and row
 // heights from `density`.
@@ -457,7 +463,7 @@ export default [
 		// rule on that line and say why.
 		files: ["src/**/*.ts"],
 		rules: {
-			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, {
+			"no-restricted-syntax": ["error", gridPlacement, EASE_IN, ...MOTION, ...mobile, RADIO, {
 				selector: "CallExpression[callee.object.name='stylex'][callee.property.name=/^(create|positionTry)$/] Property:not(CallExpression > ObjectExpression > Property)[key.name=/^(left|right|(margin|padding|scrollMargin|scrollPadding)(Left|Right)|border(Left|Right)(Width|Style|Color)?|border(Top|Bottom)(Left|Right)Radius)$/]",
 				message: "Name the side by reading direction so the style holds in right-to-left text: insetInlineStart/End, marginInlineStart/End, paddingInlineStart/End, borderInlineStart/End*, borderStartStartRadius and kin.",
 			}, {
