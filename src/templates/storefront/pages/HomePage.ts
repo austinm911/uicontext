@@ -107,11 +107,12 @@ export const HomePageNoDeps = Html.component({
 		const fresh = [...catalog].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 8)
 		const quick = model.quick === null ? undefined : catalog.find((p) => p.id === model.quick)
 		const card = (p: Product, i: number) => GridItem(h, p.id).children(ProductCard(h, { product: p, eager: i < 4, onQuickView: HomePageMessage.ClickedQuickView({ product: p.id }) }))
+		const heroTitle = h.id("hero-title")
 		return h.div.attrs(sx(styles.page)).children(
-			h.section.attrs({ "aria-labelledby": "hero-title", ...sx(styles.inset, styles.hero) }).children(
+			h.section.attrs({ "aria-labelledby": heroTitle, ...sx(styles.inset, styles.hero) }).children(
 				h.div.attrs(sx(styles.heroText)).children(
 					h.p.attrs(sx(styles.eyebrow)).children("The winter edit"),
-					h.h1.attrs({ id: "hero-title", ...sx(styles.headline) }).children("Made to be used every day."),
+					h.h1.attrs({ id: heroTitle, ...sx(styles.headline) }).children("Made to be used every day."),
 					h.p.attrs(sx(styles.lead)).children("Knits, bags and things for the table in natural materials. Free returns for 60 days."),
 					h.div.attrs(sx(styles.ctas)).children(
 						h.a.attrs({ href: collectionHref("new"), ...linkButton({ tone: "primary", size: "lg" }) }).children("Shop new arrivals"),
