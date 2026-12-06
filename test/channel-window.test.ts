@@ -8,14 +8,15 @@ import { Channel, type ChannelMessage } from "../src/Channel.ts"
 const messages = (n: number): ReadonlyArray<ChannelMessage> =>
 	Array.from({ length: n }, (_, i) => ({
 		id: `m${i}`,
-		actor: { id: i % 2 === 0 ? "ada" : "alan", name: i % 2 === 0 ? "Ada" : "Alan" },
+		actor: { id: i % 2 === 0 ? "ada" : "alan", name: i % 2 === 0 ? "Ada" : "Alan", kind: "person" as const },
 		at: new Date(Date.UTC(2026, 10, 1) + i * 60_000).toISOString(),
 		body: `message ${i}.`,
 	}))
 
 const render = (lastRead?: string) => {
-	const Page = Html.component({ name: "ChannelWindowPage", props: Schema.Struct({}), model: Schema.Struct({}) }).make({
+	const Page = Html.component({ name: "ChannelWindowPage", model: Schema.Struct({}), message: Schema.Never }).make({
 		init: () => ({}),
+		update: ($) => $.model,
 		view: (h) => Channel(h, { props: { label: "#general", messages: messages(3000), me: "ada", ...(lastRead === undefined ? {} : { lastRead }) }, onEmit: {} as never }),
 	})
 	return Effect.runPromise(HtmlServer.renderToHtml(Page, {})).then(({ html }) => html)
