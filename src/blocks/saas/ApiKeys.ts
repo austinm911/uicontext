@@ -65,7 +65,7 @@ export const ApiKeysMessage = UiSchema.TaggedEnum({
 	ClosedCreate: {},
 	UpdatedName: { name: Schema.String },
 	PickedAccess: { access: Schema.String },
-	ChoseExpiry: { expires: Schema.String },
+	PickedExpiry: { expires: Schema.String },
 	SubmittedCreate: {},
 	ClickedRevoke: { id: Schema.String },
 	ClosedRevoke: {},
@@ -128,7 +128,7 @@ export const ApiKeys = Html.component({
 		ClosedCreate: ($) => (isPending($.props.outcome, "create") ? $.model : $.evolve({ creating: false })),
 		UpdatedName: ($, { name }) => $.evolve({ name }),
 		PickedAccess: ($, { access }) => $.evolve({ access: access === "write" || access === "admin" ? access : "read" }),
-		ChoseExpiry: ($, { expires }) => $.evolve({ expires }),
+		PickedExpiry: ($, { expires }) => $.evolve({ expires }),
 		SubmittedCreate: ($) => {
 			if (isPending($.props.outcome, "create")) return $.model
 			if (requiredProblem($.model.name, "") !== undefined) return $.evolve({ tried: true }).run(HtmlCommand.focus(NameInput, silent))
@@ -215,7 +215,7 @@ export const ApiKeys = Html.component({
 											RadioGroup(h, { id: "api-key-access-option", value: model.access, options: accessOptions, onChange: (access) => ApiKeysMessage.PickedAccess({ access }), field }),
 										),
 										FormField(h, { id: "api-key-expires", label: "Expires after" }, (attrs) =>
-											Select(h).attrs({ ...attrs, name: "expires" }).on("change", ({ value }) => ApiKeysMessage.ChoseExpiry({ expires: value })).children(
+											Select(h).attrs({ ...attrs, name: "expires" }).on("change", ({ value }) => ApiKeysMessage.PickedExpiry({ expires: value })).children(
 												expiryOptions.map((o) => h.option.key(o.value).attrs({ value: o.value, selected: o.value === model.expires ? "" : undefined }).children(o.label)),
 											),
 										),

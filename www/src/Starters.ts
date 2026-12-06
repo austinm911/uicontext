@@ -49,7 +49,7 @@ const themedAttrs = (theme: PreviewTheme, className: string) => {
 }
 
 const Message = UiSchema.TaggedEnum({ ChangedMode: { mode: BlockMode }, SelectedFile: { file: Schema.String },
-	Resized: { compact: Schema.Boolean }, Reset: {}, ChoseDirection: { direction: PreviewDirection }, ChoseData: { data: PreviewData }, ChoseTheme: { theme: PreviewTheme } })
+	Resized: { compact: Schema.Boolean }, Reset: {}, PickedDirection: { direction: PreviewDirection }, PickedData: { data: PreviewData }, PickedTheme: { theme: PreviewTheme } })
 
 /** A template's files and the shared ones it installs: its root files first, then its folders, then the shared folder. */
 const treeOf = (dir: string) => {
@@ -110,9 +110,9 @@ export const StarterDetail = Html.component({
 		SelectedFile: ($, { file }) => $.evolve({ file, mode: "Code" }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
 		Reset: ($) => $.evolve({ reset: (reset) => reset + 1 }),
-		ChoseDirection: ($, { direction }) => $.evolve({ direction }),
-		ChoseData: ($, { data }) => $.evolve({ data }),
-		ChoseTheme: ($, { theme }) => $.evolve({ theme }),
+		PickedDirection: ($, { direction }) => $.evolve({ direction }),
+		PickedData: ($, { data }) => $.evolve({ data }),
+		PickedTheme: ($, { theme }) => $.evolve({ theme }),
 	},
 	view: (h, { mode, file, compact, reset, direction, data, theme }) => {
 		const { slug } = h.props
@@ -140,9 +140,9 @@ export const StarterDetail = Html.component({
 				mode,
 				select: (mode) => Message.ChangedMode({ mode }),
 				actions: h.div.attr("class", "block-actions").children(
-					mode === "Preview" && fixtures.length > 0 && DataToggle(h, { current: fixture ?? "sample", options: ["sample", ...fixtures], choose: (data) => Message.ChoseData({ data }) }),
-					mode === "Preview" && ThemeDots(h, theme, (theme) => Message.ChoseTheme({ theme })),
-					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.ChoseDirection({ direction })),
+					mode === "Preview" && fixtures.length > 0 && DataToggle(h, { current: fixture ?? "sample", options: ["sample", ...fixtures], choose: (data) => Message.PickedData({ data }) }),
+					mode === "Preview" && ThemeDots(h, theme, (theme) => Message.PickedTheme({ theme })),
+					mode === "Preview" && DirectionToggle(h, direction, (direction) => Message.PickedDirection({ direction })),
 					mode === "Preview" && h.div.attrs({ class: "block-buttons starter-devices", role: "group", "aria-label": "Preview controls" }).children(
 						tool("Desktop preview", "desktop", Message.Resized({ compact: false }), !compact),
 						tool("Phone preview", "mobile", Message.Resized({ compact: true }), compact),

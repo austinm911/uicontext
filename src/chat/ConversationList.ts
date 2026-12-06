@@ -47,7 +47,7 @@ export type ConversationListProps = typeof ConversationListProps.Type
 const RowAction = Schema.Literals(["rename", "pin", "unpin", "share", "delete"])
 
 const ConversationListMessage = UiSchema.TaggedEnum({
-	ChangedQuery: { query: Schema.String },
+	UpdatedQuery: { query: Schema.String },
 	PressedSearchKey: { key: Schema.String },
 	RequestedOpenRowMenu: { trigger: Schema.NullOr(Schema.String) },
 	RequestedCloseRowMenu: {},
@@ -356,7 +356,7 @@ const ConversationListAgent = Agent.contract({
 	},
 	choices: (_model, props) => props.conversations.map((c) => ({ value: c.id, label: c.title })),
 	actions: {
-		ChangedQuery: { description: "Search the chats by title" },
+		UpdatedQuery: { description: "Search the chats by title" },
 		PickedRowAction: {
 			description: "Rename (pass title), pin, unpin, share or delete a chat by its id",
 			consequential: (_model, _props, m: { readonly action: string }) => m.action === "delete",
@@ -390,7 +390,7 @@ export const ConversationList = Html.component({
 	init: () => ({ query: "", menuFor: null, renaming: null, folded: [] }),
 	subscriptions: ($) => [ConversationListAgent($)],
 	update: {
-		ChangedQuery: ($, { query }) => $.evolve({ query }),
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
 		PressedSearchKey: ($, { key }) => (key === "Escape" && $.model.query !== "" ? $.evolve({ query: "" }) : $.model),
 		RequestedOpenRowMenu: ($, { trigger }) => {
 			const id = trigger?.startsWith("conversation-menu-") === true ? trigger.slice("conversation-menu-".length) : null
@@ -581,7 +581,7 @@ export const ConversationList = Html.component({
 							.ref(SearchField)
 							.attrs({ type: "search", placeholder: t(h, "conversationList.searchChats"), "aria-label": t(h, "conversationList.searchChats"), autocomplete: "off", ...sx(styles.search) })
 							.value(model.query)
-							.on("input", ({ value }) => ConversationListMessage.ChangedQuery({ query: value }))
+							.on("input", ({ value }) => ConversationListMessage.UpdatedQuery({ query: value }))
 							.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? ConversationListMessage.PressedSearchKey({ key }) : undefined), { preventDefault: true }),
 					),
 					h.div.attrs(sx(styles.sections)).children(

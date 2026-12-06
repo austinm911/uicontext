@@ -57,12 +57,12 @@ describe("Ask", () => {
 		scoped(
 			Effect.gen(function* () {
 				const s = yield* Story.make(Ask, budget)
-				s.send({ _tag: "ChangedText", text: "50" }).send({ _tag: "SubmittedText" })
+				s.send({ _tag: "UpdatedText", text: "50" }).send({ _tag: "SubmittedText" })
 				// a failed try moves focus back to the field, and nothing is sent
 				while (s.current.pending.length > 0) s.resolve(HtmlCommand.Focus, { found: true })
 				expect(s.current.emitted).toEqual([])
 				expect(s.model.tried).toBe(true)
-				s.send({ _tag: "ChangedText", text: "1,200" }).send({ _tag: "SubmittedText" })
+				s.send({ _tag: "UpdatedText", text: "1,200" }).send({ _tag: "SubmittedText" })
 				const [answered] = s.current.emitted
 				// a number is sent without its separators
 				expect(answered).toMatchObject({ _tag: "RequestedAnswer", value: "1200" })
@@ -76,10 +76,10 @@ describe("Ask", () => {
 		scoped(
 			Effect.gen(function* () {
 				const viewer = yield* Story.make(Ask, { ...budget, can: [] })
-				viewer.send({ _tag: "ChangedText", text: "300" }).send({ _tag: "SubmittedText" })
+				viewer.send({ _tag: "UpdatedText", text: "300" }).send({ _tag: "SubmittedText" })
 				expect(viewer.current.emitted).toEqual([])
 				const closed = yield* Story.make(Ask, { ...budget, closed: "Scout moved on without an answer." })
-				closed.send({ _tag: "ChangedText", text: "300" }).send({ _tag: "SubmittedText" })
+				closed.send({ _tag: "UpdatedText", text: "300" }).send({ _tag: "SubmittedText" })
 				expect(closed.current.emitted).toEqual([])
 			}),
 		))

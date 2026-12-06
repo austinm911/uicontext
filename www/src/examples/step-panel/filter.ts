@@ -9,7 +9,7 @@ import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)" } })
 
-const Message = UiSchema.TaggedEnum({ SetConditions: { value: Schema.String } })
+const Message = UiSchema.TaggedEnum({ UpdatedConditions: { value: Schema.String } })
 
 export const OnlyBigCompanies = Html.component({
 	name: "OnlyBigCompanies",
@@ -25,7 +25,7 @@ export const OnlyBigCompanies = Html.component({
 			],
 			or: [[{ left: "{{form.company}}", op: "contains", right: "Health" }]],
 		}),
-	update: { SetConditions: (_$, { value }) => value },
+	update: { UpdatedConditions: (_$, { value }) => value },
 	view: (h, conditions) =>
 		h.div.attrs(sx(styles.frame)).children(
 			StepPanel(h, {
@@ -42,7 +42,7 @@ export const OnlyBigCompanies = Html.component({
 					can: ["change"],
 				},
 				onEmit: only({
-					RequestedField: ({ value }) => Message.SetConditions({ value }),
+					RequestedField: ({ value }) => Message.UpdatedConditions({ value }),
 				}),
 			}),
 		),

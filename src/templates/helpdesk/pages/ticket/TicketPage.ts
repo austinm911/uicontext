@@ -80,7 +80,7 @@ export const TicketPageMessage = UiSchema.TaggedEnum({
 	ClickedSolve: {},
 	PressedStep: { by: Schema.Literals([1, -1]) },
 	PressedModeKey: { mode: Mode },
-	ChoseDuplicate: { choice: Schema.String },
+	PickedDuplicate: { choice: Schema.String },
 	OpenedMerge: {},
 	ClosedMerge: {},
 	SearchedMerge: { query: Schema.String },
@@ -423,7 +423,7 @@ export const TicketPageNoDeps = Html.component({
 			const target = by === 1 ? near.next : near.previous
 			return target === null || $.props.view === null ? $.model : $.run(push(ticketRoute(target, $.props.view)))
 		},
-		ChoseDuplicate: ($, { choice: picked }) => {
+		PickedDuplicate: ($, { choice: picked }) => {
 			const duplicate = detailOf($)?.duplicate
 			if (picked !== "merge" || duplicate == null) return $.evolve({ duplicate: "dismissed" })
 			// the newer ticket goes into the older one, so the conversation reads in order
@@ -569,7 +569,7 @@ const TicketView = (h: H, detail: TicketDetail, model: TicketPageModel, props: T
 				state: model.duplicate === "merged" ? { _tag: "Answered", choice: "merge", actor: { id: me.id, name: me.name, kind: "person" }, at: now } : { _tag: "Pending" },
 				locale: localeOf(h, undefined) ?? "en-US",
 			},
-			onEmit: { RequestedChoose: ({ choice: picked }) => TicketPageMessage.ChoseDuplicate({ choice: picked }) },
+			onEmit: { RequestedPick: ({ choice: picked }) => TicketPageMessage.PickedDuplicate({ choice: picked }) },
 		}),
 	]
 	const satisfaction = ticket.satisfaction

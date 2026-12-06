@@ -19,7 +19,7 @@ const messages: ReadonlyArray<ConversationMessage> = [
 	{ id: "m3", actor: scout, onBehalfOf: ada, at: "2026-12-01T09:42:00Z", body: "" },
 ]
 
-const Message = UiSchema.TaggedEnum({ ChoseSend: { choice: Schema.String } })
+const Message = UiSchema.TaggedEnum({ PickedSend: { choice: Schema.String } })
 
 export const ConversationWithApproval = Html.component({
 	name: "ConversationWithApproval",
@@ -27,7 +27,7 @@ export const ConversationWithApproval = Html.component({
 	message: Message,
 }).make({
 	init: () => ({ choice: null }),
-	update: { ChoseSend: ($, { choice }) => $.evolve({ choice }) },
+	update: { PickedSend: ($, { choice }) => $.evolve({ choice }) },
 	view: (h, { choice }) =>
 		h.div.attrs(sx(styles.frame)).children(
 			ConversationViewWithBodies(h, {
@@ -53,7 +53,7 @@ export const ConversationWithApproval = Html.component({
 							timeZone: "UTC",
 							state: choice === null ? { _tag: "Pending" } : { _tag: "Answered", choice, actor: ada, at: "2026-12-01T09:43:00Z" },
 						},
-						onEmit: { RequestedChoose: ({ choice }) => Message.ChoseSend({ choice }) },
+						onEmit: { RequestedPick: ({ choice }) => Message.PickedSend({ choice }) },
 					}),
 			}),
 		),

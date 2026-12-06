@@ -128,7 +128,7 @@ export const EditorSection = Html.component({
 		const q = model.query.toLowerCase()
 		const options = people.filter((p) => p.label.toLowerCase().includes(q))
 		const silent = {
-			RequestedChooseCommand: () => undefined,
+			RequestedPickCommand: () => undefined,
 			RequestedAction: () => undefined,
 			RequestedOpenLink: () => undefined,
 			RequestedOpenMention: () => undefined,

@@ -151,9 +151,9 @@ export const AddressInputEvents = UiSchema.TaggedEnum({
 })
 
 const AddressInputMessage = UiSchema.TaggedEnum({
-	ChoseCountry: { country: Schema.String },
+	PickedCountry: { country: Schema.String },
 	ChangedLine1: { text: Schema.String },
-	ChangedField: { field: Schema.Literals(["line2", "city", "region", "postal"]), text: Schema.String },
+	UpdatedField: { field: Schema.Literals(["line2", "city", "region", "postal"]), text: Schema.String },
 	LeftField: { field: Schema.String },
 })
 
@@ -216,7 +216,7 @@ export const AddressInput = Html.component({
 }).make({
 	init: () => ({ left: [] }),
 	update: {
-		ChoseCountry: ($, { country }) => {
+		PickedCountry: ($, { country }) => {
 			const f = formatOf(country)
 			// a region from another country's list doesn't carry over
 			const region = f.regions === undefined ? $.props.value.region : f.regions.some(([code]) => code === $.props.value.region) ? $.props.value.region : ""
@@ -233,7 +233,7 @@ export const AddressInput = Html.component({
 			const changed = $.emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
 			return text.trim().length < 3 ? changed : changed.emit(AddressInputEvents.RequestedSuggestions({ query: text, country: address.country }))
 		},
-		ChangedField: ($, { field, text }) => {
+		UpdatedField: ($, { field, text }) => {
 			const address = { ...$.props.value, [field]: text }
 			return $.emit(AddressInputEvents.RequestedChange({ value: address, complete: isComplete(address) }))
 		},
@@ -292,7 +292,7 @@ export const AddressInput = Html.component({
 				? Select(h)
 					.attrs({ id: id(k), autocomplete: autofill.region })
 					.value(a.region)
-					.on("change", ({ value }) => AddressInputMessage.ChangedField({ field: "region", text: value }))
+					.on("change", ({ value }) => AddressInputMessage.UpdatedField({ field: "region", text: value }))
 					.children(
 						h.option.attrs({ value: "" }).children(t(h, "addressInput.chooseAText", { text: text.toLocaleLowerCase() })),
 						f.regions.map(([code, name]) => h.option.key(code).attrs({ value: code }).children(name)),
@@ -307,7 +307,7 @@ export const AddressInput = Html.component({
 						"aria-describedby": problem === null ? undefined : id(`${k}-error`),
 					})
 					.value(a[k])
-					.on("input", ({ value }) => AddressInputMessage.ChangedField({ field: k, text: value }))
+					.on("input", ({ value }) => AddressInputMessage.UpdatedField({ field: k, text: value }))
 					.on("blur", AddressInputMessage.LeftField({ field: k }))
 			return h.div.key(k).attrs(sx(styles.field, width(k))).children(
 				label(k, text, k === "line2"),
@@ -323,7 +323,7 @@ export const AddressInput = Html.component({
 					Select(h)
 						.attrs({ id: id("country"), autocomplete: "country" })
 						.value(a.country)
-						.on("change", ({ value }) => AddressInputMessage.ChoseCountry({ country: value }))
+						.on("change", ({ value }) => AddressInputMessage.PickedCountry({ country: value }))
 						.children(countries.map((c) => h.option.key(c).attrs({ value: c }).children(`${flagOf(c)}  ${countryName(c, locale)}`))),
 				),
 				f.order.map(field),

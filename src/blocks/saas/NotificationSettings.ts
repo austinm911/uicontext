@@ -41,7 +41,7 @@ export type NotificationSettingsProps = typeof NotificationSettingsProps.Type
 export const NotificationSettingsMessage = UiSchema.TaggedEnum({
 	ToggledCell: { event: Schema.String, channel: Schema.String, on: Schema.Boolean },
 	ToggledColumn: { channel: Schema.String, on: Schema.Boolean },
-	ChoseDigest: { digest: Schema.String },
+	PickedDigest: { digest: Schema.String },
 })
 
 export const NotificationSettingsEvents = UiSchema.TaggedEnum({
@@ -143,7 +143,7 @@ export const NotificationSettings = Html.component({
 			const keys = $.props.groups.flatMap((g) => g.events.filter((e) => !lockedOf(e, channel)).map((e) => cellKey(e.id, channel)))
 			return $.emit(NotificationSettingsEvents.RequestedChange({ keys, on }))
 		},
-		ChoseDigest: ($, { digest }) => $.emit(NotificationSettingsEvents.RequestedDigest({ digest })),
+		PickedDigest: ($, { digest }) => $.emit(NotificationSettingsEvents.RequestedDigest({ digest })),
 	},
 	view: (h) => {
 		const props = h.props
@@ -222,7 +222,7 @@ export const NotificationSettings = Html.component({
 							Select(h)
 								.attrs({ ...attrs, name: "digest" })
 								.disabled(!emailOn)
-								.on("change", ({ value }) => NotificationSettingsMessage.ChoseDigest({ digest: value }))
+								.on("change", ({ value }) => NotificationSettingsMessage.PickedDigest({ digest: value }))
 								.children(props.digestOptions.map((o) => h.option.key(o.value).attrs({ value: o.value, selected: o.value === props.digest ? "" : undefined }).children(o.label))),
 						),
 					)],

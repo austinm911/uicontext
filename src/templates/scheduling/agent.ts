@@ -17,7 +17,7 @@ export const tasks: ReadonlyArray<TaskTool> = [
 		name: "scheduling_show_day",
 		title: "Show a day on the calendar",
 		description: 'On the calendar, show the week (or day) around a date, "YYYY-MM-DD".',
-		target: { id: "scheduling-calendar", action: "ChoseDate" },
+		target: { id: "scheduling-calendar", action: "PickedDate" },
 		input: Schema.Struct({ date: Schema.String }),
 	},
 	{

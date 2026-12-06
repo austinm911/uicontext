@@ -158,11 +158,11 @@ describe("K-CALENDAR", () => {
 			Effect.scoped(
 				Effect.map(Story.make(Calendar, calendar), (s) => {
 					s.send(CalendarMessage.ActivatedRecord({ item: "r1" })).emitted(CalendarEvents.RequestedOpen({ item: "r1" }))
-					s.send(CalendarMessage.ChoseMonth({ month: "2027-01" })).emitted(
+					s.send(CalendarMessage.PickedMonth({ month: "2027-01" })).emitted(
 						CalendarEvents.RequestedMonth({ month: "2027-01" }),
 					)
-					s.send(CalendarMessage.ChoseMonth({ month: "January" })).check((c) => expect(c.emitted).toHaveLength(0))
-					s.send(CalendarMessage.ChoseMonth({ month: "2026-12" })).check((c) => expect(c.emitted).toHaveLength(0))
+					s.send(CalendarMessage.PickedMonth({ month: "January" })).check((c) => expect(c.emitted).toHaveLength(0))
+					s.send(CalendarMessage.PickedMonth({ month: "2026-12" })).check((c) => expect(c.emitted).toHaveLength(0))
 				}),
 			),
 		))
@@ -243,7 +243,7 @@ describe("K-GALLERY and K-CALENDAR's agent contracts", () => {
 				expect(opened.results[0].error).toBeUndefined()
 				const missing = yield* page.act({ id: "calendar:Tasks", action: "ActivatedRecord", input: { item: "zz" } })
 				expect(missing.results[0].error).toContain("no record zz")
-				const moved = yield* page.act({ id: "calendar:Tasks", action: "ChoseMonth", input: { month: "2027-01" } })
+				const moved = yield* page.act({ id: "calendar:Tasks", action: "PickedMonth", input: { month: "2027-01" } })
 				expect(moved.results[0].after).toMatchObject({ month: "2027-01", shown: [{ id: "r3" }] })
 				yield* TestHost.settle
 				expect(page.root.text()).toContain("opened=r2")

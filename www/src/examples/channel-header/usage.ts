@@ -5,8 +5,8 @@ import { ChannelHeader, ChannelTab, NotifyLevel } from "../../../../src/ChannelH
 import { only } from "../../../../src/Emit.ts"
 
 const Message = UiSchema.TaggedEnum({
-	ChoseTab: { tab: ChannelTab },
-	ChoseNotify: { level: NotifyLevel },
+	PickedTab: { tab: ChannelTab },
+	PickedNotify: { level: NotifyLevel },
 	ToggledMute: { muted: Schema.Boolean },
 	StartedCall: {},
 })
@@ -15,8 +15,8 @@ export const Header = (h: Html.H<typeof Message.Type>, tab: ChannelTab, notify: 
 	ChannelHeader(h, {
 		props: { name: "general", kind: "public", topic: "Company-wide news.", members: { total: 58, faces: [] }, call: null, notify, muted, tab },
 		onEmit: only({
-			RequestedTab: ({ tab }) => Message.ChoseTab({ tab }),
-			RequestedNotify: ({ level }) => Message.ChoseNotify({ level }),
+			RequestedTab: ({ tab }) => Message.PickedTab({ tab }),
+			RequestedNotify: ({ level }) => Message.PickedNotify({ level }),
 			RequestedMute: ({ muted }) => Message.ToggledMute({ muted }),
 			RequestedCall: () => Message.StartedCall(),
 		}),

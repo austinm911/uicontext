@@ -44,7 +44,7 @@ export type ModelPickerProps = typeof ModelPickerProps.Type
 const ModelPickerMessage = UiSchema.TaggedEnum({
 	RequestedOpenMenu: {},
 	RequestedCloseMenu: {},
-	ChangedQuery: { query: Schema.String },
+	UpdatedQuery: { query: Schema.String },
 	HighlightedModel: { value: Schema.NullOr(Schema.String) },
 	PickedModel: { value: Schema.String },
 })
@@ -243,7 +243,7 @@ export const ModelPicker = Html.component({
 	update: {
 		RequestedOpenMenu: ($) => ($.props.disabled === true ? $.model : $.evolve({ open: true, highlighted: $.props.value })),
 		RequestedCloseMenu: ($) => $.evolve({ open: false, query: "", highlighted: null }),
-		ChangedQuery: ($, { query }) => $.evolve({ query }),
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
 		HighlightedModel: ($, { value }) => $.evolve({ highlighted: value }),
 		PickedModel: ($, { value }) => {
 			if ($.props.disabled === true) return $.model
@@ -277,7 +277,7 @@ export const ModelPicker = Html.component({
 			onEmit: only({
 				RequestedOpen: () => ModelPickerMessage.RequestedOpenMenu(),
 				RequestedClose: () => ModelPickerMessage.RequestedCloseMenu(),
-				RequestedQuery: ({ query }) => ModelPickerMessage.ChangedQuery({ query }),
+				RequestedQuery: ({ query }) => ModelPickerMessage.UpdatedQuery({ query }),
 				Picked: ({ value: picked }) => ModelPickerMessage.PickedModel({ value: picked }),
 				Highlighted: ({ value: highlighted }) => ModelPickerMessage.HighlightedModel({ value: highlighted }),
 			}),

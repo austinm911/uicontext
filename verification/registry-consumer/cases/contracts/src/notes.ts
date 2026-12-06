@@ -73,7 +73,7 @@ export const Notes = Html.component({
 				},
 				onEmit: {
 					RequestedChange: ({ blocks, change }) => Message.Edited({ blocks, change }),
-					RequestedChooseCommand: () => undefined,
+					RequestedPickCommand: () => undefined,
 					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
 					RequestedOpenLink: () => undefined,

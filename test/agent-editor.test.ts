@@ -94,13 +94,13 @@ describe("AgentEditor", () => {
 			Effect.gen(function* () {
 				const s = yield* Story.make(AgentEditor, base)
 				s.send({ _tag: "UpdatedInstructions", text: "Find the company.", caret: 9 })
-				s.send({ _tag: "ChoseToken", insert: "{Company} " })
+				s.send({ _tag: "PickedToken", insert: "{Company} " })
 				expect(s.model.drafts.instructions).toBe("Find the {Company} company.")
 				expect(s.model.caret).toBe(19)
 				s.resolve(HtmlCommand.Focus, { found: true }).resolve(HtmlCommand.Select, { found: true })
 				// right after a word, the field gets a space, so it never glues to the text
 				s.send({ _tag: "UpdatedInstructions", text: "Reply in English.", caret: 17 })
-				s.send({ _tag: "ChoseToken", insert: "{Plan}" })
+				s.send({ _tag: "PickedToken", insert: "{Plan}" })
 				expect(s.model.drafts.instructions).toBe("Reply in English. {Plan}")
 				s.resolve(HtmlCommand.Focus, { found: true }).resolve(HtmlCommand.Select, { found: true })
 			}),
@@ -110,13 +110,13 @@ describe("AgentEditor", () => {
 		scoped(
 			Effect.gen(function* () {
 				const s = yield* Story.make(AgentEditor, base)
-				s.send({ _tag: "ChoseModel", value: "smart" }).emitted(AgentEditorEvents.RequestedModel({ id: "a1", model: "smart" }))
-				s.send({ _tag: "ChoseModel", value: "secret" })
+				s.send({ _tag: "PickedModel", value: "smart" }).emitted(AgentEditorEvents.RequestedModel({ id: "a1", model: "smart" }))
+				s.send({ _tag: "PickedModel", value: "secret" })
 				s.send({ _tag: "ToggledTool", tool: "web", on: false }).emitted(
 					AgentEditorEvents.RequestedTool({ id: "a1", tool: "web", on: false }),
 				)
 				s.send({ _tag: "ToggledTool", tool: "mail", on: true })
-				s.send({ _tag: "ChoseOption", choice: "access", value: "workspace" }).emitted(
+				s.send({ _tag: "PickedOption", choice: "access", value: "workspace" }).emitted(
 					AgentEditorEvents.RequestedChoice({ id: "a1", choice: "access", value: "workspace" }),
 				)
 				s.send({ _tag: "ClickedRemoveKnowledge", source: "k1" }).emitted(
@@ -133,7 +133,7 @@ describe("AgentEditor", () => {
 					...base,
 					readOnly: { tone: "neutral", text: "You need Can edit to change this agent." },
 				})
-				ro.send({ _tag: "UpdatedName", text: "x" }).send({ _tag: "ChoseModel", value: "smart" })
+				ro.send({ _tag: "UpdatedName", text: "x" }).send({ _tag: "PickedModel", value: "smart" })
 				expect(ro.model.drafts.name).toBeNull()
 				const live = yield* Story.make(AgentEditor, { ...base, version: { state: "locked" } })
 				live.send({ _tag: "UpdatedName", text: "x" })
@@ -243,9 +243,9 @@ describe("AgentEditor's agent contract", () => {
 		run(
 			Effect.gen(function* () {
 				const page = yield* agentPage(Page, {}, ["AgentEditor.*"])
-				const refused = yield* page.act({ id: "agent-editor:a1", action: "ChoseModel", input: { value: "secret" } })
+				const refused = yield* page.act({ id: "agent-editor:a1", action: "PickedModel", input: { value: "secret" } })
 				expect(refused.results[0].error).toContain("Restricted by your admin")
-				const chosen = yield* page.act({ id: "agent-editor:a1", action: "ChoseModel", input: { value: "smart" } })
+				const chosen = yield* page.act({ id: "agent-editor:a1", action: "PickedModel", input: { value: "smart" } })
 				expect(chosen.results[0].error).toBeUndefined()
 				yield* TestHost.settle
 				const gone = yield* page.act(

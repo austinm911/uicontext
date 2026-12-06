@@ -3,7 +3,7 @@ import type { Html } from "effect/ui/html"
 import { Schema } from "effect"
 import { ScopeSetting } from "../../../../src/Scope.ts"
 
-const Message = UiSchema.TaggedEnum({ SetRetention: { value: Schema.NullOr(Schema.String) } })
+const Message = UiSchema.TaggedEnum({ PickedRetention: { value: Schema.NullOr(Schema.String) } })
 
 export const Retention = (h: Html.H<typeof Message.Type>, teamValue: string | null) =>
 	ScopeSetting(h, {
@@ -17,7 +17,7 @@ export const Retention = (h: Html.H<typeof Message.Type>, teamValue: string | nu
 			can: ["edit"],
 		},
 		onEmit: {
-			RequestedInherit: () => Message.SetRetention({ value: null }),
-			RequestedValue: ({ value }) => Message.SetRetention({ value }),
+			RequestedInherit: () => Message.PickedRetention({ value: null }),
+			RequestedValue: ({ value }) => Message.PickedRetention({ value }),
 		},
 	})

@@ -52,7 +52,7 @@ export type CalendarView = typeof CalendarView.Type
 
 export const CalendarPageMessage = UiSchema.TaggedEnum({
 	ChangedWidth: { wide: Schema.Boolean },
-	ChoseDate: { date: Schema.String },
+	PickedDate: { date: Schema.String },
 	PickedView: { view: Schema.String },
 	ToggledPerson: { person: Schema.String, checked: Schema.Boolean },
 	ToggledPeople: { open: Schema.Boolean },
@@ -185,7 +185,7 @@ const CalendarPageAgent = Agent.contract({
 		from: (model: CalendarPageModel) => ({ date: model.date, view: model.view, people: model.people, selected: model.selected, editing: model.editing !== null }),
 	},
 	actions: {
-		ChoseDate: { description: 'Show the period around a day, "YYYY-MM-DD"' },
+		PickedDate: { description: 'Show the period around a day, "YYYY-MM-DD"' },
 		PickedView: { description: "Show a day, the week, the month or an agenda" },
 		ToggledPerson: { description: "Show or hide a person's calendar by their id: esther, priya, sofia, kenji or diego" },
 		RequestedOpenEvent: { description: "Open an event's details by its occurrence id" },
@@ -278,7 +278,7 @@ export const CalendarPageNoDeps = Html.component({
 		// C for a new event, T for today, Ctrl+Z (⌘Z) to undo; never while typing or with the editor open
 		$.model.editing === null && pageKeys("Calendar", [
 			{ key: "c", message: CalendarPageMessage.RequestedNewEvent() },
-			{ key: "t", message: CalendarPageMessage.ChoseDate({ date: wallTime(millis($.props.now), timeZone).date }) },
+			{ key: "t", message: CalendarPageMessage.PickedDate({ date: wallTime(millis($.props.now), timeZone).date }) },
 		], ({ key, ctrl, meta, alt, shift, editable, defaultPrevented }) =>
 			!defaultPrevented && !editable && (ctrl || meta) && !shift && !alt && key.toLowerCase() === "z" && $.model.undo.length > 0 ? CalendarPageMessage.PressedUndoKey() : undefined),
 	],
@@ -328,7 +328,7 @@ export const CalendarPageNoDeps = Html.component({
 		const remember = (key: string) => (u: ReadonlyArray<string>) => [...u.slice(-20), key]
 		return CalendarPageMessage.match(message, {
 			ChangedWidth: ({ wide }) => $.evolve({ wide }),
-			ChoseDate: ({ date }) => (/^\d{4}-\d{2}-\d{2}$/u.test(date) ? $.evolve({ date, selected: null }) : $.model),
+			PickedDate: ({ date }) => (/^\d{4}-\d{2}-\d{2}$/u.test(date) ? $.evolve({ date, selected: null }) : $.model),
 			PickedView: ({ view }) => (Schema.is(CalendarView)(view) ? $.evolve({ view, selected: null }) : $.model),
 			ToggledPerson: ({ person, checked }) => $.evolve({ people: checked ? [...new Set([...model.people, person])] : model.people.filter((p) => p !== person) }),
 			ToggledPeople: ({ open }) => $.evolve({ peopleOpen: open }),
@@ -448,7 +448,7 @@ export const CalendarPageNoDeps = Html.component({
 					key: "month",
 					props: { label: "Events", records, fields, view: { start: "start" }, chip: ["color"], month: model.date.slice(0, 7), controls: false, today, outcomes: model.outcomes, locale: localeOf(h, undefined) ?? "en-US", agentId: "scheduling-month", perDay: 4 },
 					onEmit: only({
-						RequestedMonth: ({ month }) => CalendarPageMessage.ChoseDate({ date: `${month}-01` }),
+						RequestedMonth: ({ month }) => CalendarPageMessage.PickedDate({ date: `${month}-01` }),
 						RequestedEdit: (edit) => CalendarPageMessage.RequestedEditMonth(edit),
 						RequestedOpen: ({ item }) => CalendarPageMessage.RequestedOpenEvent({ occurrence: item }),
 						RequestedCreate: () => CalendarPageMessage.RequestedNewEvent(),
@@ -479,7 +479,7 @@ export const CalendarPageNoDeps = Html.component({
 							agentId: "scheduling-grid",
 						},
 						onEmit: {
-							RequestedDate: ({ date }) => CalendarPageMessage.ChoseDate({ date }),
+							RequestedDate: ({ date }) => CalendarPageMessage.PickedDate({ date }),
 							RequestedView: ({ view }) => CalendarPageMessage.PickedView({ view: view === "day" ? "day" : "week" }),
 							RequestedCreate: (create) => CalendarPageMessage.RequestedCreateGrid(create),
 							RequestedChange: (change) => CalendarPageMessage.RequestedChangeGrid(change),
@@ -496,9 +496,9 @@ export const CalendarPageNoDeps = Html.component({
 					h.h1.attrs({ "aria-live": "polite", ...sx(styles.title) }).children(h.span.key("wide").attrs(sx(hideWide)).children(titleFor(false)), h.span.key("phone").attrs(sx(hidePhone)).children(titleFor(true))),
 				),
 				h.div.attrs({ role: "group", "aria-label": "Dates", ...sx(styles.nav) }).children(
-					Button(h, { size: "sm" }).attrs({ "aria-keyshortcuts": "t" }).on("click", CalendarPageMessage.ChoseDate({ date: today })).children("Today"),
-					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Previous" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(-1) })).children(previousIcon(h)),
-					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Next" }).on("click", CalendarPageMessage.ChoseDate({ date: shift(1) })).children(nextIcon(h)),
+					Button(h, { size: "sm" }).attrs({ "aria-keyshortcuts": "t" }).on("click", CalendarPageMessage.PickedDate({ date: today })).children("Today"),
+					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Previous" }).on("click", CalendarPageMessage.PickedDate({ date: shift(-1) })).children(previousIcon(h)),
+					Button(h, { size: "sm", emphasis: "ghost", iconOnly: true }).attrs({ "aria-label": "Next" }).on("click", CalendarPageMessage.PickedDate({ date: shift(1) })).children(nextIcon(h)),
 				),
 				h.div.attrs(sx(styles.views)).children(model.wide !== false && h.span.key("wide").attrs(sx(hideWide)).children(views(false)), model.wide !== true && h.span.key("phone").attrs(sx(hidePhone)).children(views(true))),
 				PopoverTrigger(h, { target: "calendar-people", style: [...buttonStyleOf()] }).attrs({ "aria-expanded": model.peopleOpen ? "true" : "false" }).children(FrameIcon(h, "people"), h.span.attrs(sx(styles.label)).children(peopleLabel)),

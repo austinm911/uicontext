@@ -12,7 +12,7 @@ import { only } from "../../../src/Emit.ts"
 // admin can change; and the same limit for someone who can only ask for more.
 
 const Message = UiSchema.TaggedEnum({
-	SetLimit: { limit: Schema.Number },
+	UpdatedLimit: { limit: Schema.Number },
 	ClearedLimit: {},
 	Requested: {},
 })
@@ -28,7 +28,7 @@ export const UsageSection = Html.component({
 }).make({
 	init: () => ({ limit: 2000, requested: false }),
 	update: {
-		SetLimit: ($, { limit }) => $.evolve({ limit }),
+		UpdatedLimit: ($, { limit }) => $.evolve({ limit }),
 		ClearedLimit: ($) => $.evolve({ limit: null }),
 		Requested: ($) => $.evolve({ requested: true }),
 	},
@@ -88,7 +88,7 @@ export const UsageSection = Html.component({
 							step: 50,
 						},
 						onEmit: only({
-							RequestedLimit: ({ limit }) => Message.SetLimit({ limit }),
+							RequestedLimit: ({ limit }) => Message.UpdatedLimit({ limit }),
 							RequestedClearLimit: () => Message.ClearedLimit(),
 						}),
 					}),

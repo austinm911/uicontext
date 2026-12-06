@@ -9,8 +9,8 @@ import { space } from "../../../../src/tokens.stylex.ts"
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 40rem)", display: "flex", flexDirection: "column", gap: space.xl } })
 
 const Message = UiSchema.TaggedEnum({
-	SetRetention: { value: Schema.NullOr(Schema.String) },
-	SetReview: { value: Schema.NullOr(Schema.String) },
+	PickedRetention: { value: Schema.NullOr(Schema.String) },
+	PickedReview: { value: Schema.NullOr(Schema.String) },
 })
 
 const org = { id: "org", label: "Northwind", href: "#org" }
@@ -23,8 +23,8 @@ export const TeamOverrides = Html.component({
 }).make({
 	init: () => ({ retention: "90", review: null }),
 	update: {
-		SetRetention: ($, { value }) => $.evolve({ retention: value }),
-		SetReview: ($, { value }) => $.evolve({ review: value }),
+		PickedRetention: ($, { value }) => $.evolve({ retention: value }),
+		PickedReview: ($, { value }) => $.evolve({ review: value }),
 	},
 	view: (h, model) => {
 		const here = (value: string | null) => ({ id: "billing", label: "#billing-automations", ...(value === null ? {} : { value }) })
@@ -45,8 +45,8 @@ export const TeamOverrides = Html.component({
 					can: ["edit"],
 				},
 				onEmit: {
-					RequestedInherit: () => Message.SetRetention({ value: null }),
-					RequestedValue: ({ value }) => Message.SetRetention({ value }),
+					RequestedInherit: () => Message.PickedRetention({ value: null }),
+					RequestedValue: ({ value }) => Message.PickedRetention({ value }),
 				},
 			}),
 			ScopeSetting(h, {
@@ -63,8 +63,8 @@ export const TeamOverrides = Html.component({
 					can: ["edit"],
 				},
 				onEmit: {
-					RequestedInherit: () => Message.SetReview({ value: null }),
-					RequestedValue: ({ value }) => Message.SetReview({ value }),
+					RequestedInherit: () => Message.PickedReview({ value: null }),
+					RequestedValue: ({ value }) => Message.PickedReview({ value }),
 				},
 			}),
 		)

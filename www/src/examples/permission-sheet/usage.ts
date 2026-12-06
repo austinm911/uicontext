@@ -4,7 +4,7 @@ import { Schema } from "effect"
 import { PermissionList, PermissionRequest } from "../../../../src/PermissionSheet.ts"
 
 const Message = UiSchema.TaggedEnum({
-	ChangedAccess: { app: Schema.String, access: Schema.Literals(["always", "ask", "never"]) },
+	PickedAccess: { app: Schema.String, access: Schema.Literals(["always", "ask", "never"]) },
 	Answered: { request: Schema.String, allow: Schema.Boolean },
 })
 
@@ -12,7 +12,7 @@ const Message = UiSchema.TaggedEnum({
 export const Permissions = (h: Html.H<typeof Message.Type>) => [
 	PermissionList(h, {
 		apps: [{ id: "mail", name: "Mail", mark: { letter: "M", tone: "red" }, description: "Read, draft and send email", access: "ask" }],
-		onChange: (app, access) => Message.ChangedAccess({ app, access }),
+		onChange: (app, access) => Message.PickedAccess({ app, access }),
 	}),
 	PermissionRequest(h, {
 		agent: "Work", state: "pending",

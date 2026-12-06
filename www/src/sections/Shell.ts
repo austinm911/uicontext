@@ -17,7 +17,7 @@ import { Section } from "../Section.ts"
 // Shell Pane: a session's workspace: the shell, the files and one file, behind a pane switcher.
 
 const Message = UiSchema.TaggedEnum({
-	ChosePane: { pane: Schema.String },
+	PickedPane: { pane: Schema.String },
 	Opened: { path: Schema.String },
 	Saved: { path: Schema.String, value: Schema.String },
 })
@@ -97,7 +97,7 @@ export const ShellSection = Html.component({
 }).make({
 	init: () => ({ pane: "shell", open: "src/leads.ts", files: initialFiles }),
 	update: {
-		ChosePane: ($, { pane }) => $.evolve({ pane }),
+		PickedPane: ($, { pane }) => $.evolve({ pane }),
 		Opened: ($, { path }) => $.evolve({ open: path, pane: "editor" }),
 		Saved: ($, { path, value }) => $.evolve({ files: (f) => ({ ...f, [path]: value }) }),
 	},
@@ -114,7 +114,7 @@ export const ShellSection = Html.component({
 							{ id: "readonly", label: "Read-only file" },
 						],
 						current: model.pane,
-						onCurrentChange: (pane) => Message.ChosePane({ pane }),
+						onCurrentChange: (pane) => Message.PickedPane({ pane }),
 					}),
 					model.pane === "shell"
 						? h.div

@@ -81,12 +81,12 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	ClickedRetry: {},
 	// the page
 	EditedTitle: { title: Schema.String },
-	ChoseIcon: { icon: Schema.NullOr(Schema.String) },
-	ChoseCover: { cover: Schema.NullOr(Schema.String) },
+	PickedIcon: { icon: Schema.NullOr(Schema.String) },
+	PickedCover: { cover: Schema.NullOr(Schema.String) },
 	EditedBody: { blocks: Schema.Array(Block) },
 	/** typing paused, or focus left the body: save what changed */
 	RequestedSave: {},
-	ChoseEditorCommand: { command: Schema.String, block: Schema.String },
+	PickedEditorCommand: { command: Schema.String, block: Schema.String },
 	/** the database asked for in the body exists: its block goes after `block` */
 	CreatedCollection: { block: Schema.String, embed: Embed },
 	OpenedMention: { page: Schema.String },
@@ -619,10 +619,10 @@ export const PagePageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 		EditedTitle: ($, { title }) => $.evolve({ title, unsaved: true, edits: (n) => n + 1 }),
 		RequestedSave: ($) => ($.model.unsaved ? $.evolve({ unsaved: false }).run(EditPage.make({ id: $.props.id, patch: unsavedPatch($.model) })) : $.model),
-		ChoseIcon: ($, { icon }) => $.run(EditPage.make({ id: $.props.id, patch: { icon } })),
-		ChoseCover: ($, { cover }) => $.run(EditPage.make({ id: $.props.id, patch: { cover } })),
+		PickedIcon: ($, { icon }) => $.run(EditPage.make({ id: $.props.id, patch: { icon } })),
+		PickedCover: ($, { cover }) => $.run(EditPage.make({ id: $.props.id, patch: { cover } })),
 		EditedBody: ($, { blocks }) => $.evolve({ body: blocks, unsaved: true, edits: (n) => n + 1 }),
-		ChoseEditorCommand: ($, { command, block }) => (command === "database" ? $.run(CreateCollection.make({ block })) : $.model),
+		PickedEditorCommand: ($, { command, block }) => (command === "database" ? $.run(CreateCollection.make({ block })) : $.model),
 		CreatedCollection: ($, { block, embed }) => {
 			const shown = $.model.body ?? (AsyncResult.isSuccess($.queries.detail) ? $.queries.detail.value.page.blocks : null)
 			if (shown === null) return $.model
@@ -790,8 +790,8 @@ export const PagePageNoDeps = Html.component({
 						},
 						onEmit: {
 							RequestedTitle: ({ title }) => PagePageMessage.EditedTitle({ title }),
-							RequestedIcon: ({ icon }) => PagePageMessage.ChoseIcon({ icon }),
-							RequestedCover: ({ cover }) => PagePageMessage.ChoseCover({ cover }),
+							RequestedIcon: ({ icon }) => PagePageMessage.PickedIcon({ icon }),
+							RequestedCover: ({ cover }) => PagePageMessage.PickedCover({ cover }),
 						},
 					}),
 					h.div.attrs(sx(styles.row)).children(
@@ -834,7 +834,7 @@ export const PagePageNoDeps = Html.component({
 								},
 								onEmit: only({
 									RequestedChange: ({ blocks }) => PagePageMessage.EditedBody({ blocks }),
-									RequestedChooseCommand: ({ command, block }) => PagePageMessage.ChoseEditorCommand({ command, block }),
+									RequestedPickCommand: ({ command, block }) => PagePageMessage.PickedEditorCommand({ command, block }),
 									RequestedAction: ({ action, range, text }) => (action === "comment" ? PagePageMessage.AskedToComment({ range, text }) : undefined),
 									RequestedOpenMention: ({ mention }) => (mention.kind === "page" ? PagePageMessage.OpenedMention({ page: mention.id }) : undefined),
 									RequestedOpenComment: ({ comment }) => PagePageMessage.OpenedComment({ comment }),

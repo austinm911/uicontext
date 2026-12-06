@@ -106,7 +106,7 @@ const TimesheetMessage = UiSchema.TaggedEnum({
 	ChangedCell: { row: Schema.String, day: Schema.Number, text: Schema.String },
 	BlurredCell: { row: Schema.String, day: Schema.Number },
 	PressedCellKey: { row: Schema.String, day: Schema.Number, key: Schema.String },
-	ChoseProject: { project: Schema.String },
+	PickedProject: { project: Schema.String },
 	ClickedRemoveRow: { row: Schema.String },
 	ClickedCopyPrevious: {},
 	ClickedSubmit: {},
@@ -303,7 +303,7 @@ export const Timesheet = Html.component({
 			if (target === undefined) return $.model
 			return $.evolve({}).run(HtmlCommand.focus(Cell.at(cellKey(target.id, day)), silent), HtmlCommand.select(Cell.at(cellKey(target.id, day)), silent))
 		},
-		ChoseProject: ($, { project }) => {
+		PickedProject: ($, { project }) => {
 			if (project === "" || $.props.readOnly === true) return $.model
 			const id = freshId($.props.value, project)
 			const rows = [...$.props.value, { id, project, hours: $.props.days.map(() => 0) }]
@@ -450,7 +450,7 @@ export const Timesheet = Html.component({
 					: Select(h, { style: styles.add })
 						.attrs({ "aria-label": t(h, "timesheet.addAProject") })
 						.value("")
-						.on("change", ({ value }) => TimesheetMessage.ChoseProject({ project: value }))
+						.on("change", ({ value }) => TimesheetMessage.PickedProject({ project: value }))
 						.children(
 							h.option.attrs({ value: "" }).children(t(h, "timesheet.addAProject2")),
 							props.projects.map((p) => h.option.key(p.id).attrs({ value: p.id }).children(p.detail === undefined ? p.name : `${p.name} · ${p.detail}`)),

@@ -81,7 +81,7 @@ export const ToolRulesProps = Schema.Struct({
 export type ToolRulesProps = typeof ToolRulesProps.Type
 
 export const ToolRulesMessage = UiSchema.TaggedEnum({
-	ChoseMode: { id: Schema.String, mode: Schema.String },
+	PickedMode: { id: Schema.String, mode: Schema.String },
 	ClickedReset: { id: Schema.String },
 	UpdatedFilter: { query: Schema.String },
 })
@@ -174,7 +174,7 @@ const ToolRulesAgent = Agent.contract({
 	},
 	choices: (_model, props) => props.rules.map((r) => ({ value: r.id, label: r.name })),
 	actions: {
-		ChoseMode: {
+		PickedMode: {
 			description: "Set a tool's mode (one of modes). Target: { id, mode } as in the snapshot.",
 			consequential: true,
 			targetOf: (_model, props, message: { readonly id: string }) => {
@@ -395,7 +395,7 @@ export const ToolRules = Html.component({
 	init: () => ({ query: "", requested: {} }),
 	subscriptions: ($) => [ToolRulesAgent($)],
 	update: {
-		ChoseMode: ($, { id, mode }) =>
+		PickedMode: ($, { id, mode }) =>
 			modeProblem($.props, id, mode) === undefined && ruleOf($.props, id)?.mode !== mode
 				? $.evolve({ requested: (all) => ({ ...all, [id]: mode }) }).emit(ToolRulesEvents.RequestedMode({ id, mode }))
 				: $.model,
@@ -495,7 +495,7 @@ export const ToolRules = Html.component({
 												})
 												.checked(checked)
 												.disabled(off)
-												.on("change", () => ToolRulesMessage.ChoseMode({ id: rule.id, mode: mode.value })),
+												.on("change", () => ToolRulesMessage.PickedMode({ id: rule.id, mode: mode.value })),
 											mode.label,
 										)
 								}),

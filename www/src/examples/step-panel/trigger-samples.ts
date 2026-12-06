@@ -9,7 +9,7 @@ import { only } from "../../../../src/Emit.ts"
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 34rem)" } })
 
-const Message = UiSchema.TaggedEnum({ ChoseSample: { sample: Schema.String } })
+const Message = UiSchema.TaggedEnum({ PickedSample: { sample: Schema.String } })
 
 export const TriggerSamples = Html.component({
 	name: "TriggerSamples",
@@ -17,7 +17,7 @@ export const TriggerSamples = Html.component({
 	message: Message,
 }).make({
 	init: () => "resp-118",
-	update: { ChoseSample: (_$, { sample }) => sample },
+	update: { PickedSample: (_$, { sample }) => sample },
 	view: (h, sample) =>
 		h.div.attrs(sx(styles.frame)).children(
 			StepPanel(h, {
@@ -54,7 +54,7 @@ export const TriggerSamples = Html.component({
 					can: ["test", "connect", "change"],
 				},
 				onEmit: only({
-					RequestedSample: ({ sample: next }) => Message.ChoseSample({ sample: next }),
+					RequestedSample: ({ sample: next }) => Message.PickedSample({ sample: next }),
 				}),
 			}),
 		),

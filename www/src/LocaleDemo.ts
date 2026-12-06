@@ -11,7 +11,7 @@ import { DirectionToggle, PreviewDirection } from "./Themes.ts"
 // The Locale section's demo: one provider around a composer and a table, switched live.
 
 const Language = Schema.Literals(["en", "de"])
-const Message = UiSchema.TaggedEnum({ ChoseLanguage: { language: Language }, ChoseDirection: { direction: PreviewDirection } })
+const Message = UiSchema.TaggedEnum({ PickedLanguage: { language: Language }, PickedDirection: { direction: PreviewDirection } })
 
 const languages = { en: { locale: "en-US", currency: "USD", labels: {} }, de: { locale: "de-DE", currency: "EUR", labels: de } } as const
 
@@ -23,8 +23,8 @@ export const LocaleDemo = Html.component({
 }).make({
 	init: () => ({ language: "en", direction: "ltr" }),
 	update: {
-		ChoseLanguage: ($, { language }) => $.evolve({ language }),
-		ChoseDirection: ($, { direction }) => $.evolve({ direction }),
+		PickedLanguage: ($, { language }) => $.evolve({ language }),
+		PickedDirection: ($, { direction }) => $.evolve({ direction }),
 	},
 	view: (h, { language, direction }) =>
 		h.div.attr("class", "preview-stack").children(
@@ -33,9 +33,9 @@ export const LocaleDemo = Html.component({
 					label: "Language",
 					value: language,
 					options: [{ value: "en", label: "English" }, { value: "de", label: "Deutsch" }],
-					onChange: (value) => Message.ChoseLanguage({ language: value === "de" ? "de" : "en" }),
+					onChange: (value) => Message.PickedLanguage({ language: value === "de" ? "de" : "en" }),
 				}),
-				DirectionToggle(h, direction, (next) => Message.ChoseDirection({ direction: next })),
+				DirectionToggle(h, direction, (next) => Message.PickedDirection({ direction: next })),
 			),
 			LocaleProvider(h, {
 				props: { ...languages[language], direction },

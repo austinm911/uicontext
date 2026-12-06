@@ -15,8 +15,8 @@ import { only } from "../../../src/Emit.ts"
 // here flips the status at once; an app runs the real sign-in and sends the status back.
 
 const Message = UiSchema.TaggedEnum({
-	SetStatus: { id: Schema.String, status: Schema.String },
-	SetApplies: { values: Schema.Array(Schema.String) },
+	UpdatedStatus: { id: Schema.String, status: Schema.String },
+	UpdatedApplies: { values: Schema.Array(Schema.String) },
 })
 
 const base: ReadonlyArray<CatalogConnector> = [
@@ -86,13 +86,13 @@ export const ConnectSection = Html.component({
 }).make({
 	init: () => ({ statuses: {}, applies: ["design", "support"] }),
 	update: {
-		SetStatus: ($, { id, status }) => $.evolve({ statuses: { ...$.model.statuses, [id]: status } }),
-		SetApplies: ($, { values }) => $.evolve({ applies: values }),
+		UpdatedStatus: ($, { id, status }) => $.evolve({ statuses: { ...$.model.statuses, [id]: status } }),
+		UpdatedApplies: ($, { values }) => $.evolve({ applies: values }),
 	},
 	view: (h, model) => {
 		const statusOf = (c: CatalogConnector) => (model.statuses[c.id] as ConnectorStatus | undefined) ?? c.status
 		const connectors = base.map((c) => ({ ...c, status: statusOf(c) }))
-		const set = (id: string, status: ConnectorStatus) => Message.SetStatus({ id, status })
+		const set = (id: string, status: ConnectorStatus) => Message.UpdatedStatus({ id, status })
 		return Section(h, {
 			title: "Connector catalog and card",
 			children: [
@@ -176,7 +176,7 @@ export const ConnectSection = Html.component({
 							RequestedConnect: () => set("chat-detail", "connected"),
 							RequestedReconnect: () => set("chat-detail", "connected"),
 							RequestedDisconnect: () => set("chat-detail", "disconnected"),
-							RequestedApplies: ({ values }) => Message.SetApplies({ values }),
+							RequestedApplies: ({ values }) => Message.UpdatedApplies({ values }),
 						}),
 					}),
 				),

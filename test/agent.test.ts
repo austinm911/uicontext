@@ -10,7 +10,7 @@ import { makeTools, type TaskTool } from "../src/agent/AgentPage.ts"
 
 const PanelMessage = UiSchema.TaggedEnum({
 	ClickedToggle: {},
-	ChoseSize: { size: Schema.Literals(["sm", "md", "lg"]) },
+	PickedSize: { size: Schema.Literals(["sm", "md", "lg"]) },
 	ClickedClear: {},
 	ClickedHidden: {},
 })
@@ -31,7 +31,7 @@ const PanelAgent = Agent.contract({
 	],
 	actions: {
 		ClickedToggle: { description: "Turn the panel on or off" },
-		ChoseSize: {
+		PickedSize: {
 			description: "Choose the panel's size",
 			check: (model, _props, message: { readonly size: string }) =>
 				message.size === model.size ? `It's already ${model.size}.` : undefined,
@@ -55,7 +55,7 @@ const Panel = Html.component({
 	init: () => ({ on: false, size: "md", items: 3 }),
 	update: {
 		ClickedToggle: ($) => $.evolve({ on: (on) => !on }),
-		ChoseSize: ($, { size }) => $.evolve({ size }),
+		PickedSize: ($, { size }) => $.evolve({ size }),
 		ClickedClear: ($) => $.evolve({ items: 0 }),
 		ClickedHidden: ($) => $.model,
 	},
@@ -89,7 +89,7 @@ const setup = (policy: "default" | "allow-all" = "default", tasks: ReadonlyArray
 		const activity: Array<unknown> = []
 		const tools = makeTools({
 			registry,
-			allow: { actions: ["Panel.ClickedToggle", "Panel.ChoseSize", "Panel.ClickedClear"], tasks: tasks.map((task) => task.name) },
+			allow: { actions: ["Panel.ClickedToggle", "Panel.PickedSize", "Panel.ClickedClear"], tasks: tasks.map((task) => task.name) },
 			tasks,
 			policy: {
 				decide: (step) => Effect.succeed(policy === "allow-all" ? "allow" : step.consequential ? "refuse" : "allow"),
@@ -150,14 +150,14 @@ describe("the agent layer", () => {
 			Effect.gen(function* () {
 				const { tool } = yield* setup()
 				const query = tool("page_query")
-				const result = yield* query({ id: "panel:a", action: "ChoseSize" })
+				const result = yield* query({ id: "panel:a", action: "PickedSize" })
 				expect(result.action).toMatchObject({
-					name: "ChoseSize",
+					name: "PickedSize",
 					input: { properties: { size: { enum: ["sm", "md", "lg"] } } },
 					consequential: false,
 				})
 				expect(yield* query({ id: "panel:a", action: "ClickedHidden" })).toEqual({ error: "This action is unavailable." })
-				expect(yield* query({ id: "panel:a", action: "ChoseSize", cursor: 0 })).toHaveProperty("error")
+				expect(yield* query({ id: "panel:a", action: "PickedSize", cursor: 0 })).toHaveProperty("error")
 			}),
 		))
 
@@ -202,7 +202,7 @@ describe("the agent layer", () => {
 							state: { on: false, size: "md", items: 3 },
 							actions: [
 								{ name: "ClickedToggle" },
-								{ name: "ChoseSize" },
+								{ name: "PickedSize" },
 								{ name: "ClickedClear", consequential: true, target: { scope: { order: ["first", "last"], kind: "panel" }, items: 3 } },
 							],
 						},
@@ -233,7 +233,7 @@ describe("the agent layer", () => {
 				const result = yield* tool("page_act")({
 					steps: [
 						{ id: "panel:a", action: "ClickedToggle" },
-						{ id: "panel:a", action: "ChoseSize", input: { size: "lg" } },
+						{ id: "panel:a", action: "PickedSize", input: { size: "lg" } },
 					],
 				})
 				expect(result.results).toEqual([
@@ -245,7 +245,7 @@ describe("the agent layer", () => {
 					},
 					{
 						id: "panel:a",
-						action: "ChoseSize",
+						action: "PickedSize",
 						before: { on: true, size: "md", items: 3 },
 						after: { on: true, size: "lg", items: 3 },
 					},
@@ -254,7 +254,7 @@ describe("the agent layer", () => {
 				expect(root.text()).toBe("a:on:lg:3")
 				expect(activity).toMatchObject([
 					{ source: "agent", id: "panel:a", action: "ClickedToggle", outcome: "done" },
-					{ source: "agent", id: "panel:a", action: "ChoseSize", outcome: "done" },
+					{ source: "agent", id: "panel:a", action: "PickedSize", outcome: "done" },
 				])
 			}),
 		))
@@ -264,7 +264,7 @@ describe("the agent layer", () => {
 			Effect.gen(function* () {
 				const { tool, root } = yield* setup()
 				const invalid = yield* tool("page_act")({
-					steps: [{ id: "panel:a", action: "ChoseSize", input: { size: "huge" } }],
+					steps: [{ id: "panel:a", action: "PickedSize", input: { size: "huge" } }],
 				})
 				expect(invalid.results[0].error).toBeTypeOf("string")
 				const hidden = yield* tool("page_act")({ steps: [{ id: "panel:a", action: "ClickedHidden" }] })
@@ -283,7 +283,7 @@ describe("the agent layer", () => {
 			Effect.gen(function* () {
 				const { tool } = yield* setup()
 				const result = yield* tool("page_act")({
-					steps: [{ id: "panel:a", action: "ChoseSize", input: { size: "md" } }],
+					steps: [{ id: "panel:a", action: "PickedSize", input: { size: "md" } }],
 				})
 				expect(result.results[0].error).toBe("It's already md.")
 			}),
@@ -295,7 +295,7 @@ describe("the agent layer", () => {
 				const { tool, root } = yield* setup()
 				const result = yield* tool("page_act")({
 					steps: [
-						{ id: "panel:a", action: "ChoseSize", input: { size: "md" } },
+						{ id: "panel:a", action: "PickedSize", input: { size: "md" } },
 						{ id: "panel:a", action: "ClickedToggle" },
 					],
 				})

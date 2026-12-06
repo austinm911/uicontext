@@ -39,11 +39,11 @@ describe("StepPanel", () => {
 		scoped(
 			Effect.gen(function* () {
 				const s = yield* Story.make(StepPanel, props)
-				s.send({ _tag: "ChoseApp", value: "chat" })
-				s.send({ _tag: "ChoseApp", value: "crm" }).emitted(StepPanelEvents.RequestedApp({ id: "s2", app: "crm" }))
-				s.send({ _tag: "ChoseAccount", value: "a1" }).emitted(StepPanelEvents.RequestedAccount({ id: "s2", account: "a1" }))
+				s.send({ _tag: "PickedApp", value: "chat" })
+				s.send({ _tag: "PickedApp", value: "crm" }).emitted(StepPanelEvents.RequestedApp({ id: "s2", app: "crm" }))
+				s.send({ _tag: "PickedAccount", value: "a1" }).emitted(StepPanelEvents.RequestedAccount({ id: "s2", account: "a1" }))
 				s.send({ _tag: "ClickedConnect" }).emitted(StepPanelEvents.RequestedConnect({ id: "s2" }))
-				s.send({ _tag: "SetField", field: "sync", value: "true" }).emitted(
+				s.send({ _tag: "UpdatedField", field: "sync", value: "true" }).emitted(
 					StepPanelEvents.RequestedField({ id: "s2", field: "sync", value: "true" }),
 				)
 			}),
@@ -53,13 +53,13 @@ describe("StepPanel", () => {
 		scoped(
 			Effect.gen(function* () {
 				const s = yield* Story.make(StepPanel, props)
-				s.send({ _tag: "UpdatedField", field: "email", text: "a@b.co", caret: 6 })
+				s.send({ _tag: "TypedField", field: "email", text: "a@b.co", caret: 6 })
 				s.send({ _tag: "CommittedField", field: "email" }).emitted(
 					StepPanelEvents.RequestedField({ id: "s2", field: "email", value: "a@b.co" }),
 				)
 				s.send({ _tag: "CommittedField", field: "email" })
 				// typing again, then inserting data: the token goes in at the caret and commits at once
-				s.send({ _tag: "UpdatedField", field: "email", text: "To: ", caret: 4 })
+				s.send({ _tag: "TypedField", field: "email", text: "To: ", caret: 4 })
 				s.send({ _tag: "InsertedData", field: "email", token: "{{1.email}}" }).emitted(
 					StepPanelEvents.RequestedField({ id: "s2", field: "email", value: "To: {{1.email}}" }),
 				)
@@ -192,9 +192,9 @@ describe("StepPanel's agent contract", () => {
 				const page = yield* agentPage(Page, {}, ["StepPanel.*"])
 				const choices = yield* page.query("step:s2")
 				expect(JSON.stringify(choices)).toContain("{{1.email}}")
-				const refused = yield* page.act({ id: "step:s2", action: "ChoseApp", input: { value: "chat" } })
+				const refused = yield* page.act({ id: "step:s2", action: "PickedApp", input: { value: "chat" } })
 				expect(refused.results[0].error).toContain("Not allowed")
-				const done = yield* page.act({ id: "step:s2", action: "SetField", input: { field: "email", value: "{{1.email}}" } })
+				const done = yield* page.act({ id: "step:s2", action: "UpdatedField", input: { field: "email", value: "{{1.email}}" } })
 				expect(done.results[0].error).toBeUndefined()
 				yield* TestHost.settle
 				const tested = yield* page.act({ id: "step:s2", action: "ClickedTest" })

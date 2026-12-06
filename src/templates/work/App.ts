@@ -41,7 +41,7 @@ export const WorkAppMessage = UiSchema.TaggedEnum({
 	Ticked: { now: Schema.String },
 	ClickedPermissions: {},
 	RequestedClosePermissions: {},
-	ChangedAccess: { app: Schema.String, access: AccessSchema },
+	PickedAccess: { app: Schema.String, access: AccessSchema },
 	SucceededSetAccess: { app: Schema.String },
 	FailedSetAccess: { reason: Schema.String },
 	/** an agent opens a task, the scheduled tasks, or a new task */
@@ -91,7 +91,7 @@ const WorkAgent = Agent.contract({
 	actions: {
 		RequestedOpen: { description: "Open a task by its id, or the home (new task) or scheduled page" },
 		ClickedPermissions: { description: "Open the permissions: what the agent may do in each app" },
-		ChangedAccess: { description: "Set what the agent may do in an app: always, ask or never", consequential: true },
+		PickedAccess: { description: "Set what the agent may do in an app: always, ask or never", consequential: true },
 	},
 })
 
@@ -131,7 +131,7 @@ export const WorkAppNoDeps = Html.component({
 		Ticked: ($, { now }) => $.evolve({ now }),
 		ClickedPermissions: ($) => $.evolve({ permissions: true, notice: null }),
 		RequestedClosePermissions: ($) => $.evolve({ permissions: false }),
-		ChangedAccess: ($, { app, access }) => $.evolve({ access: (all) => ({ ...all, [app]: access }), notice: null }).run(SetAccess.make({ app, access })),
+		PickedAccess: ($, { app, access }) => $.evolve({ access: (all) => ({ ...all, [app]: access }), notice: null }).run(SetAccess.make({ app, access })),
 		// the overview has the new access now; the one shown at once can go
 		SucceededSetAccess: ($, { app }) => $.evolve({ access: (all) => Object.fromEntries(Object.entries(all).filter(([id]) => id !== app)) }),
 		FailedSetAccess: ($, { reason }) => $.evolve({ access: {}, notice: reason }),
@@ -197,7 +197,7 @@ export const WorkAppNoDeps = Html.component({
 					model.notice !== null && h.p.attrs({ role: "alert", ...sx(styles.notice) }).children(model.notice),
 					PermissionList(h, {
 						apps: apps.map((a) => ({ id: a.id, name: a.name, mark: a.mark, description: a.description, access: a.access, ...(a.connected ? {} : { disconnected: true }) })),
-						onChange: (app, access) => WorkAppMessage.ChangedAccess({ app, access }),
+						onChange: (app, access) => WorkAppMessage.PickedAccess({ app, access }),
 					}),
 				)],
 			}),

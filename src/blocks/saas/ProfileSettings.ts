@@ -58,7 +58,7 @@ export const ProfileSettingsMessage = UiSchema.TaggedEnum({
 	UpdatedName: { name: Schema.String },
 	UpdatedTitle: { title: Schema.String },
 	PickedZone: { zone: Schema.String },
-	ChoseFiles: { files: Schema.Array(Schema.instanceOf(File)) },
+	PickedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
 	ClickedRemovePhoto: {},
 	ClickedSave: {},
 	ClickedDiscard: {},
@@ -135,7 +135,7 @@ export const ProfileSettings = Html.component({
 		UpdatedName: ($, { name }) => $.evolve({ name }),
 		UpdatedTitle: ($, { title }) => $.evolve({ title }),
 		PickedZone: ($, { zone }) => $.evolve({ zone }),
-		ChoseFiles: ($, { files }) => {
+		PickedFiles: ($, { files }) => {
 			const file = files[0]
 			if (file === undefined) return $.model
 			const problem = photoProblem(file)
@@ -192,7 +192,7 @@ export const ProfileSettings = Html.component({
 										.attrs({ type: "file", accept: "image/png,image/jpeg,image/webp,image/gif", ...sx(styles.fileInput) })
 										.disabled(uploading)
 										.value("")
-										.on("change", ({ files }) => ProfileSettingsMessage.ChoseFiles({ files })),
+										.on("change", ({ files }) => ProfileSettingsMessage.PickedFiles({ files })),
 									Icon(h, "plus", 14),
 									uploading ? "Uploading…" : profile.photo === undefined ? "Upload photo" : "Replace photo",
 								),

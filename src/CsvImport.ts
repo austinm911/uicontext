@@ -191,7 +191,7 @@ const CsvImportMessage = UiSchema.TaggedEnum({
 	PickedFiles: { files: Schema.Array(Schema.instanceOf(File)) },
 	ReadFile: { name: Schema.String, text: Schema.String },
 	FailedRead: { name: Schema.String },
-	ChoseColumn: { field: Schema.String, column: Schema.Number },
+	PickedColumn: { field: Schema.String, column: Schema.Number },
 	ClickedImport: {},
 	ClickedReset: {},
 	ClickedSample: {},
@@ -310,7 +310,7 @@ export const CsvImport = Html.component({
 			return $.evolve({ stage: "map" as const, name, text, mapping: guessMapping($.props.fields, csv.headers), error: null })
 		},
 		FailedRead: ($, { name }) => $.evolve({ error: `Couldn't read ${name}. Save it as CSV and try again.` }),
-		ChoseColumn: ($, { field, column }) => $.evolve({ mapping: (m) => ({ ...m, [field]: column }) }),
+		PickedColumn: ($, { field, column }) => $.evolve({ mapping: (m) => ({ ...m, [field]: column }) }),
 		ClickedImport: ($) => {
 			const csv = parseCsv($.model.text)
 			const missing = $.props.fields.some((f) => f.required === true && ($.model.mapping[f.key] ?? -1) === -1)
@@ -382,7 +382,7 @@ export const CsvImport = Html.component({
 							Select(h, { size: "sm", invalid: field.required === true && at === -1 })
 								.attrs({ id: fieldId(field.key), "aria-describedby": `${fieldId(field.key)}-sample`, ...(field.required === true ? { "aria-required": "true" } : {}) })
 								.value(String(at))
-								.on("change", ({ value }) => CsvImportMessage.ChoseColumn({ field: field.key, column: Number(value) }))
+								.on("change", ({ value }) => CsvImportMessage.PickedColumn({ field: field.key, column: Number(value) }))
 								.children(
 									h.option.attrs({ value: "-1" }).children(field.required === true ? t(h, "csvImport.chooseAColumn") : t(h, "csvImport.donTImport")),
 									...csv.headers.map((header, i) => h.option.key(String(i)).attrs({ value: String(i) }).children(header)),

@@ -12,7 +12,7 @@ export const example = {
 }
 
 const Access = Schema.Literals(["always", "ask", "never"])
-const Message = UiSchema.TaggedEnum({ ChangedAccess: { app: Schema.String, access: Access } })
+const Message = UiSchema.TaggedEnum({ PickedAccess: { app: Schema.String, access: Access } })
 
 const apps: ReadonlyArray<Omit<AppPermission, "access">> = [
 	{ id: "files", name: "Files", mark: { letter: "F", tone: "blue" }, description: "Read and edit files in your drive" },
@@ -29,9 +29,9 @@ export const AppPermissions = Html.component({
 	message: Message,
 }).make({
 	init: () => ({ access: { files: "always", mail: "ask", chat: "ask", crm: "ask" } }),
-	update: { ChangedAccess: ($, { app, access }) => $.evolve({ access: (all) => ({ ...all, [app]: access }) }) },
+	update: { PickedAccess: ($, { app, access }) => $.evolve({ access: (all) => ({ ...all, [app]: access }) }) },
 	view: (h, model) => h.div.attrs(sx(styles.frame)).children(PermissionList(h, {
 		apps: apps.map((app) => ({ ...app, access: (model.access[app.id] ?? "ask") as AppAccess })),
-		onChange: (app, access) => Message.ChangedAccess({ app, access }),
+		onChange: (app, access) => Message.PickedAccess({ app, access }),
 	})),
 })

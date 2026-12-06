@@ -54,7 +54,7 @@ export const LogViewerProps = Schema.Struct({
 export type LogViewerProps = typeof LogViewerProps.Type
 
 const LogViewerMessage = UiSchema.TaggedEnum({
-	ChangedQuery: { query: Schema.String },
+	UpdatedQuery: { query: Schema.String },
 	ToggledLevel: { level: LogLevel },
 	ToggledWrap: {},
 })
@@ -211,7 +211,7 @@ export const LogViewer = Html.component({
 }).make({
 	init: () => ({ query: "", hidden: [], wrap: false }),
 	update: {
-		ChangedQuery: ($, { query }) => $.evolve({ query }),
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
 		ToggledLevel: ($, { level }) => $.evolve({ hidden: (hidden) => (hidden.includes(level) ? hidden.filter((l) => l !== level) : [...hidden, level]) }),
 		ToggledWrap: ($) => $.evolve({ wrap: (wrap) => !wrap }),
 	},
@@ -246,8 +246,8 @@ export const LogViewer = Html.component({
 			h.div.attrs(sx(styles.bar)).children(
 				h.input
 					.attrs({ type: "search", value: model.query, placeholder: t(h, "logViewer.filterLines"), "aria-label": t(h, "logViewer.filterLabel", { label: props.label }), autocomplete: "off", spellcheck: "false", ...sx(styles.search) })
-					.on("input", ({ value }) => LogViewerMessage.ChangedQuery({ query: value }))
-					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? LogViewerMessage.ChangedQuery({ query: "" }) : undefined)),
+					.on("input", ({ value }) => LogViewerMessage.UpdatedQuery({ query: value }))
+					.on("keydown", ({ key }) => (key === "Escape" && model.query !== "" ? LogViewerMessage.UpdatedQuery({ query: "" }) : undefined)),
 				h.div.attrs({ role: "group", "aria-label": t(h, "logViewer.levels"), ...sx(styles.levels) }).children(
 					levels.map((level) =>
 						h.button
