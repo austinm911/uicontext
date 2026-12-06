@@ -41,7 +41,8 @@ export const ChannelHeaderProps = Schema.Struct({
 	/** a DM's person: whether they're here, and their status */
 	presence: Schema.optional(Presence),
 	status: Schema.optional(Schema.String),
-	members: Schema.Struct({ total: Schema.Number, faces: Schema.Array(Actor) }),
+	/** who's in it; left out until they've loaded, so no count shows */
+	members: Schema.optional(Schema.Struct({ total: Schema.Number, faces: Schema.Array(Actor) })),
 	/** a call in this conversation: who's in it, and whether the reader is */
 	call: Schema.NullOr(Schema.Struct({ people: Schema.Number, joined: Schema.Boolean })),
 	notify: NotifyLevel,
@@ -222,8 +223,8 @@ const HeaderAgent = Agent.contract({
 	id: (props: ChannelHeaderProps) => props.agentId ?? `channel-header:${props.name}`,
 	label: (_model: null, props) => props.name,
 	snapshot: {
-		schema: Schema.Struct({ tab: Schema.String, notify: Schema.String, muted: Schema.Boolean, members: Schema.Number, call: Schema.NullOr(Schema.Number) }),
-		from: (_model, props) => ({ tab: props.tab, notify: props.notify, muted: props.muted, members: props.members.total, call: props.call?.people ?? null }),
+		schema: Schema.Struct({ tab: Schema.String, notify: Schema.String, muted: Schema.Boolean, members: Schema.NullOr(Schema.Number), call: Schema.NullOr(Schema.Number) }),
+		from: (_model, props) => ({ tab: props.tab, notify: props.notify, muted: props.muted, members: props.members?.total ?? null, call: props.call?.people ?? null }),
 	},
 	actions: {
 		ClickedTab: { description: "Show the conversation's messages, canvas, list, files or pins (the tabs it has)", consequential: false },
@@ -282,7 +283,7 @@ export const ChannelHeader = Html.component({
 				),
 				props.topic !== undefined && props.topic !== "" && h.p.attrs({ title: props.topic, ...sx(styles.topic) }).children(props.topic),
 				h.div.attrs(sx(styles.actions)).children(
-					isChannel && h.button.attrs({ type: "button", "aria-label": `${formatCount(props.members.total, "member")}`, ...sx(styles.pill, styles.members) })
+					isChannel && props.members !== undefined && h.button.attrs({ type: "button", "aria-label": `${formatCount(props.members.total, "member")}`, ...sx(styles.pill, styles.members) })
 						.on("click", ChannelHeaderMessage.ClickedMembers())
 						.children(
 							h.span.attrs({ "aria-hidden": "true", ...sx(styles.faces) }).children(
