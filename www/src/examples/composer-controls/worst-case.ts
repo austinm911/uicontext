@@ -56,4 +56,4 @@ export const ComposerControlsWorstCase = Html.component({
 		),
 })
 
-export const example = { title: "Worst case" }
+export const example = { title: "Worst case", uses: "composer" }

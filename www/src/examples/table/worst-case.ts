@@ -43,4 +43,4 @@ export const TableWorstCase = <M>(h: Html.H<M>) =>
 		}),
 	)
 
-export const example = { title: "Worst case" }
+export const example = { title: "Worst case", uses: "badge" }

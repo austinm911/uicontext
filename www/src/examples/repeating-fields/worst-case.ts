@@ -99,4 +99,4 @@ export const RepeatingFieldsWorstCase = Html.component({
 	},
 })
 
-export const example = { title: "Worst case" }
+export const example = { title: "Worst case", uses: "input" }

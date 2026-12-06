@@ -2,7 +2,7 @@ import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { type CommentThread, Comments } from "../../../../src/Comments.ts"
 import { sx } from "../../../../src/Sx.ts"
-import { worstComments } from "../_shared/worst-records.ts"
+import { worstComments } from "../_shared/worst-comments.ts"
 import { aleksandra, bot, christopher, germanLabel, longEmail, longTitle, ngocHan, worstActors, worstNow, xiuying } from "../_shared/worst-case.ts"
 
 // A thread quoting a whole sentence, a bare link and a German compound, 1,284 reactions, one-letter

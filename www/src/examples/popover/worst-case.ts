@@ -69,4 +69,4 @@ export const PopoverWorstCase = Html.component({
 		),
 })
 
-export const example = { title: "Worst case" }
+export const example = { title: "Worst case", uses: "copy-button" }

@@ -83,4 +83,4 @@ export const SettingsWorstCase = Html.component({
 		),
 })
 
-export const example = { title: "Worst case", stage: "fill" }
+export const example = { title: "Worst case", uses: "input", stage: "fill" }

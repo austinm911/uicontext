@@ -1,4 +1,10 @@
-import type { Actor } from "../../../../src/domain/Actor.ts"
+// The same shape as an Actor (src/domain/Actor.ts), so examples of pieces that don't install it can
+// use these people too.
+interface Actor {
+	readonly id: string
+	readonly name: string
+	readonly kind: "person" | "agent"
+}
 
 // The worst realistic data: the longest names and emails people really have, one-letter names,
 // emoji and non-Latin names, missing optional fields, and counts of 0, 1 and 1,284. The browser
