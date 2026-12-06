@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { FormField, Input } from "../../../../src/FormControls.ts"
-import { inAddons, InputAddons } from "../../../../src/InputAddons.ts"
+import { InputAddons } from "../../../../src/InputAddons.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { longEmail, longUrl } from "../_shared/worst-data.ts"
@@ -42,31 +42,31 @@ export const InputGroupWorstCase = Html.component({
 				InputAddons(
 					h,
 					{ dir: "ltr", start: [{ text: "https://northwind-industries-holdings.example.com/" }] },
-					Input(h, { style: inAddons }).attrs({ ...field, spellcheck: "false" }).value(values.slug ?? "").on("input", ({ value }) => Message.Changed({ key: "slug", value })),
+					Input(h).attrs({ ...field, spellcheck: "false" }).value(values.slug ?? "").on("input", ({ value }) => Message.Changed({ key: "slug", value })),
 				)),
 			FormField(h, { id: "worst-link", label: "Share link" }, (field) =>
 				InputAddons(
 					h,
 					{ dir: "ltr", start: [{ text: "🔗" }], end: [{ button: { label: "Copy", onPress: Message.Copied() } }, { button: { label: "Clear", onPress: Message.Cleared({ key: "link" }) } }] },
-					Input(h, { style: inAddons }).attrs({ ...field, readonly: "" }).value(values.link ?? ""),
+					Input(h).attrs({ ...field, readonly: "" }).value(values.link ?? ""),
 				)),
 			FormField(h, { id: "worst-price", label: "Price in Swiss francs, per seat per year" }, (field) =>
 				InputAddons(
 					h,
 					{ start: [{ text: "CHF" }], end: [{ text: "per seat / year" }] },
-					Input(h, { style: inAddons }).attrs({ ...field, inputmode: "decimal" }).value(values.price ?? "").on("input", ({ value }) => Message.Changed({ key: "price", value })),
+					Input(h).attrs({ ...field, inputmode: "decimal" }).value(values.price ?? "").on("input", ({ value }) => Message.Changed({ key: "price", value })),
 				)),
 			FormField(h, { id: "worst-rtl", label: "اسم المستودع" }, (field) =>
 				InputAddons(
 					h,
 					{ end: [{ text: "ر.س" }, { kbd: "mod+k" }] },
-					Input(h, { style: inAddons }).attrs({ ...field, dir: "rtl" }).value(values.rtl ?? "").on("input", ({ value }) => Message.Changed({ key: "rtl", value })),
+					Input(h).attrs({ ...field, dir: "rtl" }).value(values.rtl ?? "").on("input", ({ value }) => Message.Changed({ key: "rtl", value })),
 				)),
 			FormField(h, { id: "worst-email", label: "Billing email", error: "Use an address on your own domain." }, (field) =>
 				InputAddons(
 					h,
 					{ dir: "ltr", start: [{ text: "@" }] },
-					Input(h, { style: inAddons }).attrs({ ...field, type: "email" }).value(values.email ?? "").on("input", ({ value }) => Message.Changed({ key: "email", value })),
+					Input(h).attrs({ ...field, type: "email" }).value(values.email ?? "").on("input", ({ value }) => Message.Changed({ key: "email", value })),
 				)),
 		),
 })

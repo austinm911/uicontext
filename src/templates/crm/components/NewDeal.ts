@@ -5,7 +5,7 @@ import { Schema } from "effect"
 import { Button } from "../../../Button.ts"
 import { isIsoDate } from "../../../dates/DateMath.ts"
 import { Dialog, DialogBody } from "../../../Dialog.ts"
-import { FormField, Input, InputGroup, inGroup, Select } from "../../../FormControls.ts"
+import { FormField, Input, InputGroup, Select } from "../../../FormControls.ts"
 import { Kbd } from "../../../Kbd.ts"
 import { sx } from "../../../Sx.ts"
 import { color, font, space } from "../../../tokens.stylex.ts"
@@ -138,7 +138,7 @@ export const NewDealDialog = Html.component({
 							)),
 						h.div.attrs(sx(styles.pair)).children(
 							FormField(h, { id: "new-deal-amount", label: "Amount", optional: true, ...error(shown.amount) }, (attrs) =>
-								InputGroup(h, { start: "$" }, Input(h, { style: inGroup }).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off", placeholder: "48,500" })
+								InputGroup(h, { start: "$" }, Input(h).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off", placeholder: "48,500" })
 									.value(model.amount).on("input", ({ value }) => NewDealMessage.UpdatedAmount({ value })))),
 							FormField(h, { id: "new-deal-close", label: "Expected close", ...error(shown.closeDate) }, (attrs) =>
 								DatePicker(h, { key: "close", props: { label: "Expected close", hideLabel: true, value: isIsoDate(model.closeDate) ? model.closeDate : null, today: h.props.today, locale: localeOf(h, undefined) ?? "en-US", id: attrs.id },

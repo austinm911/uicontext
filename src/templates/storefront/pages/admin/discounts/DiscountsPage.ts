@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
 import { Dialog } from "../../../../../Dialog.ts"
-import { FormField, Input, InputGroup, inGroup } from "../../../../../FormControls.ts"
+import { FormField, Input, InputGroup } from "../../../../../FormControls.ts"
 import { FieldGrid, fullRow } from "../../../../../forms/FormLayout.ts"
 import { QueryView } from "../../../../../QueryView.ts"
 import { EmptyState } from "../../../../../States.ts"
@@ -240,9 +240,9 @@ const CreateDialog = (h: H, model: DiscountsModel) => {
 				}),
 				FieldGrid(h, [
 					d.kind !== "shipping" && FormField(h, { id: "discount-value", label: d.kind === "percent" ? "Percent off" : "Amount off", required: true, ...(err("value") === undefined ? {} : { error: err("value")! }) }, (attrs) =>
-						InputGroup(h, d.kind === "percent" ? { end: "%" } : { start: "$" }, Input(h, { style: inGroup, invalid: err("value") !== undefined }).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off" }).value(d.value).on("input", ({ value }) => field("value")(value)))),
+						InputGroup(h, d.kind === "percent" ? { end: "%" } : { start: "$" }, Input(h, { invalid: err("value") !== undefined }).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off" }).value(d.value).on("input", ({ value }) => field("value")(value)))),
 					FormField(h, { id: "discount-min", label: "Minimum subtotal", optional: true, ...(err("min") === undefined ? {} : { error: err("min")! }) }, (attrs) =>
-						InputGroup(h, { start: "$" }, Input(h, { style: inGroup, invalid: err("min") !== undefined }).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off" }).value(d.min).on("input", ({ value }) => field("min")(value)))),
+						InputGroup(h, { start: "$" }, Input(h, { invalid: err("min") !== undefined }).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off" }).value(d.min).on("input", ({ value }) => field("min")(value)))),
 					FormField(h, { id: "discount-limit", label: "Limit on uses", optional: true, ...(err("limit") === undefined ? {} : { error: err("limit")! }) }, (attrs) =>
 						Input(h, { invalid: err("limit") !== undefined }).attrs({ ...attrs, inputmode: "numeric", autocomplete: "off", placeholder: "No limit" }).value(d.limit).on("input", ({ value }) => field("limit")(value))),
 					FormField(h, { id: "discount-ends", label: "Ends", optional: true, style: fullRow }, (attrs) =>

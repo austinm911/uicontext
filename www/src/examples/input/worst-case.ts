@@ -1,6 +1,6 @@
 import type { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { FormField, inGroup, Input, InputGroup, Select, Textarea } from "../../../../src/FormControls.ts"
+import { FormField, Input, InputGroup, Select, Textarea } from "../../../../src/FormControls.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 import { germanLabel, longEmail, longTitle } from "../_shared/worst-data.ts"
@@ -19,7 +19,7 @@ export const InputWorstCase = <M>(h: Html.H<M>) =>
 		FormField(h, { id: "worst-rtl", label: "الاسم الكامل", optional: true }, (attrs) =>
 			Input(h).attrs({ ...attrs, dir: "auto", autocomplete: "off" }).value("نور الهدى عبد الرحمن")),
 		FormField(h, { id: "worst-amount", label: "Budget", description: "The most it may spend in one year." }, (attrs) =>
-			InputGroup(h, { start: "$", end: "USD" }, Input(h, { style: inGroup }).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off" }).value("1,284,000,000.00"))),
+			InputGroup(h, { start: "$", end: "USD" }, Input(h).attrs({ ...attrs, inputmode: "decimal", autocomplete: "off" }).value("1,284,000,000.00"))),
 		FormField(h, { id: "worst-select", label: "Project" }, (attrs) =>
 			Select(h).attrs(attrs).children(
 				h.option.attr("value", "long").children(longTitle),

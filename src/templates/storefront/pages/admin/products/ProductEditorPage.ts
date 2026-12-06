@@ -5,7 +5,7 @@ import { Effect, Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../../agent/Agent.ts"
 import { Button } from "../../../../../Button.ts"
-import { FormField, Input, InputGroup, inGroup, Select, Textarea } from "../../../../../FormControls.ts"
+import { FormField, Input, InputGroup, Select, Textarea } from "../../../../../FormControls.ts"
 import { FieldGrid, FormBody, FormSection, fullRow, SaveBar } from "../../../../../forms/FormLayout.ts"
 import { QueryView } from "../../../../../QueryView.ts"
 import { EmptyState } from "../../../../../States.ts"
@@ -319,10 +319,10 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 				FormSection(h, { title: "Pricing", children: [
 					FieldGrid(h, [
 						FormField(h, { id: "product-price", label: "Price for every variant", ...(offered.length > 1 && Math.max(...prices) !== low ? { description: `Now ${money(low, localeOf(h, undefined) ?? "en-US")} to ${money(Math.max(...prices), localeOf(h, undefined) ?? "en-US")}` } : {}) }, (attrs) =>
-							InputGroup(h, { start: "$" }, Input(h, { style: inGroup }).attrs({ ...attrs, inputmode: "decimal", placeholder: (low / 100).toFixed(2) }).value(model.basePrice).on("input", ({ value }) => ProductEditorPageMessage.UpdatedBasePrice({ text: value })))),
+							InputGroup(h, { start: "$" }, Input(h).attrs({ ...attrs, inputmode: "decimal", placeholder: (low / 100).toFixed(2) }).value(model.basePrice).on("input", ({ value }) => ProductEditorPageMessage.UpdatedBasePrice({ text: value })))),
 						h.div.attrs(sx(styles.applyRow)).children(Button(h, {}).on("click", ProductEditorPageMessage.ClickedApplyPrice()).children("Apply to all variants")),
 						FormField(h, { id: "product-cost", label: "Cost per item", optional: true, description: "Only your team sees it." }, (attrs) =>
-							InputGroup(h, { start: "$" }, Input(h, { style: inGroup }).attrs({ ...attrs, inputmode: "decimal" }).value(d.cost === null ? "" : (d.cost / 100).toFixed(2)).on("change", ({ value }) => ProductEditorPageMessage.UpdatedCost({ text: value })))),
+							InputGroup(h, { start: "$" }, Input(h).attrs({ ...attrs, inputmode: "decimal" }).value(d.cost === null ? "" : (d.cost / 100).toFixed(2)).on("change", ({ value }) => ProductEditorPageMessage.UpdatedCost({ text: value })))),
 					]),
 					h.div.attrs(sx(styles.margin)).children(
 						h.span.children("Margin ", h.span.attrs(sx(styles.marginValue)).children(margin === null ? "—" : `${Math.round(margin * 100)}%`)),
@@ -347,7 +347,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 						h.span.attrs(sx(styles.snippetText)).children(seoText.length > 160 ? `${seoText.slice(0, 159)}…` : seoText || "A description of the product."),
 					),
 					FormField(h, { id: "product-handle", label: "URL handle", style: fullRow, description: "Changing it breaks links people saved." }, (attrs) =>
-						InputGroup(h, { start: "/products/" }, Input(h, { style: inGroup }).attrs({ ...attrs, autocomplete: "off", spellcheck: "false" }).value(d.handle).on("input", ({ value }) => field("handle")(value)))),
+						InputGroup(h, { start: "/products/" }, Input(h).attrs({ ...attrs, autocomplete: "off", spellcheck: "false" }).value(d.handle).on("input", ({ value }) => field("handle")(value)))),
 					FormField(h, { id: "product-seo-title", label: "Page title", style: fullRow, hint: `${(d.seo.title || d.title).length}/70`, hintOver: (d.seo.title || d.title).length > 70 }, (attrs) =>
 						Input(h).attrs({ ...attrs, placeholder: d.title }).value(d.seo.title).on("input", ({ value }) => field("seoTitle")(value))),
 					FormField(h, { id: "product-seo-description", label: "Meta description", style: fullRow, hint: `${(d.seo.description || d.description).length}/160`, hintOver: (d.seo.description || d.description).length > 160 }, (attrs) =>

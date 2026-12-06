@@ -3,7 +3,7 @@ import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
 import { Schema } from "effect"
 import { FormField, Input, Select } from "../../../../src/FormControls.ts"
-import { inAddons, InputAddons } from "../../../../src/InputAddons.ts"
+import { InputAddons } from "../../../../src/InputAddons.ts"
 import { sx } from "../../../../src/Sx.ts"
 import { space } from "../../../../src/tokens.stylex.ts"
 
@@ -41,10 +41,10 @@ export const ProductPrice = Html.component({
 								.children(["USD", "EUR", "GBP"].map((c) => h.option.key(c).attrs({ value: c }).children(c))),
 						}],
 					},
-					Input(h, { style: inAddons }).attrs({ ...field, inputmode: "decimal" }).value(model.price).on("input", ({ value }) => Message.ChangedPrice({ value })),
+					Input(h).attrs({ ...field, inputmode: "decimal" }).value(model.price).on("input", ({ value }) => Message.ChangedPrice({ value })),
 				)),
 			FormField(h, { id: "weight", label: "Shipping weight in kg" }, (field) =>
-				InputAddons(h, { end: [{ text: "kg" }] }, Input(h, { style: inAddons }).attrs({ ...field, inputmode: "decimal" }).value(model.weight).on("input", ({ value }) => Message.ChangedWeight({ value })))),
+				InputAddons(h, { end: [{ text: "kg" }] }, Input(h).attrs({ ...field, inputmode: "decimal" }).value(model.weight).on("input", ({ value }) => Message.ChangedWeight({ value })))),
 		),
 })
 
