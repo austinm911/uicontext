@@ -1,13 +1,14 @@
 import { Command, Component, Mount, UiSchema } from "effect/ui"
 import { Html } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Duration, Effect, Layer, Schema } from "effect"
+import { Duration, Effect, Layer, Option, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
 import { CopyButton } from "../../../../CopyButton.ts"
 import { Input, Select, Textarea } from "../../../../FormControls.ts"
 import { Prose } from "../../../../Prose.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { SegmentedControl } from "../../../../SegmentedControl.ts"
@@ -19,6 +20,7 @@ import { TrackWidth } from "../../../shared/width.ts"
 import { day, percent } from "../../components/format.ts"
 import { type Article, ArticleStatus, articleUrl, HelpdeskTag, sections } from "../../domain/Helpdesk.ts"
 import { GetArticle } from "../../queries/GetArticle.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { Helpdesk, HelpdeskLive } from "../../services/Helpdesk.ts"
 import { formatNumber } from "../../../../domain/Format.ts"
@@ -39,6 +41,7 @@ const ArticlePageMessage = UiSchema.TaggedEnum({
 	Resized: { wide: Schema.Boolean },
 	SucceededSave: { version: Schema.Number },
 	FailedSave: { version: Schema.Number, reason: Schema.String },
+	ClickedRetry: {},
 })
 
 /** Saves the draft after a pause in the typing; a newer keystroke cancels the wait, never the save. */
@@ -139,6 +142,7 @@ export const ArticlePageNoDeps = Html.component({
 		},
 		PickedPane: ($, { pane }) => $.evolve({ pane: pane === "preview" ? "preview" : "write" }),
 		Resized: ($, { wide }) => $.evolve({ wide }),
+		ClickedRetry: ($) => $.run(ReloadDesk.make()),
 		SucceededSave: ($, { version }) => $.evolve({ saved: (s) => Math.max(s, version), error: null }),
 		FailedSave: ($, { version, reason }) => $.evolve({
 			error: reason,
@@ -151,12 +155,19 @@ export const ArticlePageNoDeps = Html.component({
 		const result = h.queries.article
 		const back = HelpdeskRoute.print(HelpdeskRoute.Articles())
 		const title = AsyncResult.isSuccess(result) ? (model.draft?.title ?? result.value.title) || "Untitled article" : "Article"
-		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 900 }).pipe(Mount.map((wide) => ArticlePageMessage.Resized({ wide })))).children(AsyncResult.match(result, {
-			onInitial: () => [PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Knowledge base", href: back }, { label: "Article" }] }), h.div.attrs(sx(styles.pane)).children(SkeletonList(h, { label: "Loading article", shape: "text", count: 8 }))],
-			onFailure: () => [PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Knowledge base", href: back }, { label: "Not found" }] }),
-				EmptyState(h, { heading: "h2", title: "This article doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to the knowledge base")] })],
-			onSuccess: ({ value }) => Editor(h, value, model, h.props.now, title, back),
-		}))
+		const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
+		return h.div.attrs(sx(styles.page)).onMount(TrackWidth({ at: 900 }).pipe(Mount.map((wide) => ArticlePageMessage.Resized({ wide })))).children(
+			!AsyncResult.isSuccess(result) && PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Knowledge base", href: back }, { label: missing ? "Not found" : "Article" }] }),
+			missing
+				? EmptyState(h, { heading: "h2", title: "This article doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: back }).children("Back to the knowledge base")] })
+				: QueryView(h, result, {
+					label: "Loading article",
+					loading: () => h.div.attrs(sx(styles.pane)).children(SkeletonList(h, { label: "Loading article", shape: "text", count: 8 })),
+					copy: { Unreachable: "Couldn’t load this article." },
+					retry: ArticlePageMessage.ClickedRetry(),
+					ready: (value) => Editor(h, value, model, h.props.now, title, back),
+				}),
+		)
 	},
 })
 

@@ -1,7 +1,7 @@
 import { Context, Duration, Effect, Layer, Ref, Schema, Stream } from "effect"
 import type { Actor } from "../../../domain/Actor.ts"
 import { isIsoDate } from "../../../dates/DateMath.ts"
-import { roundTrip, sampleTime } from "../../shared/sample.ts"
+import { read, roundTrip, sampleTime, type Unreachable } from "../../shared/sample.ts"
 import {
 	type Article,
 	ArticleStatus,
@@ -70,8 +70,8 @@ export interface ArticleDraft {
 
 export class Helpdesk extends Context.Service<Helpdesk, {
 	/** every ticket, with its SLA clock worked out from the policy */
-	readonly tickets: Effect.Effect<ReadonlyArray<Ticket>>
-	readonly ticket: (id: string) => Effect.Effect<TicketDetail, HelpdeskNotFound>
+	readonly tickets: Effect.Effect<ReadonlyArray<Ticket>, Unreachable>
+	readonly ticket: (id: string) => Effect.Effect<TicketDetail, HelpdeskNotFound | Unreachable>
 	/** changes one field: status, priority, assignee, group, tags, due or subject */
 	readonly update: (edit: TicketEdit) => Effect.Effect<void, HelpdeskRefused | HelpdeskNotFound>
 	/** an Undo: puts back the status and owner a ticket had, New included */
@@ -84,18 +84,18 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 	readonly unmerge: (from: string) => Effect.Effect<void, HelpdeskRefused | HelpdeskNotFound>
 	/** teammates on a ticket, as they come and go */
 	readonly presence: (ticket: string) => Stream.Stream<ReadonlyArray<Viewer>>
-	readonly customers: Effect.Effect<ReadonlyArray<Customer>>
-	readonly customer: (id: string) => Effect.Effect<CustomerDetail, HelpdeskNotFound>
-	readonly orgs: Effect.Effect<ReadonlyArray<Org>>
-	readonly org: (id: string) => Effect.Effect<OrgDetail, HelpdeskNotFound>
-	readonly articles: Effect.Effect<ReadonlyArray<Article>>
-	readonly article: (id: string) => Effect.Effect<Article, HelpdeskNotFound>
+	readonly customers: Effect.Effect<ReadonlyArray<Customer>, Unreachable>
+	readonly customer: (id: string) => Effect.Effect<CustomerDetail, HelpdeskNotFound | Unreachable>
+	readonly orgs: Effect.Effect<ReadonlyArray<Org>, Unreachable>
+	readonly org: (id: string) => Effect.Effect<OrgDetail, HelpdeskNotFound | Unreachable>
+	readonly articles: Effect.Effect<ReadonlyArray<Article>, Unreachable>
+	readonly article: (id: string) => Effect.Effect<Article, HelpdeskNotFound | Unreachable>
 	readonly createArticle: (section: string) => Effect.Effect<Article>
 	readonly saveArticle: (draft: ArticleDraft) => Effect.Effect<Article, HelpdeskRefused | HelpdeskNotFound>
-	readonly settings: Effect.Effect<Settings>
+	readonly settings: Effect.Effect<Settings, Unreachable>
 	readonly changeSettings: (change: SettingsChange) => Effect.Effect<void, HelpdeskRefused>
 	/** every ticket reduced to what reports count, older history included */
-	readonly facts: Effect.Effect<ReadonlyArray<TicketFact>>
+	readonly facts: Effect.Effect<ReadonlyArray<TicketFact>, Unreachable>
 }>()("helpdesk/Helpdesk") {
 	/**
 	 * An in-memory desk with a short delay on every call. It enforces what a backend would: a merged
@@ -226,8 +226,8 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 		}
 
 		return Helpdesk.of({
-			tickets: roundTrip(Effect.map(get, (s) => s.tickets.map((t) => view(s, t)))),
-			ticket: (id) => roundTrip(Effect.gen(function* () {
+			tickets: read(Effect.map(get, (s) => s.tickets.map((t) => view(s, t)))),
+			ticket: (id) => read(Effect.gen(function* () {
 				const s = yield* get
 				const stored = yield* find(s, id)
 				const requester = s.customers.find((c) => c.id === stored.requester)
@@ -326,8 +326,8 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 					Stream.concat(Stream.fromEffect(Effect.as(Effect.sleep(Duration.seconds(50)), [] as ReadonlyArray<Viewer>))),
 				)
 			})),
-			customers: roundTrip(Effect.map(get, (s) => s.customers)),
-			customer: (id) => roundTrip(Effect.gen(function* () {
+			customers: read(Effect.map(get, (s) => s.customers)),
+			customer: (id) => read(Effect.gen(function* () {
 				const s = yield* get
 				const customer = s.customers.find((c) => c.id === id)
 				if (customer === undefined) return yield* new HelpdeskNotFound({ kind: "customer", id })
@@ -337,8 +337,8 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 					tickets: s.tickets.filter((t) => t.requester === id).map((t) => view(s, t)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
 				}
 			})),
-			orgs: roundTrip(Effect.map(get, (s) => s.orgs)),
-			org: (id) => roundTrip(Effect.gen(function* () {
+			orgs: read(Effect.map(get, (s) => s.orgs)),
+			org: (id) => read(Effect.gen(function* () {
 				const s = yield* get
 				const org = s.orgs.find((o) => o.id === id)
 				if (org === undefined) return yield* new HelpdeskNotFound({ kind: "org", id })
@@ -348,8 +348,8 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 					tickets: s.tickets.filter((t) => people.some((p) => p.id === t.requester)).map((t) => view(s, t)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
 				}
 			})),
-			articles: roundTrip(Effect.map(get, (s) => s.articles)),
-			article: (id) => roundTrip(Effect.flatMap(get, (s) => {
+			articles: read(Effect.map(get, (s) => s.articles)),
+			article: (id) => read(Effect.flatMap(get, (s) => {
 				const article = s.articles.find((a) => a.id === id)
 				return article === undefined ? Effect.fail(new HelpdeskNotFound({ kind: "article", id })) : Effect.succeed(article)
 			})),
@@ -368,7 +368,7 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 				yield* Ref.update(state, (st) => ({ ...st, articles: st.articles.map((a) => (a.id === saved.id ? saved : a)) }))
 				return saved
 			})),
-			settings: roundTrip(Effect.map(get, (s) => s.settings)),
+			settings: read(Effect.map(get, (s) => s.settings)),
 			changeSettings: (change) => roundTrip(Effect.gen(function* () {
 				const s = yield* get
 				const settings = s.settings
@@ -419,7 +419,7 @@ export class Helpdesk extends Context.Service<Helpdesk, {
 						return yield* set({ ...settings, invitations: settings.invitations.filter((i) => i.id !== change.id) })
 				}
 			})),
-			facts: roundTrip(Effect.map(get, (s) => [
+			facts: read(Effect.map(get, (s) => [
 				...s.facts,
 				...s.tickets.filter((t) => t.mergedInto === null).map((t) => ({
 					createdAt: t.createdAt, channel: t.channel, solvedAt: t.solvedAt, rating: t.satisfaction?.rating ?? null,

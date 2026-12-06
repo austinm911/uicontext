@@ -5,6 +5,7 @@ import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Avatar } from "../../../../Avatar.ts"
 import { Input } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -16,13 +17,14 @@ import { isActive } from "../../domain/Helpdesk.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListOrgs } from "../../queries/ListOrgs.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { customerHref, orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/customers`: everyone who has written in, with their organization, how many of their tickets are
 // open and when they last wrote. Searched by name, email or organization.
 
-const CustomersPageMessage = UiSchema.TaggedEnum({ SearchedCustomers: { query: Schema.String } })
+const CustomersPageMessage = UiSchema.TaggedEnum({ SearchedCustomers: { query: Schema.String }, ClickedRetry: {} })
 
 export const CustomersPageNoDeps = Html.component({
 	name: "CustomersPage",
@@ -41,9 +43,13 @@ export const CustomersPageNoDeps = Html.component({
 		snapshot: { schema: Schema.Struct({ search: Schema.String }), from: (model: { readonly query: string }) => ({ search: model.query }) },
 		actions: { SearchedCustomers: { description: "Search customers by name, email or organization" } },
 	})($)],
-	update: { SearchedCustomers: ($, { query }) => $.evolve({ query }) },
+	update: {
+		SearchedCustomers: ($, { query }) => $.evolve({ query }),
+		ClickedRetry: ($) => $.run(ReloadDesk.make()),
+	},
 	view: (h, model) => {
-		const loading = !AsyncResult.isSuccess(h.queries.customers) || !AsyncResult.isSuccess(h.queries.tickets)
+		const result = AsyncResult.all({ customers: h.queries.customers, tickets: h.queries.tickets })
+		const loaded = AsyncResult.isSuccess(result)
 		const customers = AsyncResult.getOrElse(h.queries.customers, () => [])
 		const orgs = new Map(AsyncResult.getOrElse(h.queries.orgs, () => []).map((o) => [o.id, o]))
 		const tickets = AsyncResult.getOrElse(h.queries.tickets, () => [])
@@ -61,16 +67,19 @@ export const CustomersPageNoDeps = Html.component({
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(
 						h.h1.attrs(sx(directory.title)).children("People"),
-						h.p.attrs(sx(directory.sub)).children(loading ? "Loading…" : count(customers.length, "person", "people")),
+						h.p.attrs(sx(directory.sub)).children(loaded ? count(customers.length, "person", "people") : AsyncResult.isFailure(result) ? "" : "Loading…"),
 					),
 					h.div.attrs(sx(directory.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search people", placeholder: "Search by name, email or org…", autocomplete: "off" })
 						.value(model.query).on("input", ({ value }) => CustomersPageMessage.SearchedCustomers({ query: value }))),
 				),
-				loading
-					? SkeletonList(h, { label: "Loading people", shape: "rows", count: 8 })
-					: customers.length === 0
-						? EmptyState(h, { heading: "h2", title: "No customers yet", hint: "People show here once they write in by email, chat or the web form." })
-						: shown.length === 0
+				QueryView(h, result, {
+					label: "Loading people",
+					loading: () => SkeletonList(h, { label: "Loading people", shape: "rows", count: 8 }),
+					isEmpty: (v) => v.customers.length === 0,
+					empty: () => EmptyState(h, { heading: "h2", title: "No customers yet", hint: "People show here once they write in by email, chat or the web form." }),
+					copy: { Unreachable: "Couldn’t load people." },
+					retry: CustomersPageMessage.ClickedRetry(),
+					ready: () => shown.length === 0
 							? EmptyState(h, { heading: "h2", title: "No one matches", hint: `Nobody’s name, email or organization has “${model.query.trim()}”.` })
 							: DirectoryTable(h, {
 								label: "People",
@@ -89,6 +98,7 @@ export const CustomersPageNoDeps = Html.component({
 									],
 								})),
 							}),
+				}),
 			)),
 		)
 	},

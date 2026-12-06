@@ -4,6 +4,7 @@ import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Input } from "../../../../FormControls.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
@@ -14,13 +15,14 @@ import { isActive, planLabels } from "../../domain/Helpdesk.ts"
 import { ListCustomers } from "../../queries/ListCustomers.ts"
 import { ListOrgs } from "../../queries/ListOrgs.ts"
 import { ListTickets } from "../../queries/ListTickets.ts"
+import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
 
 // `/orgs`: the businesses customers belong to, biggest accounts first: plan, seats, what they've
 // paid, and how many of their tickets are open now.
 
-const OrgsPageMessage = UiSchema.TaggedEnum({ SearchedOrgs: { query: Schema.String } })
+const OrgsPageMessage = UiSchema.TaggedEnum({ SearchedOrgs: { query: Schema.String }, ClickedRetry: {} })
 
 export const OrgsPageNoDeps = Html.component({
 	name: "OrgsPage",
@@ -39,9 +41,13 @@ export const OrgsPageNoDeps = Html.component({
 		snapshot: { schema: Schema.Struct({ search: Schema.String }), from: (model: { readonly query: string }) => ({ search: model.query }) },
 		actions: { SearchedOrgs: { description: "Search organizations by name or domain" } },
 	})($)],
-	update: { SearchedOrgs: ($, { query }) => $.evolve({ query }) },
+	update: {
+		SearchedOrgs: ($, { query }) => $.evolve({ query }),
+		ClickedRetry: ($) => $.run(ReloadDesk.make()),
+	},
 	view: (h, model) => {
-		const loading = !AsyncResult.isSuccess(h.queries.orgs) || !AsyncResult.isSuccess(h.queries.tickets)
+		const result = AsyncResult.all({ orgs: h.queries.orgs, tickets: h.queries.tickets })
+		const loaded = AsyncResult.isSuccess(result)
 		const orgs = AsyncResult.getOrElse(h.queries.orgs, () => [])
 		const customers = AsyncResult.getOrElse(h.queries.customers, () => [])
 		const tickets = AsyncResult.getOrElse(h.queries.tickets, () => [])
@@ -59,16 +65,19 @@ export const OrgsPageNoDeps = Html.component({
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(
 						h.h1.attrs(sx(directory.title)).children("Organizations"),
-						h.p.attrs(sx(directory.sub)).children(loading ? "Loading…" : count(orgs.length, "organization")),
+						h.p.attrs(sx(directory.sub)).children(loaded ? count(orgs.length, "organization") : AsyncResult.isFailure(result) ? "" : "Loading…"),
 					),
 					h.div.attrs(sx(directory.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search organizations", placeholder: "Search by name or domain…", autocomplete: "off" })
 						.value(model.query).on("input", ({ value }) => OrgsPageMessage.SearchedOrgs({ query: value }))),
 				),
-				loading
-					? SkeletonList(h, { label: "Loading organizations", shape: "rows", count: 8 })
-					: orgs.length === 0
-						? EmptyState(h, { heading: "h2", title: "No organizations yet", hint: "Organizations show here once their people write in." })
-						: shown.length === 0
+				QueryView(h, result, {
+					label: "Loading organizations",
+					loading: () => SkeletonList(h, { label: "Loading organizations", shape: "rows", count: 8 }),
+					isEmpty: (v) => v.orgs.length === 0,
+					empty: () => EmptyState(h, { heading: "h2", title: "No organizations yet", hint: "Organizations show here once their people write in." }),
+					copy: { Unreachable: "Couldn’t load organizations." },
+					retry: OrgsPageMessage.ClickedRetry(),
+					ready: () => shown.length === 0
 							? EmptyState(h, { heading: "h2", title: "No organization matches", hint: `No name or domain has “${model.query.trim()}”.` })
 							: DirectoryTable(h, {
 								label: "Organizations",
@@ -86,6 +95,7 @@ export const OrgsPageNoDeps = Html.component({
 									],
 								})),
 							}),
+				}),
 			)),
 		)
 	},
