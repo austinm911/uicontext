@@ -1,7 +1,7 @@
-import { Component, UiSchema } from "effect/ui"
+import { Command, Component, Subscription, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Schema } from "effect"
+import { Clock, Effect, Schema, Stream } from "effect"
 import { Checkbox } from "./Checkbox.ts"
 import { formatNumber } from "./domain/Format.ts"
 import { Input, Select } from "./FormControls.ts"
@@ -69,7 +69,7 @@ export const PollProps = Schema.Struct({
 	mine: Schema.Array(Schema.String),
 	/** You asked it, so you can close it. */
 	canClose: Schema.optional(Schema.Boolean),
-	/** Now, in milliseconds, for the time left; the clock's by default. */
+	/** Now, in milliseconds, for the time left; the clock's by default, which the server's HTML leaves out. */
 	now: Schema.optional(Schema.Number),
 	locale: Schema.optional(Schema.String),
 })
@@ -91,7 +91,13 @@ const PollMessage = UiSchema.TaggedEnum({
 	ClickedCancel: {},
 	ClickedRetract: {},
 	ClickedClose: {},
+	Ticked: { now: Schema.Number },
 })
+
+// a minute at a time, so the time left moves on its own
+const clock = (id: string) =>
+	Subscription.make("poll-clock", id, () =>
+		Stream.tick("1 minute").pipe(Stream.mapEffect(() => Clock.currentTimeMillis), Stream.map((now) => PollMessage.Ticked({ now }))))
 
 const styles = stylex.create({
 	card: { display: "grid", gap: space.md, padding: space.lg, borderWidth: stroke.hairline, borderStyle: "solid", borderColor: color.line, borderRadius: corner.card, backgroundColor: color.panel, maxInlineSize: "32rem" },
@@ -191,13 +197,15 @@ const tickIcon = <M>(h: Html.H<M>) =>
 export const Poll = Html.component({
 	name: "Poll",
 	props: PollProps,
-	model: Schema.Struct({ picked: Schema.Array(Schema.String), changing: Schema.Boolean }),
+	model: Schema.Struct({ picked: Schema.Array(Schema.String), changing: Schema.Boolean, now: Schema.NullOr(Schema.Number) }),
 	message: PollMessage,
 	events: PollEvents,
 	reads: { locale: localeSource },
 }).make({
-	init: ({ props }) => ({ picked: props.mine, changing: false }),
+	init: ({ props }) => ({ picked: props.mine, changing: false, now: null }),
+	subscriptions: ($) => [$.props.now === undefined && $.props.poll.closesAt !== null && $.props.poll.closed !== true && clock($.props.poll.id)],
 	update: {
+		Ticked: ($, { now }) => $.evolve({ now }),
 		Picked: ($, { id, on }) =>
 			$.evolve({ picked: !$.props.poll.multiple ? [id] : on ? [...$.model.picked.filter((x) => x !== id), id] : $.model.picked.filter((x) => x !== id) }),
 		ClickedVote: ($) => ($.model.picked.length === 0 ? $.model : $.evolve({ changing: false }).emit(PollEvents.RequestedVote({ choices: $.props.poll.choices.map((c) => c.id).filter((id) => $.model.picked.includes(id)) }))),
@@ -209,8 +217,8 @@ export const Poll = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const p = props.poll
-		const now = props.now ?? Date.now()
-		const left = timeLeft(p.closesAt, now, localeOf(h, props.locale))
+		const now = props.now ?? model.now
+		const left = now === null ? null : timeLeft(p.closesAt, now, localeOf(h, props.locale))
 		const closed = p.closed === true || left === "Closed"
 		const voted = props.mine.length > 0
 		const voting = !closed && (!voted || model.changing)
@@ -299,7 +307,11 @@ const PollComposerMessage = UiSchema.TaggedEnum({
 	ChoseCloses: { closes: Closes },
 	ClickedPost: {},
 	ClickedCancel: {},
+	/** the clock, read as Post was pressed: it names the poll and starts its time */
+	TimedPost: { now: Schema.Number },
 })
+
+const TimePost = Command.make("PollComposer/TimePost", {}, () => Effect.map(Clock.currentTimeMillis, (now) => PollComposerMessage.TimedPost({ now })))
 
 const ChoiceRef = Html.ref("PollComposer.choice", "input")
 const silent = () => Component.noop
@@ -355,9 +367,14 @@ export const PollComposer = Html.component({
 			const choices = $.model.choices.map((c) => c.trim()).filter((c) => c !== "")
 			const unique = new Set(choices.map((c) => c.toLocaleLowerCase()))
 			if ($.model.question.trim() === "" || choices.length < 2 || unique.size !== choices.length) return $.evolve({ tried: true })
-			const now = $.props.now ?? Date.now()
+			return $.run(TimePost.make())
+		},
+		TimedPost: ($, { now: clock }) => {
+			const choices = $.model.choices.map((c) => c.trim()).filter((c) => c !== "")
+			if (choices.length < 2) return $.model
+			const now = $.props.now ?? clock
 			const poll: PollSpec = {
-				id: `poll-${now.toString(36)}`,
+				id: `poll-${clock.toString(36)}`,
 				question: $.model.question.trim(),
 				choices: choices.map((label, i) => ({ id: `c${i + 1}`, label })),
 				multiple: $.model.multiple,

@@ -75,7 +75,7 @@ describe("company brain template", () => {
 		const block = new URL(source.href).searchParams.get("block")
 		await userEvent.click(source)
 		await until(() => title(root).includes("Paid time off"), "the cited page opens")
-		await until(() => root.querySelector("article[data-revealed]")?.getAttribute("data-revealed") === block, "at the cited block")
+		await until(() => root.querySelector("[data-revealed]")?.getAttribute("data-revealed") === block, "at the cited block")
 	})
 
 	it("verifies a page, and restores an earlier version", async () => {

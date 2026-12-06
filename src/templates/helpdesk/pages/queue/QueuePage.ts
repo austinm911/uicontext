@@ -1,7 +1,7 @@
 import { Command, Component, Mount, Router, UiSchema } from "effect/ui"
 import { Html, HtmlCommand } from "effect/ui/html"
 import * as stylex from "@stylexjs/stylex"
-import { Effect, Layer, Schema } from "effect"
+import { Layer, Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
 import * as Agent from "../../../../agent/Agent.ts"
 import { Button } from "../../../../Button.ts"
@@ -20,6 +20,7 @@ import { TagInput } from "../../../../TagInput.ts"
 import { showToast, ToastProvider } from "../../../../Toast.ts"
 import { color, font, motion, space, stroke } from "../../../../tokens.stylex.ts"
 import { frame, PageBar } from "../../../../AppFrame.ts"
+import { FocusInside } from "../../../shared/focus.ts"
 import { TrackWidth } from "../../../shared/width.ts"
 import { ChangeTickets, undoId, UpdateTicket, writeMessages } from "../../components/commands.ts"
 import { count } from "../../components/format.ts"
@@ -118,17 +119,12 @@ const narrowColumns = [
 	{ key: "assignee", compact: true },
 ] as const
 
-/** Focuses the list's current row, unless focus is already in it. */
-const FocusQueue = Command.make("QueuePage/FocusQueue", {}, () => Effect.sync(() => {
-	const stage = document.querySelector<HTMLElement>("[data-queue]")
-	if (stage === null || stage.contains(document.activeElement)) return Component.noop
-	stage.querySelector<HTMLElement>('[role="treegrid"] [tabindex="0"]')?.focus()
-	return Component.noop
-}))
 const Search = Html.ref("QueuePage.search", "input")
 const silent = () => Component.noop
 
 const styles = stylex.create({
+	// an element only for the mount that brings focus to the list
+	contents: { display: "contents" },
 	stage: { position: "relative", display: "flex", flexDirection: "column", flexGrow: 1, minWidth: 0, minHeight: 0, overflow: "hidden" },
 	tools: { display: "flex", alignItems: "center", gap: space.sm, minWidth: 0 },
 	search: { width: { default: "15rem", "@container (max-width: 640px)": "8.5rem" }, minWidth: 0, flexShrink: 1 },
@@ -160,6 +156,8 @@ const QueuePageModel = Schema.Struct({
 	/** narrower than a full row: the requester shows as a face */
 	medium: Schema.Boolean,
 	seq: Schema.Number,
+	/** counts move keys pressed outside the list, each of which brings focus to its current row */
+	focusAsked: Schema.Number,
 })
 type QueuePageModel = typeof QueuePageModel.Type
 const QueuePageProps = Schema.Struct({ view: QueueView, now: Schema.String })
@@ -197,7 +195,7 @@ export const QueuePageNoDeps = Html.component({
 	restore: (model) => ({ ...model, outcomes: [], bulk: null }),
 	reads: { locale: localeSource, toast: { owner: ToastProvider, optional: true } },
 }).make({
-	init: () => ({ query: "", sort: "sla", outcomes: [], bulk: null, compact: false, medium: false, seq: 0 }),
+	init: () => ({ query: "", sort: "sla", outcomes: [], bulk: null, compact: false, medium: false, seq: 0, focusAsked: 0 }),
 	subscriptions: ($) => [
 		QueueAgent($),
 		pageKeys("HelpdeskQueue", [
@@ -211,7 +209,7 @@ export const QueuePageNoDeps = Html.component({
 		PickedSort: ($, { sort }) => $.evolve({ sort: Schema.is(Sort)(sort) ? sort : "sla" }),
 		Resized: ($, { compact }) => $.evolve({ compact }),
 		ResizedStage: ($, { medium }) => $.evolve({ medium }),
-		PressedMoveKey: ($) => $.run(FocusQueue.make()),
+		PressedMoveKey: ($) => $.evolve({ focusAsked: (n) => n + 1 }),
 		PressedSearchKey: ($) => $.run(HtmlCommand.focus(Search, silent)),
 		ClickedRetry: ($) => $.run(ReloadDesk.make()),
 		ClickedChannels: ($) => $.run(Router.push(HelpdeskRoute, HelpdeskRoute.SettingsTab({ params: { tab: "channels" } })).pipe(Command.asNoop)),
@@ -311,7 +309,9 @@ export const QueuePageNoDeps = Html.component({
 						.children(sorts.map((s) => h.option.attrs({ value: s.value }).children(s.label)))),
 				)],
 			}),
-			h.div.attrs({ "data-queue": "", ...sx(styles.stage) }).onMount(TrackWidth({ at: 960 }).pipe(Mount.map((wide) => QueuePageMessage.ResizedStage({ medium: !wide })))).children(stage()),
+			h.div.attrs(sx(styles.stage)).onMount(TrackWidth({ at: 960 }).pipe(Mount.map((wide) => QueuePageMessage.ResizedStage({ medium: !wide })))).children(
+				h.div.attrs(sx(styles.contents)).onMount(FocusInside({ asked: model.focusAsked, target: '[role="treegrid"] [tabindex="0"]' })).children(stage()),
+			),
 			h.details.attrs(sx(styles.footer)).children(
 				h.summary.attrs(sx(styles.summary)).children(
 					h.span.children("Keyboard shortcuts"),
