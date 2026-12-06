@@ -5,7 +5,7 @@ import { AgentStudio } from "../../../src/templates/agent-studio/App.ts"
 import { StudioRoute, workspaceRoute } from "../../../src/templates/agent-studio/routes.ts"
 import { models, setModels } from "../../../src/templates/agent-studio/domain/Workspace.ts"
 import { SampleConnectHref, Workspaces, WorkspacesBackend, WorkspacesFixture } from "../../../src/templates/agent-studio/services/Workspaces.ts"
-import { SampleLatency } from "../../../src/templates/shared/sample.ts"
+import { SampleLatency, SampleOutage } from "../../../src/templates/shared/sample.ts"
 import { find, mount, until } from "../harness.ts"
 
 // The agent studio as a whole app on its in-memory Router: the sidebar opens workspaces and moves
@@ -16,8 +16,8 @@ import { find, mount, until } from "../harness.ts"
 let dispose = async () => {}
 afterEach(() => dispose())
 
-const start = (route?: StudioRoute, width = 1440) => {
-	const mounted = mount(AgentStudio, route === undefined ? {} : { route }, { width, height: 900, layer: Layer.succeed(SampleLatency, 0) })
+const start = (route?: StudioRoute, width = 1440, outage = false) => {
+	const mounted = mount(AgentStudio, route === undefined ? {} : { route }, { width, height: 900, layer: Layer.mergeAll(Layer.succeed(SampleLatency, 0), Layer.succeed(SampleOutage, outage)) })
 	dispose = mounted.dispose
 	return mounted.root
 }
@@ -25,6 +25,22 @@ const text = (root: HTMLElement) => root.textContent ?? ""
 const heading = (root: HTMLElement) => root.querySelector("main h1")?.textContent ?? ""
 
 describe("agent studio template", () => {
+	it("says so when workspaces can't load, instead of loading forever", async () => {
+		const root = start(undefined, 1440, true)
+		await until(() => root.querySelector('[role="alert"]')?.textContent?.includes("load your workspaces") === true, "the failure shows")
+		expect(text(root)).toContain("What should an agent work on?")
+		const retry = [...root.querySelectorAll<HTMLButtonElement>('[role="alert"] button')].find((b) => b.textContent === "Try again")
+		expect(retry).toBeDefined()
+		await userEvent.click(retry!)
+		await until(() => root.querySelector('[role="alert"]') !== null, "it fails again, and says so again")
+	})
+
+	it("says a workspace couldn't load, rather than that it doesn't exist", async () => {
+		const root = start(workspaceRoute("webhook-retries"), 1440, true)
+		await until(() => root.querySelector('main [role="alert"]')?.textContent?.includes("load this workspace") === true, "the failure shows")
+		expect(text(root)).not.toContain("doesn’t exist")
+	})
+
 	it("lists workspaces by repository and moves between them with Alt+arrows", async () => {
 		const root = start()
 		await until(() => text(root).includes("fieldwork/api"), "the workspaces load")

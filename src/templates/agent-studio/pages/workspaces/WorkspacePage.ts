@@ -15,6 +15,7 @@ import { DiffSide } from "../../../../Diff.ts"
 import { DiffReview } from "../../../../DiffReview.ts"
 import { DiffStat } from "../../../../DiffStat.ts"
 import { FileEditor, type FileNode, FileTree, Terminal } from "../../../../Shell.ts"
+import { QueryView } from "../../../../QueryView.ts"
 import { EmptyState } from "../../../../States.ts"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { WorkspaceGlyph, statusWords } from "../../../../WorkspaceList.ts"
@@ -31,6 +32,7 @@ import { Prose } from "../../../../Prose.ts"
 import { Attachment, changedFiles, chatOf, chatRunning, chatsOf, diffSize, Effort, MAIN_CHAT, Mode, Model, models, running, statusOf, type Workspace } from "../../domain/Workspace.ts"
 import { type Capabilities, GetCapabilities, noCapabilities } from "../../queries/GetCapabilities.ts"
 import { ListModels } from "../../queries/ListModels.ts"
+import { ReloadStudio } from "../../queries/Reload.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
 import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
@@ -139,6 +141,7 @@ export const WorkspacePageMessage = UiSchema.TaggedEnum({
 	RequestedAutoMergeChecks: { on: Schema.Boolean },
 	RequestedOpenFileTree: { path: Schema.String },
 	DismissedError: {},
+	ClickedRetry: {},
 	/** an agent opens a chat by id: "main" for the first */
 	RequestedChat: { chat: Schema.String },
 	/** an agent opens a pane: changes, checks, terminal, browser or files */
@@ -614,15 +617,24 @@ export const WorkspacePageNoDeps = Html.component({
 		RequestedAutoMergeChecks: ($, { on }) => $.run(ApplyWorkspaceAction.make({ id: $.props.id, action: { _tag: "SetAutoMerge", on } })),
 		RequestedOpenFileTree: ($, { path }) => $.evolve({ file: path }),
 		DismissedError: ($) => $.evolve({ error: null }),
+		ClickedRetry: ($) => $.run(ReloadStudio.make()),
 	},
 	view: (h, model) => {
 		const props = h.props
 		const result = h.queries.workspace
 		const w = workspaceOf(result)
 		if (w === undefined) {
-			return h.div.attrs(sx(styles.page)).children(AsyncResult.isFailure(result)
+			const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "WorkspaceNotFound")
+			return h.div.attrs(sx(styles.page)).children(missing
 				? EmptyState(h, { heading: "h2", title: "This workspace doesn’t exist", hint: "It may have been deleted, or the link is mistyped.", actions: [h.a.attrs({ href: homeHref() }).children("Start a workspace")] })
-				: h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workspace", shape: "rows", count: 6 })))
+				: QueryView(h, result, {
+					label: "Loading workspace",
+					loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading workspace", shape: "rows", count: 6 })),
+					copy: { Unreachable: "Couldn’t load this workspace." },
+					retry: WorkspacePageMessage.ClickedRetry(),
+					// a loaded workspace is drawn below
+					ready: () => null,
+				}))
 		}
 		const status = statusOf(w)
 		const can: Capabilities = AsyncResult.isSuccess(h.queries.capabilities) ? h.queries.capabilities.value : noCapabilities
