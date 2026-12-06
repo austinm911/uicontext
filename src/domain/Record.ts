@@ -384,9 +384,9 @@ export const visibleFields = <F extends { readonly key: string }>(
 // --- the events every record view emits -------------------------------------------------------------
 
 /**
- * The events every record view shares, as fields for `UiSchema.TaggedEnum`: spread them into a
- * view's events. A layout that can't do something (a calendar can't reorder) never emits it, so a
- * host maps one set of handlers onto any layout.
+ * The events record views share, as fields for `UiSchema.TaggedEnum`: spread them into a view's
+ * events, or take the ones a layout emits (`RequestedOpen: RecordViewEvents.RequestedOpen`), as
+ * Calendar does. A host's one set of handlers still fits every layout.
  */
 export const RecordViewEvents = {
 	/** a value the person changed; answer through `outcomes` with the same `request` */
