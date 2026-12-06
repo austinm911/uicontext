@@ -189,7 +189,7 @@ export const CyclePageNoDeps = Html.component({
 				h.aside.attrs({ "aria-label": `${cycleName(cycle)} progress`, ...sx(styles.side) }).children(
 					h.div.attrs(sx(styles.head)).children(
 						h.span.attrs(sx(styles.tag)).children(state === "current" ? "Current" : state === "upcoming" ? "Upcoming" : "Completed"),
-						h.span.attrs(sx(styles.tag)).children(cycleDates(cycle)),
+						h.span.attrs(sx(styles.tag)).children(cycleDates(cycle, localeOf(h, undefined) ?? "en-US")),
 					),
 					h.h1.attrs(sx(styles.title)).children(cycleName(cycle)),
 					h.div.attrs(sx(styles.meta)).children(CapacityMeter(h, cycle, all), h.span.children(cycleWhen(cycle, now))),

@@ -25,8 +25,8 @@ export const HealthBadge = <M>(h: Html.H<M>, health: Health) =>
 	)
 
 /** "Jan 29", or "Jan 29, 2027" in another year than `now`'s. */
-export const shortDate = (iso: string, now?: string) => {
+export const shortDate = (iso: string, now?: string, locale = "en-US") => {
 	const date = new Date(`${iso.slice(0, 10)}T12:00:00.000Z`)
 	const sameYear = now === undefined || now.slice(0, 4) === iso.slice(0, 4)
-	return formatTime(date, { locale: "en-US" }, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
+	return formatTime(date, { locale }, { month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" })
 }

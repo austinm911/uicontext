@@ -39,7 +39,7 @@ import { DashboardRoute, routeOfTab, settingsHref, tabOf } from "./routes.ts"
 import { Dashboard, DashboardFixture, DashboardLive } from "./services/Dashboard.ts"
 import { pageKeys } from "../../PageKeys.ts"
 import { only } from "../../Emit.ts"
-import { localeSource } from "../../Locale.ts"
+import { localeOf, localeSource } from "../../Locale.ts"
 
 // The dashboard's root, and the frame's every region at work: the rail of places with the account,
 // the sidebar of accounts with its switcher, a tab per open screen or account, the page, the picked
@@ -229,6 +229,7 @@ export const DashboardNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadDashboard.make()),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const { route, now } = model
 		const today = localDate(now)
 		const range = model.range ?? defaultRange(today)
@@ -260,7 +261,7 @@ export const DashboardNoDeps = Html.component({
 			({ id, label, href: DashboardRoute.print(target), icon, ...extra })
 		const sidebar = h.div.attrs(sx(styles.sidebar)).children(
 			h.p.attrs({ id: "sidebar-count", ...sx(styles.count) }).children(
-				AsyncResult.isSuccess(h.queries.customers) ? `${count(shown.length, "account")}${model.list === "all" ? "" : `, ${lists[model.list].toLowerCase()}`}`
+				AsyncResult.isSuccess(h.queries.customers) ? `${count(shown.length, "account", "accounts", locale)}${model.list === "all" ? "" : `, ${lists[model.list].toLowerCase()}`}`
 					: AsyncResult.isFailure(h.queries.customers) ? "Accounts" : "Loading accounts…",
 			),
 			QueryView(h, h.queries.customers, {
@@ -277,7 +278,7 @@ export const DashboardNoDeps = Html.component({
 								Avatar(h, { id: c.id, name: c.name, size: "sm", decorative: true }),
 								h.span.attrs(sx(styles.rowText)).children(
 									h.span.attrs({ title: c.name, ...sx(styles.rowName) }).children(c.name),
-									h.span.attrs(sx(styles.rowMeta)).children(`${c.plan} · ${c.status === "trial" ? statusLabel.trial : perMonth(c.mrr)}`),
+									h.span.attrs(sx(styles.rowMeta)).children(`${c.plan} · ${c.status === "trial" ? statusLabel.trial : perMonth(c.mrr, locale)}`),
 								),
 								atRisk(c) && h.span.attrs({ role: "img", "aria-label": "At risk", title: "At risk", ...sx(styles.risk) }),
 							),
@@ -347,11 +348,11 @@ export const DashboardNoDeps = Html.component({
 				status: StatusBar(h, {
 					start: h.span.attrs(sx(styles.statusBits)).children(
 						StatusItem(h, { label: "Production", tone: "good", title: "Connected to the production database" }),
-						StatusItem(h, { label: `Synced ${since(model.syncedAt, now)}` }),
+						StatusItem(h, { label: `Synced ${since(model.syncedAt, now, localeOf(h, undefined) ?? "en-US")}` }),
 						StatusAction(h, { label: "Sync now", title: "Fetch every account and notification again" }).on("click", DashboardMessage.ClickedSync()),
 					),
 					end: h.span.attrs(sx(styles.statusBits)).children(
-						AsyncResult.isSuccess(h.queries.customers) && StatusItem(h, { label: `${count(customers.length, "account")} · ${risky} at risk` }),
+						AsyncResult.isSuccess(h.queries.customers) && StatusItem(h, { label: `${count(customers.length, "account", "accounts", locale)} · ${risky} at risk` }),
 						HelpButton(h, { label: "⌘/ Shortcuts" }),
 					),
 				}),

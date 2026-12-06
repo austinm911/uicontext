@@ -22,8 +22,8 @@ export const scopeIssues = (issues: ReadonlyArray<Item>, scope: IssueScope): Rea
 	issues.filter((i) => i.values["status"] !== "triage" && (scope._tag !== "Team" || i.values["team"] === scope.team))
 
 /** The issues in the order a view shows them: filtered, sorted, then by group and sub-group. */
-export const viewOrder = (issues: ReadonlyArray<Item>, view: View, fields: ReadonlyArray<Property>): ReadonlyArray<Item> => {
-	const sorted = sortItems(filterItems(issues, view.filter, fields), fields, view.sort, "en-US")
+export const viewOrder = (issues: ReadonlyArray<Item>, view: View, fields: ReadonlyArray<Property>, locale = "en-US"): ReadonlyArray<Item> => {
+	const sorted = sortItems(filterItems(issues, view.filter, fields), fields, view.sort, locale)
 	const group = view.groupBy === null ? undefined : fields.find((f) => f.key === view.groupBy)
 	if (group === undefined || view.layout === "timeline") return sorted
 	const sub = view.subGroupBy == null ? undefined : fields.find((f) => f.key === view.subGroupBy)

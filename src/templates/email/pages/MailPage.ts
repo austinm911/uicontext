@@ -528,7 +528,7 @@ export const MailPageNoDeps = MailPageDef.make({
 			const settled = $.evolve({ pending: (p) => p.filter((x) => x.request !== request), receipt: receipt.id })
 			return quiet ? settled : settled.send(ToastProvider, showToast({
 				id: `change:${receipt.id}`,
-				title: changeSentence(receipt.change, receipt.count, (id) => labels.find((l) => l.id === id)?.name ?? "a label", (iso) => laterTime(iso, $.props.now)),
+				title: changeSentence(receipt.change, receipt.count, (id) => labels.find((l) => l.id === id)?.name ?? "a label", (iso) => laterTime(iso, $.props.now, localeOf($, undefined) ?? "en-US"), localeOf($, undefined) ?? "en-US"),
 			}))
 		},
 		FailedChange: ($, { request, reason }) => $.evolve({ pending: (p) => p.filter((x) => x.request !== request), seq: (n) => n + 1 })
@@ -741,6 +741,7 @@ const styles = stylex.create({
 const MailView = MailPageDef.view((h, model) => {
 	const props = h.props
 	const { now, box, open, query } = props
+	const locale = localeOf(h, undefined) ?? "en-US"
 	const threads = h.queries.threads
 	const labels = AsyncResult.getOrElse(h.queries.labels, () => [])
 	const labelMap = new Map(labels.map((l) => [l.id, l]))
@@ -796,13 +797,13 @@ const MailView = MailPageDef.view((h, model) => {
 		: query !== null
 			? h.div.attrs(sx(styles.title)).children(
 				h.h1.attrs(sx(styles.titleText)).children("Search"),
-				loaded && h.span.attrs({ "aria-live": "polite", ...sx(styles.titleCount) }).children(count(flat.length, "result")),
+				loaded && h.span.attrs({ "aria-live": "polite", ...sx(styles.titleCount) }).children(count(flat.length, "result", "results", locale)),
 			)
 			: box === "inbox"
 				? null
 				: h.div.attrs(sx(styles.title)).children(
 					h.h1.attrs(sx(styles.titleText)).children(boxLabel(box, labels)),
-					loaded && h.span.attrs(sx(styles.titleCount)).children(isPlain ? "" : count(flat.length, "conversation")),
+					loaded && h.span.attrs(sx(styles.titleCount)).children(isPlain ? "" : count(flat.length, "conversation", "conversations", locale)),
 				)
 
 	// --- the rows
@@ -814,9 +815,9 @@ const MailView = MailPageDef.view((h, model) => {
 			h.p.attrs(sx(styles.caughtTitle)).children("You’re all caught up"),
 			h.p.attrs(sx(styles.caughtHint)).children(
 				otherUnread > 0
-					? [`${count(otherUnread, "unread conversation")} in `, h.button.attrs({ type: "button", ...sx(styles.textLink) }).on("click", MailPageMessage.PickedSplit({ split: model.split === "important" ? "other" : "important" })).children(model.split === "important" ? "Other" : "Important"), "."]
+					? [`${count(otherUnread, "unread conversation", "unread conversations", locale)} in `, h.button.attrs({ type: "button", ...sx(styles.textLink) }).on("click", MailPageMessage.PickedSplit({ split: model.split === "important" ? "other" : "important" })).children(model.split === "important" ? "Other" : "Important"), "."]
 					: snoozed.length > 0
-						? [`${count(snoozed.length, "snoozed conversation")} come${snoozed.length === 1 ? "s" : ""} back, the first ${laterTime(snoozed[0]!.snoozedUntil!, now).replace(/^(\w)/u, (c) => c.toLowerCase())}. `, h.a.attrs({ href: href(MailRoute.Box({ params: { box: "snoozed" } })), ...sx(styles.textLink) }).children("See snoozed")]
+						? [`${count(snoozed.length, "snoozed conversation", "snoozed conversations", locale)} come${snoozed.length === 1 ? "s" : ""} back, the first ${laterTime(snoozed[0]!.snoozedUntil!, now, locale).replace(/^(Today|Tomorrow)/u, (w) => w.toLowerCase())}. `, h.a.attrs({ href: href(MailRoute.Box({ params: { box: "snoozed" } })), ...sx(styles.textLink) }).children("See snoozed")]
 						: "Nothing new. Enjoy the quiet.",
 			),
 		)
@@ -905,7 +906,7 @@ const MailView = MailPageDef.view((h, model) => {
 	return h.div.attrs(sx(frame.page)).children(
 		h.div.attrs(sx(styles.split)).children(listPane, reader),
 		Dialog(h, {
-			key: "snooze", open: snoozing !== null, title: "Snooze until…", description: snoozing === null || snoozing.ids.length === 1 ? "It leaves the inbox and comes back, unread, at the time you pick." : `${count(snoozing.ids.length, "conversation")} leave the inbox and come back then.`, onSubmit: MailPageMessage.SubmittedSnooze(), size: "sm", onOpenChange: () => MailPageMessage.ClosedSnooze(),
+			key: "snooze", open: snoozing !== null, title: "Snooze until…", description: snoozing === null || snoozing.ids.length === 1 ? "It leaves the inbox and comes back, unread, at the time you pick." : `${count(snoozing.ids.length, "conversation", "conversations", locale)} leave the inbox and come back then.`, onSubmit: MailPageMessage.SubmittedSnooze(), size: "sm", onOpenChange: () => MailPageMessage.ClosedSnooze(),
 			children: snoozing === null ? [] : [DialogBody(h, [snoozing.custom
 					? DateTimePicker(h, {
 						key: "snooze-when",
@@ -914,7 +915,7 @@ const MailView = MailPageDef.view((h, model) => {
 					})
 					: h.ul.attrs(sx(styles.presets)).children(
 						presets.map((p) => h.li.key(p.id).children(h.button.attrs({ type: "button", ...sx(styles.preset) }).on("click", MailPageMessage.PickedSnoozePreset({ at: p.at })).children(
-							p.label, h.span.attrs(sx(styles.presetWhen)).children(laterTime(p.at, now).replace(/^(Today|Tomorrow), /u, "")),
+							p.label, h.span.attrs(sx(styles.presetWhen)).children(laterTime(p.at, now, locale).replace(/^(Today|Tomorrow), /u, "")),
 						))),
 						h.li.key("custom").children(h.button.attrs({ type: "button", ...sx(styles.preset) }).on("click", MailPageMessage.ClickedCustomSnooze()).children(
 							"Pick a date and time", MailIcon(h, "calendar", 15),
@@ -927,7 +928,7 @@ const MailView = MailPageDef.view((h, model) => {
 		}),
 		Dialog(h, {
 			key: "labels", open: labeling !== null, title: "Label as…", size: "sm", onOpenChange: () => MailPageMessage.ClosedLabels(),
-			description: labeling === null || labeling.ids.length === 1 ? undefined : count(labeling.ids.length, "conversation"),
+			description: labeling === null || labeling.ids.length === 1 ? undefined : count(labeling.ids.length, "conversation", "conversations", locale),
 			onSubmit: MailPageMessage.SubmittedLabels(),
 			children: labeling === null ? [] : [
 				DialogBody(h, [
@@ -981,7 +982,7 @@ const DraftRows = MailPageDef.fragment((h, props: MailPageProps) => {
 			h.span.attrs(sx(styles.rowTop)).children(h.span.attrs(sx(styles.draftTag)).children("Draft"), " · ", d.to.length === 0 ? "No recipients" : d.to.map(displayName).join(", ")),
 			h.span.attrs(sx(styles.rowSub)).children(`${d.subject.trim() === "" ? "(no subject)" : d.subject} — ${snippetOf(d.body.map((b) => b.content.map((c) => c.text).join("")).join(" ")) || "No text"}`),
 		),
-		h.time.attrs({ datetime: d.updatedAt, ...sx(styles.rowTime) }).children(listTime(d.updatedAt, props.now)),
+		h.time.attrs({ datetime: d.updatedAt, ...sx(styles.rowTime) }).children(listTime(d.updatedAt, props.now, localeOf(h, undefined) ?? "en-US")),
 	)))
 })
 
@@ -991,7 +992,7 @@ const ScheduledRows = MailPageDef.fragment((h, props: MailPageProps) => {
 	return h.ul.attrs({ "aria-label": "Scheduled", ...sx(styles.plainRows) }).children(outbox.map((o) => h.li.key(o.id).attrs(sx(styles.plainRow)).children(
 		h.span.attrs(sx(styles.plainButton)).children(
 			h.span.attrs(sx(styles.rowTop)).children(`To ${o.draft.to.map(displayName).join(", ")}`),
-			h.span.attrs(sx(styles.rowSub)).children(`${o.draft.subject || "(no subject)"} · goes ${laterTime(o.at, props.now).replace(/^(\w)/u, (c) => c.toLowerCase())}`),
+			h.span.attrs(sx(styles.rowSub)).children(`${o.draft.subject || "(no subject)"} · goes ${laterTime(o.at, props.now, localeOf(h, undefined) ?? "en-US").replace(/^(Today|Tomorrow)/u, (w) => w.toLowerCase())}`),
 		),
 		Button(h, { size: "sm" }).on("click", MailPageMessage.ClickedCancelScheduled({ id: o.id })).children("Cancel send"),
 	)))

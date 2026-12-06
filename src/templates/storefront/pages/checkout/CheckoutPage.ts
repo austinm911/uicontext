@@ -27,7 +27,7 @@ import { collectionHref, href, StoreRoute } from "../../routes.ts"
 import { Store, StoreLive } from "../../services/Store.ts"
 import { ShopPageEvents } from "../HomePage.ts"
 import { formatCount } from "../../../../domain/Format.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/checkout`: contact, then where it goes (the fields follow the country: a state and ZIP code in
 // the US, a prefecture and postal code in Japan, no region in the UK), then how fast, then payment,
@@ -224,7 +224,7 @@ export const CheckoutPageNoDeps = Html.component({
 				)
 				case "delivery": return RadioGroup(h, {
 					id: "checkout-delivery", label: `Delivery to ${rules.name}`, value: delivery.id,
-					options: options.map((o) => ({ value: o.id, label: `${o.label} · ${o.price === 0 || promo?.kind === "shipping" ? "Free" : money(o.price)}`, description: `Arrives ${arrival(today, o.days)}` })),
+					options: options.map((o) => ({ value: o.id, label: `${o.label} · ${o.price === 0 || promo?.kind === "shipping" ? "Free" : money(o.price, localeOf(h, undefined) ?? "en-US")}`, description: `Arrives ${arrival(today, o.days, localeOf(h, undefined) ?? "en-US")}` })),
 					onChange: (value) => CheckoutPageMessage.PickedDelivery({ delivery: value }),
 				})
 				case "payment": return h.div.attrs(sx(styles.stack)).children(
@@ -239,7 +239,7 @@ export const CheckoutPageNoDeps = Html.component({
 					WizardReview(h, [
 						{ step: steps[0]!, rows: [{ label: "Email", value: model.email.trim() }, { label: "Updates", value: model.marketing ? "Yes" : "No" }], onEdit: CheckoutPageMessage.PickedStep({ step: "contact" }) },
 						{ step: steps[1]!, rows: [{ label: "Ship to", value: addressLines(model.address).join(", ") }, ...(model.address.phone.trim() === "" ? [] : [{ label: "Phone", value: model.address.phone }])], onEdit: CheckoutPageMessage.PickedStep({ step: "shipping" }) },
-						{ step: steps[2]!, rows: [{ label: delivery.label, value: `${totals.shipping === 0 ? "Free" : moneyExact(totals.shipping ?? delivery.price)}, arrives ${arrival(today, delivery.days)}` }], onEdit: CheckoutPageMessage.PickedStep({ step: "delivery" }) },
+						{ step: steps[2]!, rows: [{ label: delivery.label, value: `${totals.shipping === 0 ? "Free" : moneyExact(totals.shipping ?? delivery.price, localeOf(h, undefined) ?? "en-US")}, arrives ${arrival(today, delivery.days, localeOf(h, undefined) ?? "en-US")}` }], onEdit: CheckoutPageMessage.PickedStep({ step: "delivery" }) },
 						{ step: steps[3]!, rows: [{ label: "Paid with", value: "Confirmed by your payment provider when you place the order" }], onEdit: CheckoutPageMessage.PickedStep({ step: "payment" }) },
 					]),
 					model.placeError !== null && h.div.attrs({ role: "alert", ...sx(styles.error) }).children(
@@ -259,12 +259,12 @@ export const CheckoutPageNoDeps = Html.component({
 			h.div.attrs(sx(styles.layout)).children(
 				h.div.attrs(sx(styles.stack)).children(
 					h.details.attrs(sx(styles.fold)).children(
-						h.summary.attrs(sx(styles.foldSummary)).children(`Order summary · ${formatCount(itemCount(cart), "item")}`, h.span.attrs(sx(styles.foldTotal)).children(moneyExact(totals.total))),
+						h.summary.attrs(sx(styles.foldSummary)).children(`Order summary · ${formatCount(itemCount(cart), "item", "items", localeOf(h, undefined) ?? "en-US")}`, h.span.attrs(sx(styles.foldTotal)).children(moneyExact(totals.total, localeOf(h, undefined) ?? "en-US"))),
 						h.div.attrs(sx(styles.foldBody)).children(summary()),
 					),
 					FormWizard(h, {
 						id: "checkout", steps, at: model.wizard, busy: model.placing,
-						nextLabel: model.wizard.step === "review" ? (model.placing ? "Placing order…" : `Place order · ${moneyExact(totals.total)}`) : model.wizard.step === "payment" ? "Review order" : "Continue",
+						nextLabel: model.wizard.step === "review" ? (model.placing ? "Placing order…" : `Place order · ${moneyExact(totals.total, localeOf(h, undefined) ?? "en-US")}`) : model.wizard.step === "payment" ? "Review order" : "Continue",
 						onStep: (step) => CheckoutPageMessage.PickedStep({ step }), onSubmit: CheckoutPageMessage.SubmittedStep(), onBack: CheckoutPageMessage.ClickedBack(),
 						children: [body],
 					}),

@@ -123,6 +123,7 @@ export const OverviewPageNoDeps = Html.component({
 		},
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const { range, compare } = h.props
 		const result = h.queries.overview
 		const loading = !AsyncResult.isSuccess(result)
@@ -187,7 +188,7 @@ export const OverviewPageNoDeps = Html.component({
 						headings: ["Page", "Visitors", "Views", "Bounce"],
 						sorted: false,
 						format: compact,
-						items: (data?.pages ?? []).map((p) => ({ id: p.path, label: p.path, value: p.visitors, columns: [compact(p.views), percent(p.bounce, 0)] })),
+						items: (data?.pages ?? []).map((p) => ({ id: p.path, label: p.path, value: p.visitors, columns: [compact(p.views, locale), percent(p.bounce, 0, locale)] })),
 					}),
 				),
 				h.section.attrs({ "aria-labelledby": "top-sources", ...sx(styles.card) }).children(
@@ -206,15 +207,15 @@ export const OverviewPageNoDeps = Html.component({
 							label: s.source,
 							value: s.visitors,
 							columns: [
-								percent(s.conversion, 2),
-								compare && h.span.attrs(sx(s.change === null ? styles.muted : s.change >= 0 ? styles.up : styles.down)).children(s.change === null ? "—" : signedPercent(s.change)),
+								percent(s.conversion, 2, locale),
+								compare && h.span.attrs(sx(s.change === null ? styles.muted : s.change >= 0 ? styles.up : styles.down)).children(s.change === null ? "—" : signedPercent(s.change, locale)),
 							].filter((c) => c !== false),
 						})),
 					}),
 				),
 			),
 			h.div.attrs(sx(styles.head)).children(
-				h.p.attrs(sx(styles.sub)).children(data === undefined ? "" : `Revenue ${money(data.totals.revenue)} from ${number(data.totals.signups)} signups in ${formatRange(range, localeOf(h, undefined) ?? "en-US")}.`),
+				h.p.attrs(sx(styles.sub)).children(data === undefined ? "" : `Revenue ${money(data.totals.revenue, locale)} from ${number(data.totals.signups, locale)} signups in ${formatRange(range, localeOf(h, undefined) ?? "en-US")}.`),
 				Button(h, { size: "sm" }).attrs({ disabled: loading ? "" : undefined }).on("click", OverviewPageMessage.ClickedExport()).children(FrameIcon(h, "download"), "Export CSV"),
 			),
 		)

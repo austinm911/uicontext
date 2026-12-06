@@ -25,7 +25,7 @@ import { GetOrder } from "../../../queries/GetOrder.ts"
 import { isMissing, ReloadStore } from "../../../queries/ReloadStore.ts"
 import { ordersHref, SIDEBAR } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
-import { localeSource } from "../../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../../Locale.ts"
 
 // `/admin/orders/:id`: one order, for the person packing and answering. The status path on top says
 // where it stands; Fulfill takes a carrier and a tracking number, then the order moves to In transit
@@ -264,10 +264,10 @@ const OrderView = (h: H, order: Order, model: AdminOrderModel) => {
 						h.span.attrs(sx(admin.thumb)).children(ProductArt(h, { kind: l.kind, color: l.color })),
 						h.span.attrs(sx(styles.lineInfo)).children(
 							h.span.attrs(sx(styles.lineTitle)).children(l.title),
-							h.span.attrs(sx(styles.lineMeta)).children([variantLabel(l), l.sku, `${moneyExact(l.price)} × ${l.quantity}`].filter(Boolean).join(" · ")),
+							h.span.attrs(sx(styles.lineMeta)).children([variantLabel(l), l.sku, `${moneyExact(l.price, localeOf(h, undefined) ?? "en-US")} × ${l.quantity}`].filter(Boolean).join(" · ")),
 							l.refunded > 0 && h.span.attrs(sx(styles.refunded)).children(`${l.refunded} refunded`),
 						),
-						h.span.attrs(sx(styles.lineTotal, l.refunded === l.quantity && styles.struck)).children(moneyExact(l.price * l.quantity)),
+						h.span.attrs(sx(styles.lineTotal, l.refunded === l.quantity && styles.struck)).children(moneyExact(l.price * l.quantity, localeOf(h, undefined) ?? "en-US")),
 					))),
 					order.tracking !== null && h.p.attrs(sx(styles.tracking)).children(`${order.tracking.carrier} · `, h.span.attrs(sx(styles.mono)).children(order.tracking.number)),
 					h.div.attrs(sx(styles.actions)).children(
@@ -278,13 +278,13 @@ const OrderView = (h: H, order: Order, model: AdminOrderModel) => {
 				h.section.attrs({ "aria-labelledby": "payment-title", ...sx(admin.card) }).children(
 					h.div.attrs(sx(admin.cardHead)).children(h.h2.attrs({ id: "payment-title", ...sx(admin.cardTitle) }).children("Payment"), Pill(h, p.label, p.tone)),
 					h.dl.attrs(sx(styles.sums)).children(
-						sum(`Subtotal · ${count(order.lines.reduce((n, l) => n + l.quantity, 0), "item")}`, moneyExact(order.subtotal)),
-						order.discount > 0 && sum(`Discount${order.discountCode === null ? "" : ` (${order.discountCode})`}`, `−${moneyExact(order.discount)}`),
-						sum(`Shipping · ${order.delivery.label}`, moneyExact(order.shipping)),
-						sum(rules.taxIncluded ? "Tax (included)" : "Tax", moneyExact(order.tax)),
-						sum("Total", moneyExact(order.total), true),
-						order.refunded > 0 && sum("Refunded", `−${moneyExact(order.refunded)}`),
-						order.refunded > 0 && sum("Net", moneyExact(left), true),
+						sum(`Subtotal · ${count(order.lines.reduce((n, l) => n + l.quantity, 0), "item", "items", localeOf(h, undefined) ?? "en-US")}`, moneyExact(order.subtotal, localeOf(h, undefined) ?? "en-US")),
+						order.discount > 0 && sum(`Discount${order.discountCode === null ? "" : ` (${order.discountCode})`}`, `−${moneyExact(order.discount, localeOf(h, undefined) ?? "en-US")}`),
+						sum(`Shipping · ${order.delivery.label}`, moneyExact(order.shipping, localeOf(h, undefined) ?? "en-US")),
+						sum(rules.taxIncluded ? "Tax (included)" : "Tax", moneyExact(order.tax, localeOf(h, undefined) ?? "en-US")),
+						sum("Total", moneyExact(order.total, localeOf(h, undefined) ?? "en-US"), true),
+						order.refunded > 0 && sum("Refunded", `−${moneyExact(order.refunded, localeOf(h, undefined) ?? "en-US")}`),
+						order.refunded > 0 && sum("Net", moneyExact(left, localeOf(h, undefined) ?? "en-US"), true),
 					),
 					canRefund && h.div.attrs(sx(styles.actions)).children(Button(h, {}).attrs({ "data-refund": "" }).on("click", AdminOrderPageMessage.ClickedRefund()).children("Refund")),
 				),
@@ -300,7 +300,7 @@ const OrderView = (h: H, order: Order, model: AdminOrderModel) => {
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, e.kind !== "note" && styles.dotStrong) }),
 						h.div.children(
 							h.p.attrs(sx(styles.eventText)).children(e.text),
-							h.p.attrs(sx(styles.eventMeta)).children([moment(e.at), e.by].filter(Boolean).join(" · ")),
+							h.p.attrs(sx(styles.eventMeta)).children([moment(e.at, localeOf(h, undefined) ?? "en-US"), e.by].filter(Boolean).join(" · ")),
 						),
 					))),
 				),
@@ -339,24 +339,24 @@ const OrderDialogs = (h: H, order: Order, model: AdminOrderModel) => {
 		const lines = Object.entries(d.quantities).map(([variant, quantity]) => ({ variant, quantity }))
 		const amount = refundAmount(order, lines, d.shipping)
 		const over = amount > order.total - order.refunded
-		return Dialog(h, { key: "refund", open: true, onOpenChange: () => close, title: `Refund ${order.number}`, description: `${moneyExact(order.total - order.refunded)} can still be refunded.`, onSubmit: AdminOrderPageMessage.SubmittedRefund(), children: [h.div.attrs(sx(styles.dialogBody)).children(
+		return Dialog(h, { key: "refund", open: true, onOpenChange: () => close, title: `Refund ${order.number}`, description: `${moneyExact(order.total - order.refunded, localeOf(h, undefined) ?? "en-US")} can still be refunded.`, onSubmit: AdminOrderPageMessage.SubmittedRefund(), children: [h.div.attrs(sx(styles.dialogBody)).children(
 				refundable(order).map((l) => h.div.key(l.variant).attrs(sx(styles.refundRow)).children(
-					h.label.attrs({ for: `refund-${l.variant}` }).children([l.title, variantLabel(l)].filter(Boolean).join(", "), h.span.attrs(sx(styles.lineMeta)).children(` · ${moneyExact(l.price)} each`)),
+					h.label.attrs({ for: `refund-${l.variant}` }).children([l.title, variantLabel(l)].filter(Boolean).join(", "), h.span.attrs(sx(styles.lineMeta)).children(` · ${moneyExact(l.price, localeOf(h, undefined) ?? "en-US")} each`)),
 					Select(h).attrs({ id: `refund-${l.variant}` }).value(String(d.quantities[l.variant] ?? 0))
 						.on("change", ({ value }) => AdminOrderPageMessage.PickedRefundQuantity({ variant: l.variant, quantity: Number(value) }))
 						.children(Array.from({ length: l.quantity - l.refunded + 1 }, (_, n) => h.option.key(String(n)).attrs({ value: String(n) }).children(`${n} of ${l.quantity - l.refunded}`))),
 				)),
-				!shippingRefunded(order) && order.shipping > 0 && Checkbox(h, { key: "shipping", checked: d.shipping, label: `Refund shipping (${moneyExact(order.shipping)})`, onToggle: (checked) => AdminOrderPageMessage.ToggledRefundShipping({ checked }) }),
+				!shippingRefunded(order) && order.shipping > 0 && Checkbox(h, { key: "shipping", checked: d.shipping, label: `Refund shipping (${moneyExact(order.shipping, localeOf(h, undefined) ?? "en-US")})`, onToggle: (checked) => AdminOrderPageMessage.ToggledRefundShipping({ checked }) }),
 				Checkbox(h, { key: "restock", checked: d.restock, label: "Put the items back in stock", onToggle: (checked) => AdminOrderPageMessage.ToggledRestock({ checked }) }),
 				FormField(h, { id: "refund-reason", label: "Reason", optional: true, description: "Only your team sees it." }, (attrs) =>
 					Input(h).attrs({ ...attrs, autocomplete: "off", placeholder: "Damaged in transit" }).value(d.reason).on("input", ({ value }) => AdminOrderPageMessage.UpdatedRefundReason({ reason: value }))),
-				h.div.attrs({ "aria-live": "polite", ...sx(styles.preview) }).children(h.span.children("Refund"), h.span.children(moneyExact(Math.min(amount, order.total - order.refunded)))),
+				h.div.attrs({ "aria-live": "polite", ...sx(styles.preview) }).children(h.span.children("Refund"), h.span.children(moneyExact(Math.min(amount, order.total - order.refunded), localeOf(h, undefined) ?? "en-US"))),
 				over && h.p.attrs(sx(styles.error)).children("That’s more than what’s left; the refund is capped."),
 				error,
-			)], footer: [Button(h, {}).on("click", close).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy || amount <= 0 ? "true" : undefined }).children(model.busy ? "Refunding…" : `Refund ${moneyExact(Math.min(amount, order.total - order.refunded))}`)] })
+			)], footer: [Button(h, {}).on("click", close).children("Cancel"), Button(h, { tone: "primary", type: "submit" }).attrs({ "aria-disabled": model.busy || amount <= 0 ? "true" : undefined }).children(model.busy ? "Refunding…" : `Refund ${moneyExact(Math.min(amount, order.total - order.refunded), localeOf(h, undefined) ?? "en-US")}`)] })
 	}
 	if (d?._tag === "Cancel") {
-		return Dialog(h, { key: "cancel", open: true, alert: true, size: "sm", title: `Cancel ${order.number}?`, description: order.payment === "authorized" ? "The payment hold is released and the customer is emailed." : `${moneyExact(order.total)} is refunded and the customer is emailed.`, onOpenChange: () => close, children: [
+		return Dialog(h, { key: "cancel", open: true, alert: true, size: "sm", title: `Cancel ${order.number}?`, description: order.payment === "authorized" ? "The payment hold is released and the customer is emailed." : `${moneyExact(order.total, localeOf(h, undefined) ?? "en-US")} is refunded and the customer is emailed.`, onOpenChange: () => close, children: [
 			h.div.attrs(sx(styles.dialogBody)).children(Checkbox(h, { key: "cancel-restock", checked: d.restock, label: "Put the items back in stock", onToggle: (checked) => AdminOrderPageMessage.ToggledCancelRestock({ checked }) }), error),
 		], footer: [Button(h, {}).on("click", close).children("Keep order"), Button(h, { tone: "danger" }).on("click", AdminOrderPageMessage.ClickedConfirmCancel()).children(model.busy ? "Canceling…" : "Cancel order")] })
 	}

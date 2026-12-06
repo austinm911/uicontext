@@ -219,6 +219,7 @@ export const ImportPageNoDeps = Html.component({
 		ClickedStartOver: ($) => $.evolve({ step: "upload", file: null, mapping: [], error: null, result: null }),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const known = new Set(AsyncResult.getOrElse(h.queries.people, () => []).map((p) => p.email.toLowerCase()))
 		const steps = [
 			{ id: "upload", title: "Upload" },
@@ -247,7 +248,7 @@ export const ImportPageNoDeps = Html.component({
 					),
 				)
 				case "map": return h.div.attrs(sx(styles.panel)).children(
-					h.p.attrs(sx(styles.file)).children(`${file?.name ?? ""} · ${count(checked.length, "row")}`),
+					h.p.attrs(sx(styles.file)).children(`${file?.name ?? ""} · ${count(checked.length, "row", "rows", locale)}`),
 					h.div.attrs(sx(styles.scroll)).children(h.table.attrs(sx(styles.table)).children(
 						h.thead.children(h.tr.children(
 							h.th.attrs({ scope: "col", ...sx(styles.th) }).children("Column in your file"),
@@ -297,14 +298,14 @@ export const ImportPageNoDeps = Html.component({
 					h.div.attrs(sx(styles.row, styles.end)).children(
 						Button(h).on("click", ImportPageMessage.ClickedStep({ step: "map" })).children("Back"),
 						Button(h, { tone: "primary" }).attrs({ disabled: ready.length === 0 || model.importing ? "" : undefined, "aria-busy": model.importing ? "true" : undefined })
-							.on("click", ImportPageMessage.ClickedImport()).children(model.importing ? "Importing…" : ready.length === 0 ? "Nothing to import" : `Import ${count(ready.length, "person", "people")}`),
+							.on("click", ImportPageMessage.ClickedImport()).children(model.importing ? "Importing…" : ready.length === 0 ? "Nothing to import" : `Import ${count(ready.length, "person", "people", locale)}`),
 					),
 				)
 				case "done": {
 					const r = model.result
 					return h.div.attrs({ role: "status", ...sx(styles.panel) }).children(
-						h.p.attrs(sx(styles.big)).children(r === null ? "Imported." : `Imported ${count(r.created, "person", "people")}${r.companies > 0 ? ` and ${count(r.companies, "new company", "new companies")}` : ""}.`),
-						r !== null && (r.skipped + r.duplicates) > 0 && h.p.attrs(sx(styles.sub)).children(`Left out ${count(r.skipped + r.duplicates, "row")}.`),
+						h.p.attrs(sx(styles.big)).children(r === null ? "Imported." : `Imported ${count(r.created, "person", "people", locale)}${r.companies > 0 ? ` and ${count(r.companies, "new company", "new companies", locale)}` : ""}.`),
+						r !== null && (r.skipped + r.duplicates) > 0 && h.p.attrs(sx(styles.sub)).children(`Left out ${count(r.skipped + r.duplicates, "row", "rows", locale)}.`),
 						h.div.attrs(sx(styles.row)).children(
 							h.a.attrs({ href: CrmRoute.print(CrmRoute.People()) }).children("See your people"),
 							Button(h).on("click", ImportPageMessage.ClickedStartOver()).children("Import another file"),

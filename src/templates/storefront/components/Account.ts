@@ -63,9 +63,7 @@ export const AccountFrame = <M, const C extends ReadonlyArray<View.Input<M, unkn
 	)
 }
 
-const dateFormat = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { month: "short", day: "numeric", year: "numeric" })
-const timeFormat = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
 /** "Nov 30, 2026". */
-export const day = (iso: string) => dateFormat(new Date(iso))
+export const day = (iso: string, locale = "en-US") => formatTime(new Date(iso), { locale }, { month: "short", day: "numeric", year: "numeric" })
 /** "Nov 30, 3:45 PM". */
-export const moment = (iso: string) => timeFormat(new Date(iso))
+export const moment = (iso: string, locale = "en-US") => formatTime(new Date(iso), { locale }, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })

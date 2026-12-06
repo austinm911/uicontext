@@ -195,7 +195,7 @@ const Editor = (h: H, article: Article, model: ArticlePageModel, now: string, ti
 		PageBar(h, { sidebarId: SIDEBAR,
 			trail: [{ label: "Knowledge base", href: back }, { label: title }],
 			actions: [
-				h.span.attrs({ role: "status", ...sx(styles.status) }).children(unsaved ? "Saving…" : model.version > 0 ? "Saved" : `Updated ${day(article.updatedAt, now)}`),
+				h.span.attrs({ role: "status", ...sx(styles.status) }).children(unsaved ? "Saving…" : model.version > 0 ? "Saved" : `Updated ${day(article.updatedAt, now, localeOf(h, undefined) ?? "en-US")}`),
 				Button(h, { size: "sm", tone: published ? "neutral" : "primary" }).on("click", ArticlePageMessage.ClickedPublish({ publish: !published })).children(published ? "Unpublish" : "Publish"),
 			],
 		}),

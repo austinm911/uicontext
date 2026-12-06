@@ -17,48 +17,48 @@ export interface TimeChoice {
 	readonly label: string
 }
 
-const clock = (d: Date) => formatTime(d, { locale: "en-US" }, { hour: "numeric", minute: "2-digit" })
+const clock = (d: Date, locale: string) => formatTime(d, { locale }, { hour: "numeric", minute: "2-digit" })
 
 /** The send-later presets: later today (while the day has room), tomorrow morning and next Monday morning. */
-export const sendLaterChoices = (now: string): ReadonlyArray<TimeChoice> => {
+export const sendLaterChoices = (now: string, locale = "en-US"): ReadonlyArray<TimeChoice> => {
 	const base = new Date(now)
 	const later = new Date(Math.ceil((base.getTime() + 3 * HOUR) / HOUR) * HOUR)
 	const daysToMonday = ((8 - base.getDay()) % 7) || 7
 	const monday = at(base, daysToMonday, 9)
 	return [
-		...(later.getDate() === base.getDate() && later.getHours() <= 20 ? [{ id: later.toISOString(), label: `Later today at ${clock(later)}` }] : []),
-		{ id: at(base, 1, 9).toISOString(), label: `Tomorrow at ${clock(at(base, 1, 9))}` },
-		...(daysToMonday === 1 ? [] : [{ id: monday.toISOString(), label: `Monday at ${clock(monday)}` }]),
+		...(later.getDate() === base.getDate() && later.getHours() <= 20 ? [{ id: later.toISOString(), label: `Later today at ${clock(later, locale)}` }] : []),
+		{ id: at(base, 1, 9).toISOString(), label: `Tomorrow at ${clock(at(base, 1, 9), locale)}` },
+		...(daysToMonday === 1 ? [] : [{ id: monday.toISOString(), label: `Monday at ${clock(monday, locale)}` }]),
 	]
 }
 
 /** The reminder presets for a saved message. */
-export const reminderChoices = (now: string): ReadonlyArray<TimeChoice> => {
+export const reminderChoices = (now: string, locale = "en-US"): ReadonlyArray<TimeChoice> => {
 	const base = new Date(now)
 	const daysToMonday = ((8 - base.getDay()) % 7) || 7
 	return [
 		{ id: new Date(base.getTime() + 20 * 60_000).toISOString(), label: "In 20 minutes" },
 		{ id: new Date(base.getTime() + HOUR).toISOString(), label: "In 1 hour" },
 		{ id: new Date(base.getTime() + 3 * HOUR).toISOString(), label: "In 3 hours" },
-		{ id: at(base, 1, 9).toISOString(), label: "Tomorrow at 9:00 AM" },
-		{ id: at(base, daysToMonday, 9).toISOString(), label: "Next Monday at 9:00 AM" },
+		{ id: at(base, 1, 9).toISOString(), label: `Tomorrow at ${clock(at(base, 1, 9), locale)}` },
+		{ id: at(base, daysToMonday, 9).toISOString(), label: `Next Monday at ${clock(at(base, daysToMonday, 9), locale)}` },
 	]
 }
 
 /** "Today at 4:00 PM", "Tomorrow at 9:00 AM", "Mon, Dec 7 at 9:00 AM": when `iso` is, from `now`. */
-export const whenLabel = (iso: string, now: string): string => {
+export const whenLabel = (iso: string, now: string, locale = "en-US"): string => {
 	const d = new Date(iso)
 	const base = new Date(now)
 	const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
 	const days = Math.round((day(d) - day(base)) / DAY)
 	const date = days === 0 ? "Today" : days === 1 ? "Tomorrow" : days === -1 ? "Yesterday"
-		: formatTime(d, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric" })
-	return `${date} at ${clock(d)}`
+		: formatTime(d, { locale }, { weekday: "short", month: "short", day: "numeric" })
+	return `${date} at ${clock(d, locale)}`
 }
 
 /** "tomorrow at 9:00 AM": a time that continues a sentence ("Remind me …"). */
-export const whenPhrase = (iso: string, now: string): string => {
-	const label = whenLabel(iso, now)
+export const whenPhrase = (iso: string, now: string, locale = "en-US"): string => {
+	const label = whenLabel(iso, now, locale)
 	return /^(Today|Tomorrow|Yesterday)\b/u.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label
 }
 

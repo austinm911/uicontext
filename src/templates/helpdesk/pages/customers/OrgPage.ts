@@ -16,7 +16,7 @@ import { GetOrg } from "../../queries/GetOrg.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { customerHref, HelpdeskRoute, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/orgs/:id`: one organization. Its plan, seats and what it has paid, the team's notes about it, its
 // people, and every ticket they've opened: what the account looks like from support.
@@ -35,6 +35,7 @@ export const OrgPageNoDeps = Html.component({
 	update: { ClickedRetry: ($) => $.run(ReloadDesk.make()) },
 	view: (h) => {
 		const result = h.queries.detail
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const name = AsyncResult.isSuccess(result) ? result.value.org.name : "Organization"
 		const back = HelpdeskRoute.print(HelpdeskRoute.Orgs())
 		const missing = AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), (e) => e._tag === "HelpdeskNotFound")
@@ -51,11 +52,11 @@ export const OrgPageNoDeps = Html.component({
 				ready: ({ org, people, tickets }) => [
 					h.div.key("head").attrs(sx(profile.head)).children(h.div.attrs(sx(profile.headText)).children(
 						h.h1.attrs(sx(profile.title)).children(org.name),
-						h.p.attrs(sx(profile.sub)).children(`${org.domain} · Customer since ${monthYear(org.since)}`),
+						h.p.attrs(sx(profile.sub)).children(`${org.domain} · Customer since ${monthYear(org.since, locale)}`),
 					)),
 					Facts(h, `About ${org.name}`, [
-						["Plan", `${planLabels[org.plan]} · ${count(org.seats, "seat")}`],
-						["Lifetime value", money(org.lifetimeValue)],
+						["Plan", `${planLabels[org.plan]} · ${count(org.seats, "seat", "seats", locale)}`],
+						["Lifetime value", money(org.lifetimeValue, locale)],
 						["Tickets", String(tickets.length)],
 						["Satisfaction", satisfactionOf(tickets)],
 					]),

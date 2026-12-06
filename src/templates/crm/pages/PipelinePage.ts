@@ -117,9 +117,9 @@ const PipelineAgent = Agent.contract({
 })
 
 /** What a card says under its name: the next step and when, or that there is none. */
-const nextLine = (deal: Deal, today: string) => {
+const nextLine = (deal: Deal, today: string, locale: string) => {
 	if (deal.nextStep === null) return { note: "No next step", attention: true }
-	const when = deal.nextStep.due === null ? "" : ` · ${due(deal.nextStep.due, today)}`
+	const when = deal.nextStep.due === null ? "" : ` · ${due(deal.nextStep.due, today, locale)}`
 	return { note: `Next: ${deal.nextStep.text}${when}`, attention: deal.nextStep.due !== null && deal.nextStep.due < today }
 }
 
@@ -200,6 +200,7 @@ export const PipelinePageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const dealsResult = h.queries.deals
 		const deals = AsyncResult.getOrElse(dealsResult, () => [])
 		const companies = AsyncResult.getOrElse(h.queries.companies, () => [])
@@ -214,7 +215,7 @@ export const PipelinePageNoDeps = Html.component({
 		const records: ReadonlyArray<Item> = mine
 			.filter((d) => isOpen(d.stage) || d.closeDate >= recent || model.moving[d.id] !== undefined)
 			.map((deal) => {
-				const line = isOpen(deal.stage) ? nextLine(deal, today) : { note: deal.stage === "lost" && deal.lostReason !== null ? deal.lostReason : undefined, attention: false }
+				const line = isOpen(deal.stage) ? nextLine(deal, today, locale) : { note: deal.stage === "lost" && deal.lostReason !== null ? deal.lostReason : undefined, attention: false }
 				return {
 					...dealItem(deal, dealHref(deal.id), null),
 					prefix: companyName.get(deal.company),

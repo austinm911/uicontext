@@ -26,7 +26,7 @@ import { isMissing, ReloadStore } from "../../../queries/ReloadStore.ts"
 import { href, productHref, SIDEBAR, StoreRoute } from "../../../routes.ts"
 import { Store, StoreLive } from "../../../services/Store.ts"
 import { only } from "../../../../../Emit.ts"
-import { localeSource } from "../../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../../Locale.ts"
 
 // `/admin/products/:id` and `/admin/products/new`: one product. Title and description, pictures you
 // drop in, the price with what it cost and the margin, sizes and colors that build the variant grid
@@ -318,7 +318,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 				] }),
 				FormSection(h, { title: "Pricing", children: [
 					FieldGrid(h, [
-						FormField(h, { id: "product-price", label: "Price for every variant", ...(offered.length > 1 && Math.max(...prices) !== low ? { description: `Now ${money(low)} to ${money(Math.max(...prices))}` } : {}) }, (attrs) =>
+						FormField(h, { id: "product-price", label: "Price for every variant", ...(offered.length > 1 && Math.max(...prices) !== low ? { description: `Now ${money(low, localeOf(h, undefined) ?? "en-US")} to ${money(Math.max(...prices), localeOf(h, undefined) ?? "en-US")}` } : {}) }, (attrs) =>
 							InputGroup(h, { start: "$" }, Input(h, { style: inGroup }).attrs({ ...attrs, inputmode: "decimal", placeholder: (low / 100).toFixed(2) }).value(model.basePrice).on("input", ({ value }) => ProductEditorPageMessage.UpdatedBasePrice({ text: value })))),
 						h.div.attrs(sx(styles.applyRow)).children(Button(h, {}).on("click", ProductEditorPageMessage.ClickedApplyPrice()).children("Apply to all variants")),
 						FormField(h, { id: "product-cost", label: "Cost per item", optional: true, description: "Only your team sees it." }, (attrs) =>
@@ -326,19 +326,19 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 					]),
 					h.div.attrs(sx(styles.margin)).children(
 						h.span.children("Margin ", h.span.attrs(sx(styles.marginValue)).children(margin === null ? "—" : `${Math.round(margin * 100)}%`)),
-						h.span.children("Profit ", h.span.attrs(sx(styles.marginValue)).children(d.cost === null || low === 0 ? "—" : money(low - d.cost))),
+						h.span.children("Profit ", h.span.attrs(sx(styles.marginValue)).children(d.cost === null || low === 0 ? "—" : money(low - d.cost, localeOf(h, undefined) ?? "en-US"))),
 					),
 				] }),
 				FormSection(h, { title: "Variants", description: "Each size and color pair is a variant with its own price, SKU and stock. Untick a pair that isn’t made.", children: [
 					VariantEditor(h, {
 						key: `variants:${model.discards}`,
 						props: {
-							label: "Variant grid", value: variantSetOf(d), price: low / 100, currency: "USD", locale: "en-US", compareAt: true, fixedOptions: true,
+							label: "Variant grid", value: variantSetOf(d), price: low / 100, currency: "USD", locale: localeOf(h, undefined) ?? "en-US", compareAt: true, fixedOptions: true,
 							suggestions: { Size: ["XS", "S", "M", "L", "XL", "XXL", "One size"], Color: Object.keys(palette) }, skuPrefix: d.handle.split("-").map((w) => w[0] ?? "").join("").toUpperCase(),
 						},
 						onEmit: only({ RequestedChange: ({ value }) => ProductEditorPageMessage.ChangedVariants({ value }) }),
 					}),
-					h.p.attrs(sx(styles.totals)).children(`${count(offered.length, "variant")} for sale · ${count(stock, "unit")} in stock`),
+					h.p.attrs(sx(styles.totals)).children(`${count(offered.length, "variant", "variants", localeOf(h, undefined) ?? "en-US")} for sale · ${count(stock, "unit", "units", localeOf(h, undefined) ?? "en-US")} in stock`),
 				] }),
 				FormSection(h, { title: "Search listing", description: "How the product shows in search engines and when its link is shared.", children: [FieldGrid(h, [
 					h.div.attrs({ "aria-hidden": "true", ...sx(styles.snippet, fullRow) }).children(
@@ -363,7 +363,7 @@ const Editor = (h: H, d: ProductDraft, saved: ProductDraft, model: EditorModel, 
 				),
 				h.section.attrs({ "aria-label": "Preview", ...sx(admin.card) }).children(
 					h.div.attrs(sx(styles.preview)).children(ProductImage(h, { kind: d.kind, color: d.colors[0] ?? null, media: d.media, label: d.title || "Preview" })),
-					h.p.attrs(sx(admin.muted)).children(`${d.title || "Untitled"} · ${offered.length === 0 ? "No variants" : money(low)}`),
+					h.p.attrs(sx(admin.muted)).children(`${d.title || "Untitled"} · ${offered.length === 0 ? "No variants" : money(low, localeOf(h, undefined) ?? "en-US")}`),
 				),
 			),
 		),

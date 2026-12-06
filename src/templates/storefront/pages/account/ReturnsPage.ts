@@ -15,7 +15,7 @@ import { ListReturns } from "../../queries/ListReturns.ts"
 import { ReloadStore } from "../../queries/ReloadStore.ts"
 import { accountOrderHref, href, StoreRoute } from "../../routes.ts"
 import { StoreLive } from "../../services/Store.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/account/returns`: each return with what's going back, why, and where it stands, from the label
 // to the refund. A return starts from a delivered order's page.
@@ -76,7 +76,7 @@ const ReturnCard = <M>(h: Html.H<M>, r: ReturnRequest) =>
 	h.li.key(r.id).attrs(sx(styles.card)).children(
 		h.div.attrs(sx(styles.info)).children(
 			h.p.attrs(sx(styles.title)).children(`Return for order ${r.number}`),
-			h.p.attrs(sx(styles.meta)).children(`Started ${day(r.createdAt)} · ${returnReasons.find((x) => x.value === r.reason)?.label ?? ""}`),
+			h.p.attrs(sx(styles.meta)).children(`Started ${day(r.createdAt, localeOf(h, undefined) ?? "en-US")} · ${returnReasons.find((x) => x.value === r.reason)?.label ?? ""}`),
 			h.ul.attrs(sx(styles.items)).children(r.lines.map((l) => h.li.key(l.variant).children(`${l.quantity} × ${l.title}`))),
 			h.a.attrs({ href: accountOrderHref(r.order), ...sx(styles.link) }).children("View the order"),
 		),

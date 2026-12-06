@@ -21,7 +21,7 @@ import { ListViews } from "../../queries/ListViews.ts"
 import { ReloadIssues } from "../../queries/ReloadIssues.ts"
 import { IssueTrackerRoute, SIDEBAR } from "../../routes.ts"
 import { IssuesLive } from "../../services/Issues.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/cycles`: the cycles on a line, the next one on top. Each shows how full it is against the
 // team's capacity and its scope; the current one opens out into its burn-up. A cycle's name opens
@@ -108,7 +108,7 @@ export const CyclesPageNoDeps = Html.component({
 										cycleName(cycle),
 									),
 									h.span.attrs(sx(styles.tag)).children(tagOf[state]),
-									h.span.attrs(sx(styles.dates)).children(cycleDates(cycle)),
+									h.span.attrs(sx(styles.dates)).children(cycleDates(cycle, localeOf(h, undefined) ?? "en-US")),
 									h.span.attrs(sx(styles.end)).children(
 										CapacityMeter(h, cycle, issues),
 										h.span.children(h.span.attrs(sx(styles.figure)).children(String(totals.scope)), " points in scope"),

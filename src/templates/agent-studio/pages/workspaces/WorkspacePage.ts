@@ -37,7 +37,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ListFiles, ReadFile } from "../../queries/ListFiles.ts"
 import { homeHref, type Pane, StudioRoute, workspaceHref, workspaceRoute } from "../../routes.ts"
 import { Workspaces, WorkspacesLive } from "../../services/Workspaces.ts"
-import { localeSource, timeZoneOf } from "../../../../Locale.ts"
+import { localeOf, localeSource, timeZoneOf } from "../../../../Locale.ts"
 
 // `/w/:id`: one workspace. The conversation with its agent on the start side, and a pane beside it:
 // the changes to review and comment on, the CI checks, the terminal, the dev server's page and the
@@ -838,7 +838,7 @@ export const WorkspacePageNoDeps = Html.component({
 									.on("click", WorkspacePageMessage.ClickedEditPullRequest()).children("Edit"),
 							),
 						model.prDraft === null && pr.body !== undefined && pr.body.trim() !== "" && h.div.key("pr-body").attrs(sx(styles.prBody)).children(Prose(h, pr.body)),
-						pr.state === "merged" && h.p.attrs(sx(styles.hint)).children(`Merged into ${w.base}${pr.mergedAt === undefined ? "" : ` ${since(pr.mergedAt, props.now)}`}.`),
+						pr.state === "merged" && h.p.attrs(sx(styles.hint)).children(`Merged into ${w.base}${pr.mergedAt === undefined ? "" : ` ${since(pr.mergedAt, props.now, localeOf(h, undefined) ?? "en-US")}`}.`),
 						Checks(h, {
 							key: "pane",
 							props: { id: w.id, checks, autoFix: pr.autoFix, autoMerge: pr.autoMerge, can: pr.state === "open" ? ["rerun", "auto"] : [], label: `Checks on #${pr.number}`, agentId: `agent-studio-checks:${w.id}`,

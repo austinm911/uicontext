@@ -36,13 +36,13 @@ export const bySize = (a: string, b: string) => {
 	return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || (Number.parseFloat(a) || 0) - (Number.parseFloat(b) || 0) || a.localeCompare(b)
 }
 
-const usd = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD" })
-const usdWhole = (n: number) => formatNumber(n, "en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 })
+const usd = (n: number, locale: string) => formatNumber(n, locale, { style: "currency", currency: "USD" })
+const usdWhole = (n: number, locale: string) => formatNumber(n, locale, { style: "currency", currency: "USD", maximumFractionDigits: 0 })
 
 /** "$48", "$48.50": whole dollars drop their cents. */
-export const money = (cents: Cents) => (cents % 100 === 0 ? usdWhole(cents / 100) : usd(cents / 100))
+export const money = (cents: Cents, locale = "en-US") => (cents % 100 === 0 ? usdWhole(cents / 100, locale) : usd(cents / 100, locale))
 /** "$48.00": always with cents, for totals that add up in a column. */
-export const moneyExact = (cents: Cents) => usd(cents / 100)
+export const moneyExact = (cents: Cents, locale = "en-US") => usd(cents / 100, locale)
 
 /** Dollars as typed ("48", "48.5", "$1,200") to cents, or null when it isn't an amount. */
 export const parseMoney = (text: string): Cents | null => {
@@ -94,8 +94,8 @@ export const discountProblem = (discount: Discount | undefined, subtotal: Cents,
 	return null
 }
 
-export const discountLabel = (d: Pick<Discount, "kind" | "value">) =>
-	d.kind === "percent" ? `${d.value}% off` : d.kind === "fixed" ? `${money(d.value)} off` : "Free shipping"
+export const discountLabel = (d: Pick<Discount, "kind" | "value">, locale = "en-US") =>
+	d.kind === "percent" ? `${d.value}% off` : d.kind === "fixed" ? `${money(d.value, locale)} off` : "Free shipping"
 
 /** What a discount takes off the subtotal; free shipping takes it off the shipping instead. */
 export const discountAmount = (d: Pick<Discount, "kind" | "value">, subtotal: Cents) =>
@@ -161,11 +161,11 @@ export const addBusinessDays = (date: string, days: number) => {
 	return d.toISOString().slice(0, 10)
 }
 
-const shortDate = (value: string | number | Date) => formatTime(value, { locale: "en-US" }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
+const shortDate = (value: string | number | Date, locale: string) => formatTime(value, { locale }, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })
 /** "Arrives Thu, Dec 10 – Mon, Dec 14", from today and an option's business days. */
-export const arrival = (today: string, days: readonly [number, number]) => {
-	const from = shortDate(new Date(`${addBusinessDays(today, days[0])}T12:00:00Z`))
-	const to = shortDate(new Date(`${addBusinessDays(today, days[1])}T12:00:00Z`))
+export const arrival = (today: string, days: readonly [number, number], locale = "en-US") => {
+	const from = shortDate(new Date(`${addBusinessDays(today, days[0])}T12:00:00Z`), locale)
+	const to = shortDate(new Date(`${addBusinessDays(today, days[1])}T12:00:00Z`), locale)
 	return from === to ? from : `${from} – ${to}`
 }
 
@@ -314,6 +314,5 @@ export const withEdits = (cart: Cart, edits: ReadonlyArray<CartEdit>, products: 
 export const variantLabel = (v: { readonly size: string | null; readonly color: string | null }) =>
 	[v.color, v.size === "One size" ? null : v.size].filter(Boolean).join(", ")
 
-const plural = (n: number) => pluralOf(n, "en-US")
 /** "1 item", "3 items". */
-export const count = (n: number, one: string, other = `${one}s`) => `${formatNumber(n, "en-US")} ${plural(n) === "one" ? one : other}`
+export const count = (n: number, one: string, other = `${one}s`, locale = "en-US") => `${formatNumber(n, locale)} ${pluralOf(n, locale) === "one" ? one : other}`

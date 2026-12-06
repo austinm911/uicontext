@@ -249,12 +249,13 @@ export const QueuePageNoDeps = Html.component({
 		},
 		SettledBatch: ($, { action, done, refused: left, value }) => {
 			const seq = $.model.seq + 1
-			const one = done.length === 1 ? `#${done[0]!.id}` : count(done.length, "ticket")
+			const locale = localeOf($, undefined) ?? "en-US"
+			const one = done.length === 1 ? `#${done[0]!.id}` : count(done.length, "ticket", "tickets", locale)
 			const title = done.length === 0 ? "Nothing changed"
 				: action === "solve" ? `Solved ${one}`
 				: action === "assign" ? `Assigned ${one} to ${value === me.id ? "you" : agentName(value)}`
 				: `Tagged ${one} ${value}`
-			const refusal = showToast({ id: `refused-batch:${seq}`, title: `${count(left.length, "ticket")} unchanged`, description: left[0]?.reason ?? "", variant: "danger" })
+			const refusal = showToast({ id: `refused-batch:${seq}`, title: `${count(left.length, "ticket", "tickets", locale)} unchanged`, description: left[0]?.reason ?? "", variant: "danger" })
 			if (done.length === 0) return $.evolve({ seq }).send(ToastProvider, refusal)
 			const posted = $.evolve({ seq }).send(ToastProvider, showToast({ id: action === "tag" ? `tagged:${seq}` : undoId(seq, done), title, variant: "success" }))
 			return left.length === 0 ? posted : posted.send(ToastProvider, refusal)
@@ -262,6 +263,7 @@ export const QueuePageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const { now, view } = h.props
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const result = h.queries.tickets
 		const tickets = AsyncResult.getOrElse(result, () => [])
 		const customers = AsyncResult.getOrElse(h.queries.customers, () => [])
@@ -330,7 +332,7 @@ export const QueuePageNoDeps = Html.component({
 			),
 			Dialog(h, {
 				open: bulk !== null,
-				title: bulk === null ? "Assign tickets" : bulk.mode === "tag" ? `Tag ${count(bulk.items.length, "ticket")}` : `Assign ${count(bulk.items.length, "ticket")}`,
+				title: bulk === null ? "Assign tickets" : bulk.mode === "tag" ? `Tag ${count(bulk.items.length, "ticket", "tickets", locale)}` : `Assign ${count(bulk.items.length, "ticket", "tickets", locale)}`,
 				onSubmit: QueuePageMessage.SubmittedBulk(),
 				size: "sm",
 				onOpenChange: () => QueuePageMessage.ClosedBulk(),

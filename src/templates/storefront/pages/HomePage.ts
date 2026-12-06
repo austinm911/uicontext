@@ -20,7 +20,7 @@ import { ReloadStore } from "../queries/ReloadStore.ts"
 import { collectionHref } from "../routes.ts"
 import { StoreLive } from "../services/Store.ts"
 import { linkButton } from "../components/Bits.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // `/`: the shop's front. The hero says what the shop is and where to start; the collections are
 // the ways in; the best sellers open in quick view; new arrivals scroll in a row. Every picture is
@@ -150,7 +150,7 @@ export const HomePageNoDeps = Html.component({
 			}),
 			h.section.attrs({ "aria-label": "Our promises", ...sx(styles.inset) }).children(h.div.attrs(sx(styles.promises)).children(
 				[
-					["Free shipping over " + money(FREE_SHIPPING), "Standard delivery in the US is on us past that, and tracked door to door."],
+					["Free shipping over " + money(FREE_SHIPPING, localeOf(h, undefined) ?? "en-US"), "Standard delivery in the US is on us past that, and tracked door to door."],
 					["60 days to decide", "Send anything back unworn or unused for a full refund. The label is free."],
 					["Made to last", "Natural fibers and honest construction, repaired at cost if a seam gives."],
 				].map(([title, text]) => h.div.key(title!).attrs(sx(styles.promise)).children(

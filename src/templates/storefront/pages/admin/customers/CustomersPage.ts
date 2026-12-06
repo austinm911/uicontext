@@ -119,29 +119,29 @@ export const CustomersPageNoDeps = Html.component({
 										.children(h.span.attrs(sx(styles.name)).children(c.name), h.span.attrs(sx(styles.email)).children(c.email))),
 									h.td.attrs(sx(admin.td, styles.hideNarrow)).children(`${c.city}, ${countryName(c.country)}`),
 									h.td.attrs(sx(admin.td, admin.end)).children(formatNumber(c.orders, localeOf(h, undefined) ?? "en-US")),
-									h.td.attrs(sx(admin.td, admin.end, admin.nowrap)).children(moneyExact(c.spent)),
-									h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(c.lastOrder === null ? "—" : since(c.lastOrder, h.props.now)),
+									h.td.attrs(sx(admin.td, admin.end, admin.nowrap)).children(moneyExact(c.spent, localeOf(h, undefined) ?? "en-US")),
+									h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(c.lastOrder === null ? "—" : since(c.lastOrder, h.props.now, localeOf(h, undefined) ?? "en-US")),
 									h.td.attrs(sx(admin.td, styles.hideNarrow)).children(c.marketing ? Pill(h, "Subscribed", "success") : Pill(h, "Not subscribed", "neutral")),
 								))),
 							)),
 				}),
-				!loading && rows.length > 0 && h.p.attrs(sx(admin.muted)).children(count(rows.length, "customer")),
+				!loading && rows.length > 0 && h.p.attrs(sx(admin.muted)).children(count(rows.length, "customer", "customers", localeOf(h, undefined) ?? "en-US")),
 			)),
 			Sheet(h, {
 				key: "customer", open: open !== undefined, title: open?.name ?? "Customer", ...(open === undefined ? {} : { description: open.email }), onOpenChange: () => CustomersPageMessage.RequestedCloseCustomer(),
 				children: open === undefined ? [] : [h.div.attrs(sx(styles.sheet)).children(
 					h.dl.attrs(sx(styles.facts)).children(
-						Fact(h, "Spent", moneyExact(open.spent)), Fact(h, "Orders", String(open.orders)),
-						Fact(h, "Customer since", day(open.joined)), Fact(h, "Location", `${open.city}, ${countryName(open.country)}`),
+						Fact(h, "Spent", moneyExact(open.spent, localeOf(h, undefined) ?? "en-US")), Fact(h, "Orders", String(open.orders)),
+						Fact(h, "Customer since", day(open.joined, localeOf(h, undefined) ?? "en-US")), Fact(h, "Location", `${open.city}, ${countryName(open.country)}`),
 					),
 					h.h3.attrs(sx(styles.subtitle)).children("Orders"),
 					theirs.length === 0 ? h.p.attrs(sx(admin.muted)).children("No orders yet.") : h.ul.attrs(sx(styles.orders)).children(theirs.map((o) => {
 						const f = fulfillmentStatus(o.fulfillment)
 						return h.li.key(o.id).attrs(sx(styles.order)).children(
 							h.a.attrs({ href: adminOrderHref(o.id), ...sx(admin.rowLink) }).children(o.number),
-							h.span.attrs(sx(admin.muted)).children(day(o.placedAt)),
+							h.span.attrs(sx(admin.muted)).children(day(o.placedAt, localeOf(h, undefined) ?? "en-US")),
 							Pill(h, f.label, f.tone),
-							h.span.attrs(sx(admin.nowrap)).children(moneyExact(o.total)),
+							h.span.attrs(sx(admin.nowrap)).children(moneyExact(o.total, localeOf(h, undefined) ?? "en-US")),
 						)
 					})),
 				)],

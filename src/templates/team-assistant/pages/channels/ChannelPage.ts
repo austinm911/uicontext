@@ -25,7 +25,7 @@ import { ReloadTeam } from "../../queries/ReloadTeam.ts"
 import { homeHref, SIDEBAR, TeamAssistantRoute } from "../../routes.ts"
 import { Team, TeamLive } from "../../services/Team.ts"
 import { only } from "../../../../Emit.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/`, `/channels/:channel` and `/channels/:channel/threads/:thread`: a channel where the team and
 // Scout work together. Mention @Scout and its message appears at once with its run status, then
@@ -297,7 +297,7 @@ export const ChannelPageNoDeps = Html.component({
 				key: approval.id,
 				props: { ...approval, actor: scout, can: model.answering ? [] : ["answer"],
 					whoMayAnswer: model.answering ? "Recording your decision…" : undefined,
-					expires: approval.state._tag === "Pending" ? `Expires ${since(new Date(Date.parse(m.at) + approvalWindow).toISOString(), now)}` : undefined },
+					expires: approval.state._tag === "Pending" ? `Expires ${since(new Date(Date.parse(m.at) + approvalWindow).toISOString(), now, localeOf(h, undefined) ?? "en-US")}` : undefined },
 				onEmit: { RequestedChoose: ({ choice }) => ChannelPageMessage.ChoseApproval({ message: approval.message, digest: approval.digest, choice }) },
 			})
 		}

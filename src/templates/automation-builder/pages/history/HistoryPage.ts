@@ -238,7 +238,7 @@ const withSearch = (search: HistoryPageProps["search"], key: "status" | "workflo
 	const { run: _run, [key]: _old, ...rest } = search
 	return value === undefined || value === "" ? rest : { ...rest, [key]: value }
 }
-const plural = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
+const plural = (n: number, one: string, many: string, locale = "en-US") => `${formatNumber(n, locale)} ${n === 1 ? one : many}`
 const PAGE = 25
 
 export const HistoryPageNoDeps = Html.component({
@@ -311,14 +311,14 @@ export const HistoryPageNoDeps = Html.component({
 			case "ToggledChatAlerts":
 				return $.run(UpdateSettings.make({ change: { chatAlerts: message.on } }).pipe(Command.afterRefetch("3 seconds")))
 			case "SucceededReplay": {
-				const step = $.evolve({ busy: false, notice: message.count > 1 ? `Replayed ${plural(message.count, "run", "runs")}. The newest is open.` : "Replayed. The new run is open." })
+				const step = $.evolve({ busy: false, notice: message.count > 1 ? `Replayed ${plural(message.count, "run", "runs", localeOf($, undefined) ?? "en-US")}. The newest is open.` : "Replayed. The new run is open." })
 				// the new run may not match the filters; open it with them cleared
 				return message.run === null ? step : step.run(go({ ...(search.tab === undefined ? {} : { tab: search.tab }), run: message.run }))
 			}
 			case "SucceededReconnect": return $.evolve({ notice: `Reconnected. Replay from the failed step to run it again.` })
 			case "SucceededUpdateSettings":
 				return $.evolve({ notice: message.settings.autoreplay ? "Autoreplay is on." : "Autoreplay is off. Failed runs wait for you to replay them." })
-			case "SucceededDeleteRuns": return $.evolve({ notice: `Deleted ${plural(message.count, "run", "runs")}.` }).run(go(withSearch(search, "status", search.status)))
+			case "SucceededDeleteRuns": return $.evolve({ notice: `Deleted ${plural(message.count, "run", "runs", localeOf($, undefined) ?? "en-US")}.` }).run(go(withSearch(search, "status", search.status)))
 		}
 	},
 	view: (h, model) => {
@@ -391,7 +391,7 @@ export const HistoryPageNoDeps = Html.component({
 					h.div.key("split").attrs(sx(styles.split)).children(
 						h.div.attrs(sx(styles.list, search.run !== undefined && styles.away)).children(
 							AsyncResult.isSuccess(history) && h.p.attrs({ role: "status", ...sx(styles.count) }).children(
-								`${plural(shown.length, "run", "runs")}${chips.length > 0 ? ` of ${formatNumber(entries.length, localeOf(h, undefined) ?? "en-US")}` : ""}`),
+								`${plural(shown.length, "run", "runs", localeOf(h, undefined) ?? "en-US")}${chips.length > 0 ? ` of ${formatNumber(entries.length, localeOf(h, undefined) ?? "en-US")}` : ""}`),
 							QueryView(h, history, {
 								label: "Loading runs",
 								fill: true,
@@ -460,9 +460,9 @@ export const HistoryPageNoDeps = Html.component({
 })
 
 /** "Jan 1": the first day of the month after `now`, when the month's tasks reset. */
-export const resetsAfter = (now: string) => {
+export const resetsAfter = (now: string, locale = "en-US") => {
 	const at = new Date(now)
-	return formatTime(new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)), { locale: "en-US" }, { month: "short", day: "numeric", timeZone: "UTC" })
+	return formatTime(new Date(Date.UTC(at.getUTCFullYear(), at.getUTCMonth() + 1, 1)), { locale }, { month: "short", day: "numeric", timeZone: "UTC" })
 }
 
 const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, { readonly _tag: string }>, now: string, retry: M) =>
@@ -478,7 +478,7 @@ const UsageTab = <M>(h: Html.H<M>, usage: AsyncResult.AsyncResult<TaskUsage, { r
 const UsageReport = <M>(h: Html.H<M>, u: TaskUsage, now: string) => {
 	return [
 		h.section.key("month").attrs({ "aria-label": "This month", ...sx(styles.card) }).children(
-			UsageMeter(h, { label: "Tasks", scope: u.plan, used: u.used, limit: u.limit, unit: "tasks", period: "this month", resets: `Resets ${resetsAfter(now)}`,
+			UsageMeter(h, { label: "Tasks", scope: u.plan, used: u.used, limit: u.limit, unit: "tasks", period: "this month", resets: `Resets ${resetsAfter(now, localeOf(h, undefined) ?? "en-US")}`,
 				atLimit: "At the limit, workflows stop starting new runs until the month resets. Runs already going finish." }),
 			h.p.attrs(sx(styles.settingNote)).children("A task is one action step that did its work. Triggers, filters, paths, tests and steps a replay reuses are free."),
 		),

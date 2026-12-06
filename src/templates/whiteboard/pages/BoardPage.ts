@@ -35,7 +35,7 @@ import { Boards, BoardsLive } from "../services/Boards.ts"
 import { presenceTicks } from "../../shared/clock.ts"
 import { iconStroke } from "../../../IconStroke.ts"
 import { isTypingTarget } from "../../../PageKeys.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // The board: the canvas fills the window and every control floats over it. The Toolbar sits at the
 // top with a digit per tool; the Style panel shows on the left while something is selected or a
@@ -828,7 +828,7 @@ export const BoardPageNoDeps = Html.component({
 				const content = exportBounds(m.canvas.shapes)
 				const at = content === null ? center() : { x: content.x + size.w / 2, y: content.y + content.h + 120 + size.h / 2 }
 				const shapes = placeShapes(draft, at, (n) => `${prefix()}-d${n}`)
-				return $.set({ ...m, assistant: "preview", proposal: shapes, proposalTitle: "Add a flowchart", proposalSummary: `Adds ${diagramSummary(diagram)} below the board`, made: m.made + 1 })
+				return $.set({ ...m, assistant: "preview", proposal: shapes, proposalTitle: "Add a flowchart", proposalSummary: `Adds ${diagramSummary(diagram, localeOf($, undefined) ?? "en-US")} below the board`, made: m.made + 1 })
 			}
 			case "ClickedAccept": {
 				if (m.assistant !== "preview" || m.proposal.length === 0) return $.set(m)

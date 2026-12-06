@@ -172,7 +172,7 @@ export const ScheduledPageNoDeps = Html.component({
 					return h.li.key(x.id).attrs(sx(styles.item)).children(
 						h.div.attrs(sx(styles.meta)).children(
 							h.a.attrs({ href: conversationHref(x.conversation), ...sx(styles.where) }).children(x.parent === null ? where : `Thread in ${where}`),
-							h.span.attrs({ title: formatTime(x.at, { locale: localeOf(h, undefined) ?? "en-US" }, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }), ...sx(styles.when) }).children(whenLabel(x.at, now)),
+							h.span.attrs({ title: formatTime(x.at, { locale: localeOf(h, undefined) ?? "en-US" }, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" }), ...sx(styles.when) }).children(whenLabel(x.at, now, localeOf(h, undefined) ?? "en-US")),
 						),
 						h.div.attrs(sx(styles.actions)).children(
 							Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Edit the message to ${where}` }).on("click", ScheduledPageMessage.ClickedEdit({ id: x.id })).children("Edit"),

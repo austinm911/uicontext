@@ -888,7 +888,7 @@ export const ConversationPageNoDeps = Html.component({
 								),
 								waiting.length > 0 && h.p.attrs(sx(styles.waiting)).children(
 									ClockIcon(h),
-									waiting.length === 1 ? `1 message scheduled for ${whenPhrase(waiting[0]!.at, props.now)}` : `${waiting.length} messages scheduled`,
+									waiting.length === 1 ? `1 message scheduled for ${whenPhrase(waiting[0]!.at, props.now, localeOf(h, undefined) ?? "en-US")}` : `${waiting.length} messages scheduled`,
 									h.a.attrs({ href: scheduledHref(), ...sx(styles.waitingLink) }).children("See all"),
 								),
 								model.note !== null && h.p.attrs({ role: "status", ...sx(styles.note) }).children(model.note),
@@ -906,7 +906,7 @@ export const ConversationPageNoDeps = Html.component({
 										editLast: true,
 										attachments: true,
 										formatting: true,
-										schedule: sendLaterChoices(props.now),
+										schedule: sendLaterChoices(props.now, localeOf(h, undefined) ?? "en-US"),
 										shortcuts,
 										initialDraft: model.draft?.text ?? detail.draft,
 									},

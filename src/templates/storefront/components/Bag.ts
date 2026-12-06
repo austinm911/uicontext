@@ -9,6 +9,7 @@ import { productHref } from "../routes.ts"
 import { Price, QuantityStepper, srOnly } from "./Bits.ts"
 import { ProductArt } from "./ProductArt.ts"
 import { formatCount } from "../../../domain/Format.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // The bag's rows and its totals, shared by the slide-over, the bag page and checkout. A row edits
 // its quantity in place and removes with one press (Undo comes from the toast); a row asking for
@@ -82,7 +83,7 @@ export const BagLines = <M>(h: Html.H<M>, options: LinesOptions<M>) =>
 					h.span.attrs(sx(styles.title)).children(line.title),
 					h.span.attrs(sx(styles.variant)).children([label, `Qty ${line.quantity}`].filter(Boolean).join(" · ")),
 				),
-				h.span.attrs(sx(styles.total)).children(money(line.price * line.quantity)),
+				h.span.attrs(sx(styles.total)).children(money(line.price * line.quantity, localeOf(h, undefined) ?? "en-US")),
 			)
 		}
 		return h.li.key(line.variant).attrs({ "data-line": line.variant, ...sx(styles.row) }).children(
@@ -92,7 +93,7 @@ export const BagLines = <M>(h: Html.H<M>, options: LinesOptions<M>) =>
 					h.a.attrs({ href: link, ...sx(styles.title) }).children(line.title),
 					label !== "" && h.span.attrs(sx(styles.variant)).children(label),
 					// one price per line: the unit price only once there's more than one
-					line.quantity > 1 && h.span.attrs(sx(styles.variant)).children(`${money(line.price)} each`),
+					line.quantity > 1 && h.span.attrs(sx(styles.variant)).children(`${money(line.price, localeOf(h, undefined) ?? "en-US")} each`),
 				),
 				h.span.attrs(sx(styles.total)).children(
 					h.span.attrs(sx(srOnly)).children("Line total "),
@@ -116,7 +117,7 @@ export const FreeShipping = <M>(h: Html.H<M>, subtotal: number) => {
 	const left = FREE_SHIPPING - subtotal
 	return Progress(h, {
 		key: "free-shipping",
-		label: left <= 0 ? "Your order ships free" : `Add ${money(left)} for free shipping`,
+		label: left <= 0 ? "Your order ships free" : `Add ${money(left, localeOf(h, undefined) ?? "en-US")} for free shipping`,
 		value: Math.min(subtotal, FREE_SHIPPING), max: FREE_SHIPPING, showValue: false, size: "sm", tone: left <= 0 ? "success" : "accent",
 	})
 }
@@ -135,16 +136,16 @@ export const Summary = <M>(h: Html.H<M>, options: SummaryOptions) => {
 	const row = (label: string, value: string, saving = false) =>
 		h.div.key(label).attrs(sx(styles.sumRow)).children(h.dt.children(label), h.dd.attrs(sx(styles.sumValue, saving && styles.saving)).children(value))
 	return h.dl.attrs(sx(styles.summary)).children(
-		row(options.itemCount === undefined ? "Subtotal" : `Subtotal (${formatCount(options.itemCount, "item")})`, moneyExact(totals.subtotal)),
-		totals.discount > 0 && row(`Discount${options.code == null ? "" : ` (${options.code})`}`, `−${moneyExact(totals.discount)}`, true),
-		row("Shipping", totals.shipping === null ? (options.shippingPending ?? "Calculated at checkout") : totals.shipping === 0 ? "Free" : moneyExact(totals.shipping)),
+		row(options.itemCount === undefined ? "Subtotal" : `Subtotal (${formatCount(options.itemCount, "item", "items", localeOf(h, undefined) ?? "en-US")})`, moneyExact(totals.subtotal, localeOf(h, undefined) ?? "en-US")),
+		totals.discount > 0 && row(`Discount${options.code == null ? "" : ` (${options.code})`}`, `−${moneyExact(totals.discount, localeOf(h, undefined) ?? "en-US")}`, true),
+		row("Shipping", totals.shipping === null ? (options.shippingPending ?? "Calculated at checkout") : totals.shipping === 0 ? "Free" : moneyExact(totals.shipping, localeOf(h, undefined) ?? "en-US")),
 		totals.taxIncluded
 			? null
-			: row("Estimated tax", totals.tax === null ? (options.taxPending ?? "Calculated at checkout") : moneyExact(totals.tax)),
+			: row("Estimated tax", totals.tax === null ? (options.taxPending ?? "Calculated at checkout") : moneyExact(totals.tax, localeOf(h, undefined) ?? "en-US")),
 		h.div.attrs(sx(styles.sumTotal)).children(
 			h.dt.children("Total"),
-			h.dd.attrs(sx(styles.totalValue)).children(h.span.attrs(sx(styles.currency)).children("USD"), moneyExact(totals.total)),
+			h.dd.attrs(sx(styles.totalValue)).children(h.span.attrs(sx(styles.currency)).children("USD"), moneyExact(totals.total, localeOf(h, undefined) ?? "en-US")),
 		),
-		totals.taxIncluded && totals.tax !== null && h.p.attrs(sx(styles.note)).children(`Includes ${moneyExact(totals.tax)} in taxes`),
+		totals.taxIncluded && totals.tax !== null && h.p.attrs(sx(styles.note)).children(`Includes ${moneyExact(totals.tax, localeOf(h, undefined) ?? "en-US")} in taxes`),
 	)
 }

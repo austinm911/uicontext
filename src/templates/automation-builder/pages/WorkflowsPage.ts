@@ -23,7 +23,7 @@ import { ReloadWorkflows } from "../queries/Reload.ts"
 import { historyHref, homeHref, SIDEBAR, workflowHref, WorkflowRoute } from "../routes.ts"
 import { Workflows, WorkflowsLive } from "../services/Workflows.ts"
 import { formatNumber } from "../../../domain/Format.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // `/` and `/?folder=…`: every workflow, by folder, with its status and version, the apps it touches,
 // how its last run went and who owns it. Failed runs nobody has replayed are called out at the top.
@@ -159,7 +159,7 @@ const matches = (query: string) => (w: WorkflowSummary) => {
 	const hay = `${w.title} ${w.description} ${w.apps.join(" ")} ${w.owner}`.toLowerCase()
 	return words.every((x) => hay.includes(x))
 }
-const plural = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
+const plural = (n: number, one: string, many: string, locale = "en-US") => `${formatNumber(n, locale)} ${n === 1 ? one : many}`
 
 const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary, folders: ReadonlyArray<Folder>, now: string, move: (folder: string) => M) => {
 	const dot = h.span.attrs({ "aria-hidden": "true", ...sx(styles.dot, workflow.status === "on" && styles.on, workflow.status === "draft" && styles.draft) })
@@ -168,10 +168,10 @@ const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary, folders: ReadonlyArray<
 		h.div.attrs(sx(styles.name)).children(
 			h.a.attrs({ href: workflowHref(workflow.id), ...sx(styles.title) }).children(workflow.title),
 			h.span.attrs(sx(styles.hint)).children(
-				workflow.problems > 0 && h.span.attrs(sx(styles.setup)).children(`${plural(workflow.problems, "step needs", "steps need")} setup · `),
+				workflow.problems > 0 && h.span.attrs(sx(styles.setup)).children(`${plural(workflow.problems, "step needs", "steps need", localeOf(h, undefined) ?? "en-US")} setup · `),
 				workflow.apps.join(", ") || "No apps yet",
 			),
-			h.span.attrs(sx(styles.status, styles.statusPhone)).children(dot, statusLabel[workflow.status], workflow.failing > 0 && h.span.attrs(sx(styles.failed)).children(` · ${plural(workflow.failing, "failed run", "failed runs")}`)),
+			h.span.attrs(sx(styles.status, styles.statusPhone)).children(dot, statusLabel[workflow.status], workflow.failing > 0 && h.span.attrs(sx(styles.failed)).children(` · ${plural(workflow.failing, "failed run", "failed runs", localeOf(h, undefined) ?? "en-US")}`)),
 		),
 		h.div.attrs(sx(styles.cell)).children(
 			h.span.attrs(sx(styles.status)).children(dot, statusLabel[workflow.status]),
@@ -181,8 +181,8 @@ const Row = <M>(h: Html.H<M>, workflow: WorkflowSummary, folders: ReadonlyArray<
 			workflow.lastRun === null
 				? h.span.children("Never run")
 				: h.span.attrs(sx(workflow.lastRun.status === "failed" && styles.failed)).children(`${workflow.lastRun.status === "failed" ? "Failed" : "Ran"} `,
-					h.time.attrs({ datetime: workflow.lastRun.startedAt, title: formatDateTime(workflow.lastRun.startedAt, { timeZone }) }).children(since(workflow.lastRun.startedAt, now))),
-			h.span.attrs(sx(styles.sub)).children(`${plural(workflow.runs, "run", "runs")} · ${plural(workflow.tasks, "task", "tasks")}`),
+					h.time.attrs({ datetime: workflow.lastRun.startedAt, title: formatDateTime(workflow.lastRun.startedAt, { timeZone }) }).children(since(workflow.lastRun.startedAt, now, localeOf(h, undefined) ?? "en-US"))),
+			h.span.attrs(sx(styles.sub)).children(`${plural(workflow.runs, "run", "runs", localeOf(h, undefined) ?? "en-US")} · ${plural(workflow.tasks, "task", "tasks", localeOf(h, undefined) ?? "en-US")}`),
 		),
 		h.div.attrs(sx(styles.cell)).children(
 			h.select.attrs({ "aria-label": `Folder for ${workflow.title}`, ...sx(field.input, styles.move) }).value(workflow.folder)
@@ -254,7 +254,7 @@ export const WorkflowsPageNoDeps = Html.component({
 						h.h1.attrs(sx(frame.title)).children(folder?.name ?? "Workflows"),
 						h.p.attrs(sx(frame.hint)).children(folder === undefined
 							? "Each workflow starts from a trigger and runs its steps in order. Test every step before you publish."
-							: `${plural(inScope.length, "workflow", "workflows")} in this folder.`),
+							: `${plural(inScope.length, "workflow", "workflows", localeOf(h, undefined) ?? "en-US")} in this folder.`),
 					),
 					h.input.attrs({ type: "search", "aria-label": "Search workflows", placeholder: "Search workflows", ...sx(field.input, frame.control, styles.search) })
 						.value(model.query).on("input", ({ value }) => WorkflowsPageMessage.UpdatedQuery({ query: value })),
@@ -262,13 +262,13 @@ export const WorkflowsPageNoDeps = Html.component({
 				failing.length > 0 && h.section.key("failing").attrs({ "aria-labelledby": "failing-title", ...sx(styles.alert) }).children(
 					h.div.attrs(sx(styles.alertHead)).children(
 						h.h2.attrs({ id: "failing-title", ...sx(styles.alertTitle) }).children(
-							`${plural(failing.reduce((n, w) => n + w.failing, 0), "run", "runs")} failed and ${failing.length === 1 ? "hasn’t" : "haven’t"} been replayed`,
+							`${plural(failing.reduce((n, w) => n + w.failing, 0), "run", "runs", localeOf(h, undefined) ?? "en-US")} failed and ${failing.length === 1 ? "hasn’t" : "haven’t"} been replayed`,
 						),
 						h.a.attrs({ href: historyHref({ status: "failed" }), ...sx(styles.link) }).children("See failed runs"),
 					),
 					h.ul.attrs(sx(styles.alertList)).children(failing.map((w) => h.li.key(w.id).children(
 						h.a.attrs({ href: historyHref({ status: "failed", workflow: w.id }), ...sx(styles.link) }).children(w.title),
-						` · ${plural(w.failing, "failed run", "failed runs")}`,
+						` · ${plural(w.failing, "failed run", "failed runs", localeOf(h, undefined) ?? "en-US")}`,
 					))),
 				),
 				QueryView(h, result, {

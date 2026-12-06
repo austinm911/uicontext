@@ -20,7 +20,7 @@ import { ListTickets } from "../../queries/ListTickets.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { customerHref, orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/customers`: everyone who has written in, with their organization, how many of their tickets are
 // open and when they last wrote. Searched by name, email or organization.
@@ -69,7 +69,7 @@ export const CustomersPageNoDeps = Html.component({
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(
 						h.h1.attrs(sx(directory.title)).children("People"),
-						h.p.attrs(sx(directory.sub)).children(loaded ? count(customers.length, "person", "people") : AsyncResult.isFailure(result) ? "" : "Loading…"),
+						h.p.attrs(sx(directory.sub)).children(loaded ? count(customers.length, "person", "people", localeOf(h, undefined) ?? "en-US") : AsyncResult.isFailure(result) ? "" : "Loading…"),
 					),
 					h.div.attrs(sx(directory.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search people", placeholder: "Search by name, email or org…", autocomplete: "off" })
 						.value(model.query).on("input", ({ value }) => CustomersPageMessage.SearchedCustomers({ query: value }))),
@@ -97,7 +97,7 @@ export const CustomersPageNoDeps = Html.component({
 										c.org === null || !orgs.has(c.org) ? "—" : h.a.attrs({ href: orgHref(c.org), ...sx(directory.link) }).children(h.span.attrs(sx(directory.ellipsis)).children(orgs.get(c.org)!.name)),
 										String(open),
 										String(all),
-										last === null ? "—" : since(last, h.props.now),
+										last === null ? "—" : since(last, h.props.now, localeOf(h, undefined) ?? "en-US"),
 									],
 								})),
 							}),

@@ -61,7 +61,7 @@ const months = (range: DateRange) => {
 	for (let m = startOfMonth(range.start); m <= range.end; m = addMonths(m, 1)) out.push(m.slice(0, 7))
 	return out
 }
-const monthLabel = (ym: string) => formatTime(`${ym}-15T12:00:00Z`, { locale: "en-US" }, { month: "short", year: "2-digit", timeZone: "UTC" })
+const monthLabel = (ym: string, locale: string) => formatTime(`${ym}-15T12:00:00Z`, { locale }, { month: "short", year: "2-digit", timeZone: "UTC" })
 
 /** Won and lost deals that closed in `range`, and the numbers every card reads. */
 const summarize = (deals: ReadonlyArray<Deal>, range: DateRange) => {
@@ -106,6 +106,7 @@ export const ReportsPageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
+		const locale = localeOf(h, undefined) ?? "en-US"
 		// the last twelve whole months and this one, by default
 		const range = model.range ?? { start: startOfMonth(addMonths(today, -11)), end: today }
 		const result = h.queries.deals
@@ -117,8 +118,8 @@ export const ReportsPageNoDeps = Html.component({
 		const byMonth = months(range)
 		const value = (list: ReadonlyArray<Deal>) => (model.measure === "amount" ? list.reduce((s, d) => s + (d.amount ?? 0), 0) : list.length)
 		const outcomeSeries: ReadonlyArray<ChartSeries> = [
-			{ id: "won", label: "Won", color: 3, points: byMonth.map((m) => ({ x: monthLabel(m), y: value(now.won.filter((d) => d.closeDate.startsWith(m))) })) },
-			{ id: "lost", label: "Lost", color: 8, points: byMonth.map((m) => ({ x: monthLabel(m), y: value(now.lost.filter((d) => d.closeDate.startsWith(m))) })) },
+			{ id: "won", label: "Won", color: 3, points: byMonth.map((m) => ({ x: monthLabel(m, locale), y: value(now.won.filter((d) => d.closeDate.startsWith(m))) })) },
+			{ id: "lost", label: "Lost", color: 8, points: byMonth.map((m) => ({ x: monthLabel(m, locale), y: value(now.lost.filter((d) => d.closeDate.startsWith(m))) })) },
 		]
 		const open = deals.filter((d) => isOpen(d.stage))
 		const stageSeries: ReadonlyArray<ChartSeries> = [
@@ -127,7 +128,7 @@ export const ReportsPageNoDeps = Html.component({
 		]
 		const quarterly = byMonth.map((m) => {
 			const closed = [...now.won, ...now.lost].filter((d) => d.closeDate.startsWith(m))
-			return { x: monthLabel(m), y: closed.length === 0 ? null : closed.filter((d) => d.stage === "won").length / closed.length }
+			return { x: monthLabel(m, locale), y: closed.length === 0 ? null : closed.filter((d) => d.stage === "won").length / closed.length }
 		})
 		const sizes = [
 			{ label: "Under $25K", test: (d: Deal) => (d.amount ?? 0) < 25000 },
@@ -163,7 +164,7 @@ export const ReportsPageNoDeps = Html.component({
 				h.section.attrs({ "aria-labelledby": "by-stage", ...sx(styles.card) }).children(
 					h.div.attrs(sx(styles.cardHead)).children(
 						h.h2.attrs({ id: "by-stage", ...sx(styles.cardTitle) }).children("Open pipeline by stage"),
-						h.p.attrs(sx(styles.cardHint)).children(count(open.length, "open deal")),
+						h.p.attrs(sx(styles.cardHint)).children(count(open.length, "open deal", "open deals", locale)),
 					),
 					Chart(h, { key: "by-stage", props: { type: "bar", horizontal: true, label: "Open pipeline by stage", series: stageSeries, format: money0, status: chartStatus, height: 260,
 						empty: "No open deals.", locale: localeOf(h, undefined) ?? "en-US" }, onEmit: noop }),
@@ -189,10 +190,10 @@ export const ReportsPageNoDeps = Html.component({
 					rowKey: ({ t }) => t.id,
 					columns: [
 						{ key: "who", heading: "Teammate", rowHeader: true, cell: ({ t }) => h.span.attrs(sx(styles.who)).children(Avatar(h, { id: t.id, name: t.name, size: "sm", decorative: true }), t.name) },
-						{ key: "won", heading: "Won", numeric: true, cell: ({ s }) => money(s.wonAmount) },
+						{ key: "won", heading: "Won", numeric: true, cell: ({ s }) => money(s.wonAmount, locale) },
 						{ key: "deals", heading: "Deals won", numeric: true, optional: true, cell: ({ s }) => String(s.won.length) },
-						{ key: "rate", heading: "Win rate", numeric: true, optional: true, cell: ({ s }) => (s.winRate === null ? "—" : percentOf(s.winRate)) },
-						{ key: "pipeline", heading: "Open pipeline", numeric: true, cell: ({ pipe }) => money(pipe) },
+						{ key: "rate", heading: "Win rate", numeric: true, optional: true, cell: ({ s }) => (s.winRate === null ? "—" : percentOf(s.winRate, locale)) },
+						{ key: "pipeline", heading: "Open pipeline", numeric: true, cell: ({ pipe }) => money(pipe, locale) },
 					],
 				}),
 			),

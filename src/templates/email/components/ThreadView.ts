@@ -286,7 +286,7 @@ export const ThreadViewNoDeps = Html.component({
 		ClosedConfirm: ($) => $.evolve({ confirm: null }),
 		PickedMore: ($, { value }) => {
 			const thread = AsyncResult.getOrElse($.queries.thread, () => null)
-			if (value === "print") return thread === null ? $.model : $.run(PrintThread.make({ html: printableThread(thread, $.props.now) }))
+			if (value === "print") return thread === null ? $.model : $.run(PrintThread.make({ html: printableThread(thread, $.props.now, localeOf($, undefined) ?? "en-US") }))
 			if (value === "unsubscribe") return thread?.list === null || thread === null ? $.model : $.evolve({ confirm: { _tag: "Unsubscribe", list: thread.list.name } })
 			if (value.startsWith("block:")) {
 				const sender = thread?.messages.map((m) => m.from).find((a) => a.email === value.slice(6))
@@ -312,7 +312,7 @@ export const ThreadViewNoDeps = Html.component({
 		ClickedRemoveLabel: ($, { label }) => $.emit(ThreadViewEvents.RequestedChange({ change: { _tag: "Label", label, on: false } })),
 		ClickedPrint: ($) => {
 			const thread = AsyncResult.getOrElse($.queries.thread, () => null)
-			return thread === null ? $.model : $.run(PrintThread.make({ html: printableThread(thread, $.props.now) }))
+			return thread === null ? $.model : $.run(PrintThread.make({ html: printableThread(thread, $.props.now, localeOf($, undefined) ?? "en-US") }))
 		},
 	},
 	view: (h, model) => {
@@ -373,12 +373,13 @@ const senders = (thread: Thread) => {
 	return thread.messages.map((m) => m.from).filter((a) => !isMe(a) && !seen.has(a.email) && (seen.add(a.email), true))
 }
 
-const plural = (n: number, word: string) => count(n, word)
-const recipientLine = (m: Message) => {
+const plural = (n: number, word: string, locale: string) => count(n, word, `${word}s`, locale)
+const readerLocale = (h: Html.H<ThreadViewMessage>) => localeOf(h, undefined) ?? "en-US"
+const recipientLine = (m: Message, locale: string) => {
 	const all = [...m.to, ...m.cc]
 	const names = all.slice(0, 3).map(displayName)
 	const rest = all.length - names.length
-	return `to ${names.join(", ")}${rest > 0 ? ` and ${plural(rest, "other")}` : ""}`
+	return `to ${names.join(", ")}${rest > 0 ? ` and ${plural(rest, "other", locale)}` : ""}`
 }
 
 const Conversation = (h: Html.H<ThreadViewMessage>, thread: Thread, model: ThreadViewModel, props: ThreadViewProps) => {
@@ -392,7 +393,7 @@ const Conversation = (h: Html.H<ThreadViewMessage>, thread: Thread, model: Threa
 	const last = thread.messages[n - 1]!
 	// one bar stands for the folded run, where it starts
 	const items = thread.messages.map((m, i) => folds && hidden.has(i)
-		? (hidden.has(i - 1) ? null : h.button.key(`earlier-${i}`).attrs({ type: "button", "aria-label": `Show ${plural(hidden.size, "earlier message")}`, ...sx(styles.earlier) })
+		? (hidden.has(i - 1) ? null : h.button.key(`earlier-${i}`).attrs({ type: "button", "aria-label": `Show ${plural(hidden.size, "earlier message", readerLocale(h))}`, ...sx(styles.earlier) })
 			.on("click", ThreadViewMessage.ClickedEarlier()).children(
 				h.span.attrs(sx(styles.earlierLine)),
 				h.span.attrs(sx(styles.earlierCount)).children(String(hidden.size)),
@@ -424,7 +425,7 @@ const Conversation = (h: Html.H<ThreadViewMessage>, thread: Thread, model: Threa
 			Button(h, { size: "md" }).attrs({ "aria-keyshortcuts": "f" }).on("click", ThreadViewMessage.ClickedReply({ mode: "forward", message: last.id })).children(MailIcon(h, "forward"), "Forward"),
 		),
 		Dialog(h, {
-			key: "preview", open: preview !== undefined, title: preview?.name ?? "Attachment", description: preview === undefined ? undefined : bytes(preview.size), size: "lg", onOpenChange: () => ThreadViewMessage.ClosedPreview(),
+			key: "preview", open: preview !== undefined, title: preview?.name ?? "Attachment", description: preview === undefined ? undefined : bytes(preview.size, readerLocale(h)), size: "lg", onOpenChange: () => ThreadViewMessage.ClosedPreview(),
 			children: preview === undefined ? [] : [
 				DialogBody(h, [h.div.attrs(sx(styles.preview)).children(
 					preview.preview !== undefined && preview.type.startsWith("image/")
@@ -462,12 +463,12 @@ const Conversation = (h: Html.H<ThreadViewMessage>, thread: Thread, model: Threa
 }
 
 const FoldedMessage = (h: Html.H<ThreadViewMessage>, m: Message, now: string) =>
-	h.div.key(m.id).attrs(sx(styles.card)).children(h.button.attrs({ type: "button", "aria-expanded": "false", "aria-label": `${displayName(m.from)}, ${listTime(m.at, now)}: ${snippetOf(m.body).slice(0, 80)}`, ...sx(styles.folded) })
+	h.div.key(m.id).attrs(sx(styles.card)).children(h.button.attrs({ type: "button", "aria-expanded": "false", "aria-label": `${displayName(m.from)}, ${listTime(m.at, now, readerLocale(h))}: ${snippetOf(m.body).slice(0, 80)}`, ...sx(styles.folded) })
 		.on("click", ThreadViewMessage.ClickedMessage({ message: m.id })).children(
 			Avatar(h, { id: m.from.email, name: m.from.name || m.from.email, size: "sm", decorative: true }),
 			h.span.attrs(sx(styles.foldedName)).children(displayName(m.from)),
-			h.span.attrs(sx(styles.foldedText)).children(snippetOf(m.body) || (m.attachments.length > 0 ? count(m.attachments.length, "attachment") : "")),
-			h.time.attrs({ datetime: m.at, ...sx(styles.time) }).children(listTime(m.at, now)),
+			h.span.attrs(sx(styles.foldedText)).children(snippetOf(m.body) || (m.attachments.length > 0 ? count(m.attachments.length, "attachment", "attachments", readerLocale(h)) : "")),
+			h.time.attrs({ datetime: m.at, ...sx(styles.time) }).children(listTime(m.at, now, readerLocale(h))),
 		))
 
 const blocksOf = (m: Message) => {
@@ -479,7 +480,7 @@ const OpenMessage = (h: Html.H<ThreadViewMessage>, m: Message, thread: Thread, m
 	const showAll = model.recipients.includes(m.id)
 	const response = model.responses[m.id] ?? m.invite?.response ?? null
 	const people = (list: ReadonlyArray<Address>) => list.map((a) => (a.name.trim() === "" ? a.email : `${a.name} <${a.email}>`)).join(", ")
-	return h.article.key(m.id).attrs({ "aria-label": `From ${displayName(m.from)}, ${fullTime(m.at, props.now)}`, ...sx(styles.card, styles.cardOpen) }).children(h.div.attrs(sx(styles.message)).children(
+	return h.article.key(m.id).attrs({ "aria-label": `From ${displayName(m.from)}, ${fullTime(m.at, props.now, readerLocale(h))}`, ...sx(styles.card, styles.cardOpen) }).children(h.div.attrs(sx(styles.message)).children(
 		h.div.attrs(sx(styles.from)).children(
 			Avatar(h, { id: m.from.email, name: m.from.name || m.from.email, size: "md", decorative: true }),
 			h.div.attrs(sx(styles.fromText)).children(
@@ -488,11 +489,11 @@ const OpenMessage = (h: Html.H<ThreadViewMessage>, m: Message, thread: Thread, m
 					? h.div.attrs(sx(styles.fromHead)).children(h.span.attrs(sx(styles.name)).children(m.from.name || m.from.email), m.from.name !== "" && h.span.attrs(sx(styles.email)).children(m.from.email))
 					: h.button.attrs({ type: "button", "aria-expanded": "true", ...sx(styles.fromHead) }).on("click", ThreadViewMessage.ClickedMessage({ message: m.id })).children(
 						h.span.attrs(sx(styles.name)).children(m.from.name || m.from.email), m.from.name !== "" && h.span.attrs(sx(styles.email)).children(m.from.email)),
-				h.button.attrs({ type: "button", "aria-expanded": `${showAll}`, "aria-label": `${recipientLine(m)}. ${showAll ? "Hide" : "Show"} details`, ...sx(styles.to) })
-					.on("click", ThreadViewMessage.ClickedRecipients({ message: m.id })).children(h.span.attrs(sx(styles.toText)).children(recipientLine(m)), MailIcon(h, showAll ? "up" : "down", 12)),
+				h.button.attrs({ type: "button", "aria-expanded": `${showAll}`, "aria-label": `${recipientLine(m, readerLocale(h))}. ${showAll ? "Hide" : "Show"} details`, ...sx(styles.to) })
+					.on("click", ThreadViewMessage.ClickedRecipients({ message: m.id })).children(h.span.attrs(sx(styles.toText)).children(recipientLine(m, readerLocale(h))), MailIcon(h, showAll ? "up" : "down", 12)),
 			),
 			h.div.attrs(sx(styles.tools)).children(
-				h.time.attrs({ datetime: m.at, title: fullTime(m.at, props.now), ...sx(styles.time) }).children(listTime(m.at, props.now)),
+				h.time.attrs({ datetime: m.at, title: fullTime(m.at, props.now, readerLocale(h)), ...sx(styles.time) }).children(listTime(m.at, props.now, readerLocale(h))),
 				IconButton(h, { key: `reply-${m.id}`, icon: "reply", label: "Reply", tip: model.tip, onTip: (tip) => ThreadViewMessage.ChangedTip({ tip }),
 					onClick: ThreadViewMessage.ClickedReply({ mode: "reply", message: m.id }) }),
 			),
@@ -501,7 +502,7 @@ const OpenMessage = (h: Html.H<ThreadViewMessage>, m: Message, thread: Thread, m
 			h.dt.attrs(sx(styles.dt)).children("From"), h.dd.attrs(sx(styles.dd)).children(people([m.from])),
 			h.dt.attrs(sx(styles.dt)).children(`To (${m.to.length})`), h.dd.attrs(sx(styles.dd)).children(people(m.to)),
 			m.cc.length > 0 && [h.dt.attrs(sx(styles.dt)).children(`Cc (${m.cc.length})`), h.dd.attrs(sx(styles.dd)).children(people(m.cc))],
-			h.dt.attrs(sx(styles.dt)).children("Date"), h.dd.attrs(sx(styles.dd)).children(fullTime(m.at, props.now)),
+			h.dt.attrs(sx(styles.dt)).children("Date"), h.dd.attrs(sx(styles.dd)).children(fullTime(m.at, props.now, readerLocale(h))),
 		),
 		m.invite !== null && Invitation(h, m, response),
 		m.body.trim() !== "" && h.div.attrs(sx(styles.text)).children(BlocksView(h, { blocks: blocksOf(m), compact: true })),
@@ -510,17 +511,17 @@ const OpenMessage = (h: Html.H<ThreadViewMessage>, m: Message, thread: Thread, m
 				.on("click", ThreadViewMessage.ClickedQuote({ message: m.id })).children(MailIcon(h, "more", 16)),
 			model.quotes.includes(m.id) && h.blockquote.attrs(sx(styles.quote)).children(m.quoted),
 		],
-		m.attachments.length > 0 && h.div.attrs({ role: "list", "aria-label": count(m.attachments.length, "attachment"), ...sx(styles.files) }).children(m.attachments.map((a) => AttachmentCard(h, a))),
+		m.attachments.length > 0 && h.div.attrs({ role: "list", "aria-label": count(m.attachments.length, "attachment", "attachments", readerLocale(h)), ...sx(styles.files) }).children(m.attachments.map((a) => AttachmentCard(h, a))),
 	))
 }
 
 const AttachmentCard = (h: Html.H<ThreadViewMessage>, a: Attachment) =>
-	h.div.key(a.id).attrs({ role: "listitem" }).children(h.button.attrs({ type: "button", "aria-label": `${a.name}, ${bytes(a.size)}. Preview`, ...sx(styles.file) })
+	h.div.key(a.id).attrs({ role: "listitem" }).children(h.button.attrs({ type: "button", "aria-label": `${a.name}, ${bytes(a.size, readerLocale(h))}. Preview`, ...sx(styles.file) })
 		.on("click", ThreadViewMessage.ClickedAttachment({ attachment: a.id })).children(
 			a.preview !== undefined && a.type.startsWith("image/")
 				? h.img.attrs({ src: a.preview, alt: "", loading: "lazy", ...sx(styles.thumb) })
 				: h.span.attrs(sx(styles.tile)).children(KindTile(h, a.name)),
-			h.span.attrs(sx(styles.fileMeta)).children(FileName(h, a.name), h.span.attrs(sx(styles.fileSize)).children(bytes(a.size))),
+			h.span.attrs(sx(styles.fileMeta)).children(FileName(h, a.name), h.span.attrs(sx(styles.fileSize)).children(bytes(a.size, readerLocale(h)))),
 		))
 
 const Invitation = (h: Html.H<ThreadViewMessage>, m: Message, response: InviteResponse | null) => {
@@ -535,9 +536,9 @@ const Invitation = (h: Html.H<ThreadViewMessage>, m: Message, response: InviteRe
 			),
 			h.div.attrs(sx(styles.inviteText)).children(
 				h.h3.attrs(sx(styles.inviteTitle)).children(invite.title),
-				h.p.attrs(sx(styles.inviteLine)).children(MailIcon(h, "calendar", 14), eventSpan(invite.start, invite.end)),
+				h.p.attrs(sx(styles.inviteLine)).children(MailIcon(h, "calendar", 14), eventSpan(invite.start, invite.end, readerLocale(h))),
 				invite.location !== null && h.p.attrs(sx(styles.inviteLine)).children(MailIcon(h, "pin", 14), invite.location),
-				h.p.attrs(sx(styles.inviteLine)).children(MailIcon(h, "people", 14), `${displayName(invite.organizer)} is organizing · ${count(invite.guests, "guest")}`),
+				h.p.attrs(sx(styles.inviteLine)).children(MailIcon(h, "people", 14), `${displayName(invite.organizer)} is organizing · ${count(invite.guests, "guest", "guests", readerLocale(h))}`),
 			),
 		),
 		h.div.attrs(sx(styles.answers)).children(

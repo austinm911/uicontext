@@ -136,9 +136,9 @@ export const OrdersPageNoDeps = Html.component({
 									const p = paymentStatus(o.payment)
 									return h.tr.key(o.id).attrs(sx(admin.row, admin.relative)).children(
 										h.td.attrs(sx(admin.td)).children(h.a.attrs({ href: adminOrderHref(o.id), ...sx(admin.rowLink, styles.number) }).children(o.number)),
-										h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(moment(o.placedAt)),
+										h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(moment(o.placedAt, localeOf(h, undefined) ?? "en-US")),
 										h.td.attrs(sx(admin.td)).children(h.span.attrs(sx(styles.customer)).children(h.span.attrs(sx(admin.truncate)).children(o.address.name), h.span.attrs(sx(styles.email)).children(o.email))),
-										h.td.attrs(sx(admin.td, admin.end, admin.nowrap)).children(moneyExact(o.total)),
+										h.td.attrs(sx(admin.td, admin.end, admin.nowrap)).children(moneyExact(o.total, localeOf(h, undefined) ?? "en-US")),
 										h.td.attrs(sx(admin.td, styles.hideNarrow)).children(Pill(h, p.label, p.tone)),
 										h.td.attrs(sx(admin.td)).children(Pill(h, f.label, f.tone)),
 										h.td.attrs(sx(admin.td, admin.end, styles.hideNarrow)).children(String(o.lines.reduce((n, l) => n + l.quantity, 0))),
@@ -149,7 +149,7 @@ export const OrdersPageNoDeps = Html.component({
 				!loading && rows.length > PAGE && h.div.attrs(sx(styles.foot)).children(
 					Pagination(h, { page: at, pageSize: PAGE, total: rows.length, noun: ["order", "orders"], onPage: (next) => OrdersPageMessage.PickedPage({ page: next }) }),
 				),
-				!loading && rows.length > 0 && rows.length <= PAGE && h.p.attrs(sx(admin.muted)).children(count(rows.length, "order")),
+				!loading && rows.length > 0 && rows.length <= PAGE && h.p.attrs(sx(admin.muted)).children(count(rows.length, "order", "orders", localeOf(h, undefined) ?? "en-US")),
 			)),
 		)
 	},

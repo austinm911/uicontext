@@ -146,6 +146,7 @@ export const TasksPageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const today = localDate(h.props.now)
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const week = addDays(today, 7)
 		const result = h.queries.tasks
 		const deals = new Map(AsyncResult.getOrElse(h.queries.deals, () => []).map((d) => [d.id, d]))
@@ -175,7 +176,7 @@ export const TasksPageNoDeps = Html.component({
 					),
 				),
 				model.scope === "everyone" && Avatar(h, { id: t.owner, name: teammateName(t.owner), size: "sm" }),
-				h.span.attrs(sx(styles.when, !done && t.due < today && styles.whenLate)).children(due(t.due, today)),
+				h.span.attrs(sx(styles.when, !done && t.due < today && styles.whenLate)).children(due(t.due, today, locale)),
 			)
 		}
 		return h.div.attrs(sx(frame.page)).children(
@@ -184,7 +185,7 @@ export const TasksPageNoDeps = Html.component({
 				h.div.attrs(sx(styles.head)).children(
 					h.div.children(
 						h.h1.attrs(sx(styles.title)).children("Tasks"),
-						AsyncResult.isSuccess(result) && h.p.attrs({ "aria-live": "polite", ...sx(styles.sub) }).children(dueToday === 0 ? "Nothing due today." : `${count(dueToday, "task")} due today or overdue.`),
+						AsyncResult.isSuccess(result) && h.p.attrs({ "aria-live": "polite", ...sx(styles.sub) }).children(dueToday === 0 ? "Nothing due today." : `${count(dueToday, "task", "tasks", locale)} due today or overdue.`),
 					),
 					SegmentedControl(h, { label: "Whose tasks", size: "sm", value: model.scope, options: [{ value: "mine", label: "Mine" }, { value: "everyone", label: "Everyone" }],
 						onChange: (scope) => TasksPageMessage.PickedScope({ scope }) }),

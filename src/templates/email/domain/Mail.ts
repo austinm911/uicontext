@@ -142,13 +142,12 @@ export type ThreadChange = typeof ThreadChange.Type
 export const ChangeReceipt = Schema.Struct({ id: Schema.String, change: ThreadChange, count: Schema.Number })
 export type ChangeReceipt = typeof ChangeReceipt.Type
 
-const plural = (n: number) => pluralOf(n, "en-US")
 /** "1 conversation", "3 conversations" */
-export const count = (n: number, one: string, other = `${one}s`) => `${formatNumber(n, "en-US")} ${plural(n) === "one" ? one : other}`
+export const count = (n: number, one: string, other = `${one}s`, locale = "en-US") => `${formatNumber(n, locale)} ${pluralOf(n, locale) === "one" ? one : other}`
 
 /** What a change did, for its toast: "Archived", "3 conversations moved to Trash". */
-export const changeSentence = (change: ThreadChange, n: number, labelName: (id: string) => string, when: (iso: string) => string): string => {
-	const what = n === 1 ? "Conversation" : count(n, "conversation")
+export const changeSentence = (change: ThreadChange, n: number, labelName: (id: string) => string, when: (iso: string) => string, locale = "en-US"): string => {
+	const what = n === 1 ? "Conversation" : count(n, "conversation", "conversations", locale)
 	switch (change._tag) {
 		case "Archive": return n === 1 ? "Archived" : `${what} archived`
 		case "MoveToInbox": return `${what} moved to Inbox`

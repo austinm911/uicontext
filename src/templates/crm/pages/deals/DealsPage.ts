@@ -272,8 +272,8 @@ export const DealsPageNoDeps = Html.component({
 				model.range !== null && Button(h, { size: "sm", emphasis: "ghost" }).attrs({ "aria-label": `Clear close dates ${formatRange(model.range, localeOf(h, undefined) ?? "en-US")}` })
 					.on("click", DealsPageMessage.ClearedRange()).children("Clear"),
 				!loading && h.p.attrs({ "aria-live": "polite", ...sx(styles.summary) }).children(
-					h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(total)), " total"),
-					weightedTotal > 0 && h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(weightedTotal)), " weighted"),
+					h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(total, localeOf(h, undefined) ?? "en-US")), " total"),
+					weightedTotal > 0 && h.span.children(h.span.attrs(sx(styles.figure)).children(moneyShort(weightedTotal, localeOf(h, undefined) ?? "en-US")), " weighted"),
 				),
 			),
 			h.div.attrs(sx(styles.stage)).children(QueryView(h, AsyncResult.all({ deals: h.queries.deals, views: h.queries.views }), {

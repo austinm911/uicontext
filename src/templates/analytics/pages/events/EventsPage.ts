@@ -121,6 +121,7 @@ export const EventsPageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadReports.make()),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const { compare, range } = h.props
 		const list = AsyncResult.getOrElse(h.queries.events, () => [])
 		const needle = model.query.trim().toLowerCase()
@@ -147,7 +148,7 @@ export const EventsPageNoDeps = Html.component({
 							const c = change(e.count, e.previous)
 							return h.li.key(e.name).attrs(sx(styles.row)).children(h.a.attrs({ href: eventHref(e.name), "aria-current": e.name === selected ? "page" : undefined, ...sx(styles.link, e.name === selected && styles.current) }).children(
 								h.span.attrs(sx(styles.name)).children(e.name),
-								h.span.attrs(sx(styles.meta)).children(compact(e.count), compare && c !== null && h.span.attrs(sx(c >= 0 ? styles.up : styles.down)).children(signedPercent(c))),
+								h.span.attrs(sx(styles.meta)).children(compact(e.count, locale), compare && c !== null && h.span.attrs(sx(c >= 0 ? styles.up : styles.down)).children(signedPercent(c, locale))),
 								h.span.attrs(sx(styles.spark)).children(Sparkline(h, { values: e.trend, label: `${e.name} by day`, width: 72, height: 28 })),
 							))
 						})),
@@ -167,10 +168,10 @@ export const EventsPageNoDeps = Html.component({
 							h.h2.attrs({ id: "event-title", ...sx(styles.title) }).children(value.summary.name),
 							h.p.attrs(sx(styles.sub)).children(value.summary.description),
 							h.div.attrs(sx(styles.figures)).children(
-								h.div.attrs(sx(styles.figure)).children(h.span.attrs(sx(styles.figureLabel)).children("Times"), h.span.attrs(sx(styles.figureValue)).children(number(value.summary.count))),
-								h.div.attrs(sx(styles.figure)).children(h.span.attrs(sx(styles.figureLabel)).children("People"), h.span.attrs(sx(styles.figureValue)).children(number(value.summary.users))),
+								h.div.attrs(sx(styles.figure)).children(h.span.attrs(sx(styles.figureLabel)).children("Times"), h.span.attrs(sx(styles.figureValue)).children(number(value.summary.count, locale))),
+								h.div.attrs(sx(styles.figure)).children(h.span.attrs(sx(styles.figureLabel)).children("People"), h.span.attrs(sx(styles.figureValue)).children(number(value.summary.users, locale))),
 								compare && c !== null && h.div.attrs(sx(styles.figure)).children(h.span.attrs(sx(styles.figureLabel)).children("vs the period before"),
-									h.span.attrs(sx(styles.figureValue, c >= 0 ? styles.up : styles.down)).children(signedPercent(c))),
+									h.span.attrs(sx(styles.figureValue, c >= 0 ? styles.up : styles.down)).children(signedPercent(c, locale))),
 							),
 							Chart(h, { key: `event:${value.summary.name}`, props: {
 								type: "bar", label: `${value.summary.name} by day`, x: { kind: "time", unit: "day" }, height: 240, status: detail.waiting ? "refreshing" : "ready", locale: localeOf(h, undefined) ?? "en-US",
@@ -182,11 +183,11 @@ export const EventsPageNoDeps = Html.component({
 						),
 						h.section.attrs({ "aria-label": "Breakdown", ...sx(styles.card, styles.breakdowns) }).children(value.breakdown.map((b) => h.div.key(b.dimension).attrs(sx(styles.breakdown)).children(
 							h.h3.attrs(sx(styles.breakdownTitle)).children(`By ${dimensionLabel(b.dimension).toLowerCase()}`),
-							b.rows.slice(0, 6).map((r) => h.button.key(r.value).attrs({ type: "button", "aria-label": `${r.value}: ${number(r.count)}. Filter by it`, ...sx(styles.bar) })
+							b.rows.slice(0, 6).map((r) => h.button.key(r.value).attrs({ type: "button", "aria-label": `${r.value}: ${number(r.count, locale)}. Filter by it`, ...sx(styles.bar) })
 								.on("click", EventsPageMessage.ClickedBreakdown({ dimension: b.dimension, value: r.value })).children(
 									h.span.attrs({ "aria-hidden": "true", ...sx(styles.fill, styles.share(`${(r.count / max) * 100}%`)) }),
 									h.span.children(r.value),
-									h.span.attrs(sx(styles.barValue)).children(compact(r.count)),
+									h.span.attrs(sx(styles.barValue)).children(compact(r.count, locale)),
 								)),
 						))),
 						h.section.attrs({ "aria-labelledby": "event-recent", ...sx(styles.card) }).children(
@@ -194,7 +195,7 @@ export const EventsPageNoDeps = Html.component({
 							value.recent.length === 0 ? h.p.attrs(sx(styles.sub)).children("None yet.") : h.ul.attrs(sx(styles.recent)).children(value.recent.map((o) => h.li.key(o.id).attrs(sx(styles.occurrence)).children(
 								h.a.attrs({ href: userHref(o.user), ...sx(styles.person) }).children(o.userName),
 								h.span.attrs(sx(styles.what)).children(o.detail),
-								h.time.attrs({ datetime: o.at, ...sx(styles.when) }).children(dateTime(o.at)),
+								h.time.attrs({ datetime: o.at, ...sx(styles.when) }).children(dateTime(o.at, locale)),
 							))),
 						),
 					)

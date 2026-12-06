@@ -26,7 +26,7 @@ import { ListThreads } from "../../queries/ListThreads.ts"
 import { ReloadMail } from "../../queries/ReloadMail.ts"
 import { href, MailRoute, SIDEBAR } from "../../routes.ts"
 import { Mail, MailLive } from "../../services/Mail.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/settings/:tab`: signatures, filters and the vacation reply. Each tab is a form saved together:
 // edits wait in the page until Save, the bar counts them, and leaving with unsaved edits asks first.
@@ -262,7 +262,7 @@ const Filters = (h: Html.H<SettingsPageMessage>, s: Settings, labels: ReadonlyAr
 						FormField(h, { id: `filter-query-${f.id}`, label: "Matches", ...(f.query.trim() === "" ? { error: "Write a search, as from:billing@example.com" } : {}) }, (attrs) =>
 							Input(h, { invalid: f.query.trim() === "" }).attrs({ ...attrs, placeholder: "from:newsletter@example.com has:attachment", spellcheck: "false" }).value(f.query)
 								.on("input", ({ value }) => SettingsPageMessage.EditedFilter({ id: f.id, field: "query", value }))),
-						n !== null && h.p.attrs({ "aria-live": "polite", ...sx(styles.match, n === 0 && styles.matchBad) }).children(n === 0 ? "Matches nothing in your mail yet." : `Matches ${count(n, "conversation")} in your mail now.`),
+						n !== null && h.p.attrs({ "aria-live": "polite", ...sx(styles.match, n === 0 && styles.matchBad) }).children(n === 0 ? "Matches nothing in your mail yet." : `Matches ${count(n, "conversation", "conversations", localeOf(h, undefined) ?? "en-US")} in your mail now.`),
 						h.div.attrs(sx(styles.pair)).children(
 							FormField(h, { id: `filter-action-${f.id}`, label: "Then" }, (attrs) =>
 								Select(h).attrs(attrs).value(f.action).on("change", ({ value }) => SettingsPageMessage.EditedFilter({ id: f.id, field: "action", value }))

@@ -92,15 +92,16 @@ export const ArticlesPageNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const result = h.queries.articles
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const articles = AsyncResult.getOrElse(result, () => [])
 		const needle = model.query.trim().toLowerCase()
 		const shown = articles.filter((a) => (model.filter === "all" || a.status === model.filter) && (needle === "" || `${a.title} ${a.body}`.toLowerCase().includes(needle)))
 		const drafts = articles.filter((a) => a.status === "draft").length
 		const row = (a: Article) => h.li.key(a.id).children(h.a.attrs({ href: articleHref(a.id), ...sx(styles.row) }).children(
 			h.span.attrs(sx(styles.name, a.title === "" && styles.untitled)).children(a.title === "" ? "Untitled article" : a.title),
-			h.span.attrs(sx(styles.stat)).children(a.status === "draft" ? "—" : `${formatNumber(a.views, localeOf(h, undefined) ?? "en-US")} views`),
+			h.span.attrs(sx(styles.stat)).children(a.status === "draft" ? "—" : `${formatNumber(a.views, locale)} views`),
 			h.span.attrs(sx(styles.stat)).children(a.helpful === null ? "No votes" : `${percent(a.helpful)} helpful`),
-			a.status === "draft" ? h.span.attrs(sx(styles.draft)).children("Draft") : h.span.attrs({ title: `Updated ${day(a.updatedAt, h.props.now)}`, ...sx(styles.live) }).children("Live"),
+			a.status === "draft" ? h.span.attrs(sx(styles.draft)).children("Draft") : h.span.attrs({ title: `Updated ${day(a.updatedAt, h.props.now, locale)}`, ...sx(styles.live) }).children("Live"),
 		))
 		return h.div.attrs(sx(frame.page)).children(
 			PageBar(h, { sidebarId: SIDEBAR,
@@ -111,7 +112,7 @@ export const ArticlesPageNoDeps = Html.component({
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(
 						h.h1.attrs(sx(directory.title)).children("Knowledge base"),
-						h.p.attrs(sx(directory.sub)).children(AsyncResult.isSuccess(result) ? `${count(articles.length - drafts, "article")} live${drafts === 0 ? "" : `, ${count(drafts, "draft")}`}` : AsyncResult.isFailure(result) ? "" : "Loading…"),
+						h.p.attrs(sx(directory.sub)).children(AsyncResult.isSuccess(result) ? `${count(articles.length - drafts, "article", "articles", locale)} live${drafts === 0 ? "" : `, ${count(drafts, "draft", "drafts", locale)}`}` : AsyncResult.isFailure(result) ? "" : "Loading…"),
 					),
 					h.div.attrs(sx(styles.tools)).children(
 						SegmentedControl(h, { label: "Show", size: "sm", value: model.filter, options: [{ value: "all", label: "All" }, { value: "published", label: "Live" }, { value: "draft", label: "Drafts" }],

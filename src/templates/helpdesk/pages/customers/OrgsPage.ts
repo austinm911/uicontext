@@ -18,7 +18,7 @@ import { ListTickets } from "../../queries/ListTickets.ts"
 import { ReloadDesk } from "../../queries/ReloadDesk.ts"
 import { orgHref, SIDEBAR } from "../../routes.ts"
 import { HelpdeskLive } from "../../services/Helpdesk.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/orgs`: the businesses customers belong to, biggest accounts first: plan, seats, what they've
 // paid, and how many of their tickets are open now.
@@ -48,6 +48,7 @@ export const OrgsPageNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadDesk.make()),
 	},
 	view: (h, model) => {
+		const locale = localeOf(h, undefined) ?? "en-US"
 		const result = AsyncResult.all({ orgs: h.queries.orgs, tickets: h.queries.tickets })
 		const loaded = AsyncResult.isSuccess(result)
 		const orgs = AsyncResult.getOrElse(h.queries.orgs, () => [])
@@ -67,7 +68,7 @@ export const OrgsPageNoDeps = Html.component({
 				h.div.attrs(sx(directory.head)).children(
 					h.div.children(
 						h.h1.attrs(sx(directory.title)).children("Organizations"),
-						h.p.attrs(sx(directory.sub)).children(loaded ? count(orgs.length, "organization") : AsyncResult.isFailure(result) ? "" : "Loading…"),
+						h.p.attrs(sx(directory.sub)).children(loaded ? count(orgs.length, "organization", "organizations", locale) : AsyncResult.isFailure(result) ? "" : "Loading…"),
 					),
 					h.div.attrs(sx(directory.search)).children(Input(h, { style: frame.control }).attrs({ type: "search", "aria-label": "Search organizations", placeholder: "Search by name or domain…", autocomplete: "off" })
 						.value(model.query).on("input", ({ value }) => OrgsPageMessage.SearchedOrgs({ query: value }))),
@@ -92,7 +93,7 @@ export const OrgsPageNoDeps = Html.component({
 											h.span.attrs(sx(directory.ellipsis)).children(o.name), h.span.attrs(sx(directory.quiet, directory.ellipsis)).children(o.domain))),
 										planLabels[o.plan],
 										String(o.seats),
-										money(o.lifetimeValue),
+										money(o.lifetimeValue, locale),
 										String(people),
 										String(open),
 									],

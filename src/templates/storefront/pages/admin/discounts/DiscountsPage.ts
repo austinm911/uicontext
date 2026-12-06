@@ -196,10 +196,10 @@ export const DiscountsPageNoDeps = Html.component({
 									const s = standing(d, today)
 									return h.tr.key(d.id).attrs(sx(admin.row)).children(
 										h.th.attrs({ scope: "row", ...sx(admin.td, styles.code) }).children(d.code),
-										h.td.attrs(sx(admin.td)).children(`${discountLabel(d)}${d.minSubtotal > 0 ? ` over ${money(d.minSubtotal)}` : ""}`),
+										h.td.attrs(sx(admin.td)).children(`${discountLabel(d, localeOf(h, undefined) ?? "en-US")}${d.minSubtotal > 0 ? ` over ${money(d.minSubtotal, localeOf(h, undefined) ?? "en-US")}` : ""}`),
 										h.td.attrs(sx(admin.td)).children(Pill(h, s.label, s.tone)),
 										h.td.attrs(sx(admin.td, admin.end, styles.usage, styles.hideNarrow)).children(d.usageLimit === null ? formatNumber(d.used, localeOf(h, undefined) ?? "en-US") : `${formatNumber(d.used, localeOf(h, undefined) ?? "en-US")} of ${formatNumber(d.usageLimit, localeOf(h, undefined) ?? "en-US")}`),
-										h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(d.endsAt === null ? "No end" : day(`${d.endsAt.slice(0, 10)}T12:00:00Z`)),
+										h.td.attrs(sx(admin.td, admin.nowrap, styles.hideNarrow)).children(d.endsAt === null ? "No end" : day(`${d.endsAt.slice(0, 10)}T12:00:00Z`, localeOf(h, undefined) ?? "en-US")),
 										h.td.attrs(sx(admin.td)).children(h.div.attrs(sx(styles.actions)).children(
 											Switch(h, { key: `active-${d.id}`, checked: d.active, ariaLabel: `${d.code} on`, onToggle: (active) => DiscountsPageMessage.ToggledActive({ id: d.id, active }) }),
 											RowMenu(h, { key: `menu-${d.id}`, label: `More for ${d.code}`, items: [{ value: "delete", label: "Delete", tone: "danger" }], picked: () => DiscountsPageMessage.ClickedDelete({ id: d.id }) }),

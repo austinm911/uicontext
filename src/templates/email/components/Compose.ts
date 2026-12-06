@@ -22,7 +22,7 @@ import { bytes, laterPresets, laterTime } from "./format.ts"
 import { IconButton, MailIcon } from "./parts.ts"
 import { RecipientField } from "./RecipientField.ts"
 import { only } from "../../../Emit.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // A message being written, in a window that floats over the mailbox so you can keep reading while
 // you write. Several can be open: each minimizes to its title bar, expands to fill the screen, and
@@ -413,7 +413,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 				],
 				model.attachments.length > 0 && h.ul.attrs({ "aria-label": "Attachments", ...sx(styles.files) }).children(model.attachments.map((a) => h.li.key(a.id).attrs(sx(styles.file)).children(
 					a.preview !== undefined && a.type.startsWith("image/") ? h.img.attrs({ src: a.preview, alt: "", ...sx(styles.fileThumb) }) : KindTile(h, a.name),
-					h.span.attrs(sx(styles.fileText)).children(FileName(h, a.name), h.span.attrs(sx(styles.fileSize)).children(bytes(a.size))),
+					h.span.attrs(sx(styles.fileText)).children(FileName(h, a.name), h.span.attrs(sx(styles.fileSize)).children(bytes(a.size, localeOf(h, undefined) ?? "en-US"))),
 					tip(`remove-${a.id}`, "close", `Remove ${a.name}`, ComposeWindowMessage.ClickedRemoveFile({ id: a.id })),
 				))),
 			),
@@ -431,7 +431,7 @@ export const ComposeWindowNoDeps = ComposeWindowDef.make({
 							label: "Send later", iconOnly: true, icon: "▾", size: "md", align: "start",
 							entries: [
 								{ _tag: "Label", label: "Send later" },
-								...presets.map((p) => ({ _tag: "Item" as const, value: p.id, label: `${p.label} · ${laterTime(p.at, props.now)}` })),
+								...presets.map((p) => ({ _tag: "Item" as const, value: p.id, label: `${p.label} · ${laterTime(p.at, props.now, localeOf(h, undefined) ?? "en-US")}` })),
 								{ _tag: "Separator" },
 								{ _tag: "Item", value: "custom", label: "Pick a date and time…" },
 							],

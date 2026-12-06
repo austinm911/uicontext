@@ -10,6 +10,7 @@ import { collectionHref, href, StoreRoute } from "../routes.ts"
 import { ScrollToTop } from "./mounts.ts"
 import { formatCount } from "../../../domain/Format.ts"
 import { iconStroke } from "../../../IconStroke.ts"
+import { localeOf } from "../../../Locale.ts"
 
 // The shop's frame: a slim notice, the header (brand, collections, search, account and the bag) and
 // the footer. Below 860px of frame the collections move into a menu sheet and search into the menu,
@@ -150,7 +151,7 @@ export const ShopFrame = <M, const Main extends View.Input<M, unknown>, const Ex
 		)
 	return h.div.attrs({ "data-shop": "", ...sx(styles.root) }).onMount(ScrollToTop({ page: StoreRoute.printPath(route) })).children(
 		h.div.attrs(sx(styles.notice)).children(
-			h.span.children(`Free standard shipping on US orders over ${money(FREE_SHIPPING)}`),
+			h.span.children(`Free standard shipping on US orders over ${money(FREE_SHIPPING, localeOf(h, undefined) ?? "en-US")}`),
 			h.a.attrs({ href: href(StoreRoute.Dashboard()), ...sx(styles.noticeLink) }).children("Store admin"),
 		),
 		h.header.attrs(sx(styles.header)).children(
@@ -161,7 +162,7 @@ export const ShopFrame = <M, const Main extends View.Input<M, unknown>, const Ex
 			h.div.attrs(sx(styles.end)).children(
 				searchField(styles.search, "header-search"),
 				h.a.attrs({ href: href(StoreRoute.Account()), "aria-label": "Your account", ...sx(styles.icon) }).children(UserIcon(h)),
-				h.button.attrs({ type: "button", "aria-label": options.bagCount === 0 ? "Bag, empty" : `Bag, ${formatCount(options.bagCount, "item")}`, "data-bag-button": "", ...sx(styles.icon) })
+				h.button.attrs({ type: "button", "aria-label": options.bagCount === 0 ? "Bag, empty" : `Bag, ${formatCount(options.bagCount, "item", "items", localeOf(h, undefined) ?? "en-US")}`, "data-bag-button": "", ...sx(styles.icon) })
 					.on("click", options.onBag)
 					.children(BagIcon(h), options.bagCount > 0 && h.span.attrs({ "aria-hidden": "true", ...sx(styles.badge) }).children(options.bagCount > 99 ? "99+" : String(options.bagCount))),
 			),

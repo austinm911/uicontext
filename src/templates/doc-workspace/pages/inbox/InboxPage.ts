@@ -19,7 +19,7 @@ import { ReloadDocs } from "../../queries/ReloadDocs.ts"
 import { pageHref, SIDEBAR } from "../../routes.ts"
 import { DocsLive } from "../../services/Docs.ts"
 import { formatTime } from "../../../../domain/Time.ts"
-import { localeSource } from "../../../../Locale.ts"
+import { localeOf, localeSource } from "../../../../Locale.ts"
 
 // `/inbox`: what's waiting on you. Pages you own whose verification has run out or runs out within
 // two weeks come first, as reminders to check them and verify again; then the places people
@@ -75,10 +75,10 @@ export const InboxPageNoDeps = Html.component({
 						? Avatar(h, { id: item.actor, name: nameOf(item.actor), size: "sm", decorative: true })
 						: h.span.attrs({ "aria-hidden": "true", ...sx(styles.icon) }).children(page?.icon ?? "📄"),
 					h.span.attrs(sx(styles.title)).children(item.kind === "mention" ? `${nameOf(item.actor ?? "")} mentioned you in ${title}` : title),
-					h.span.attrs(sx(styles.when)).children(item.kind === "mention" ? since(item.at, now) : day(item.at)),
+					h.span.attrs(sx(styles.when)).children(item.kind === "mention" ? since(item.at, now, localeOf(h, undefined) ?? "en-US") : day(item.at)),
 					h.span.attrs(sx(styles.detail)).children(item.kind === "mention"
 						? (item.excerpt ?? "")
-						: [h.span.attrs(sx(styles.warn)).children(item.kind === "expired" ? `Verification ran out ${since(item.at, now)}.` : `Verification runs out ${since(item.at, now)}.`),
+						: [h.span.attrs(sx(styles.warn)).children(item.kind === "expired" ? `Verification ran out ${since(item.at, now, localeOf(h, undefined) ?? "en-US")}.` : `Verification runs out ${since(item.at, now, localeOf(h, undefined) ?? "en-US")}.`),
 							` Check it’s still right, then verify it again.${path === "" ? "" : ` In ${path}.`}`]),
 				),
 			)

@@ -20,7 +20,7 @@ import { ReloadDocs } from "../queries/ReloadDocs.ts"
 import { DocsLive } from "../services/Docs.ts"
 import { formatNumber, pluralOf } from "../../../domain/Format.ts"
 import { formatTime } from "../../../domain/Time.ts"
-import { localeSource } from "../../../Locale.ts"
+import { localeOf, localeSource } from "../../../Locale.ts"
 
 // The page's side panels besides comments: its history (saved versions, newest first; pick one to
 // read it as it was, then restore it) and its analytics (views per day over four weeks, and who
@@ -130,7 +130,7 @@ export const PageHistoryNoDeps = Html.component({
 							.on("click", PageHistoryMessage.PickedVersion({ version: version.id }))
 							.children(
 								Avatar(h, { id: version.author, name: nameOf(version.author), size: "xs", decorative: true }),
-								h.span.attrs(sx(styles.when)).children(i === 0 ? `Current · ${since(version.at, h.props.now)}` : when(version.at)),
+								h.span.attrs(sx(styles.when)).children(i === 0 ? `Current · ${since(version.at, h.props.now, localeOf(h, undefined) ?? "en-US")}` : when(version.at)),
 								h.span.attrs(sx(styles.who)).children(
 									nameOf(version.author),
 									version.note !== undefined && ` · ${version.note}`,
@@ -198,7 +198,7 @@ export const PageAnalyticsPanelNoDeps = Html.component({
 					: h.ul.attrs(sx(styles.list)).children(viewers.slice(0, 12).map((v) => h.li.key(v.person).attrs(sx(styles.viewer)).children(
 						Avatar(h, { id: v.person, name: nameOf(v.person), size: "sm", decorative: true }),
 						h.span.attrs(sx(styles.viewerName)).children(nameOf(v.person)),
-						h.span.attrs(sx(styles.viewerMeta)).children(`${count(v.views, "view", "views")} · ${since(v.last, h.props.now)}`),
+						h.span.attrs(sx(styles.viewerMeta)).children(`${count(v.views, "view", "views")} · ${since(v.last, h.props.now, localeOf(h, undefined) ?? "en-US")}`),
 					))),
 			)
 		},

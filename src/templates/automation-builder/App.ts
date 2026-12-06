@@ -71,7 +71,7 @@ const styles = stylex.create({
 	bits: { display: "flex", alignItems: "center", gap: space.md, minWidth: 0 },
 })
 
-const count = (n: number, one: string, many: string) => `${formatNumber(n, "en-US")} ${n === 1 ? one : many}`
+const count = (n: number, one: string, many: string, locale = "en-US") => `${formatNumber(n, locale)} ${n === 1 ? one : many}`
 
 export const AutomationBuilderNoDeps = Html.component({
 	name: "AutomationBuilder",
@@ -140,11 +140,11 @@ export const AutomationBuilderNoDeps = Html.component({
 					usage === undefined
 						? StatusItem(h, { label: "Tasks…" })
 						: StatusItem(h, {
-							label: `${count(usage.used, "task", "tasks")} of ${formatNumber(usage.limit, localeOf(h, undefined) ?? "en-US")} this month`,
+							label: `${count(usage.used, "task", "tasks", localeOf(h, undefined) ?? "en-US")} of ${formatNumber(usage.limit, localeOf(h, undefined) ?? "en-US")} this month`,
 							tone: usage.used >= usage.limit ? "bad" : usage.used >= usage.limit * 0.8 ? "busy" : "good",
-							title: `${usage.plan}. Resets ${resetsAfter(now)}.`,
+							title: `${usage.plan}. Resets ${resetsAfter(now, localeOf(h, undefined) ?? "en-US")}.`,
 						}),
-					failing > 0 && StatusItem(h, { label: count(failing, "failed run to look at", "failed runs to look at"), tone: "bad" }),
+					failing > 0 && StatusItem(h, { label: count(failing, "failed run to look at", "failed runs to look at", localeOf(h, undefined) ?? "en-US"), tone: "bad" }),
 				),
 				end: h.span.attrs(sx(styles.bits)).children(HelpButton(h, { label: "⌘/ Shortcuts" })),
 			}),
