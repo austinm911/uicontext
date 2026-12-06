@@ -810,7 +810,7 @@ export const ValueView = <M>(
 		readonly property: Property
 		/** the value to show; undefined shows it empty */
 		readonly value: Value | undefined
-		/** for dense rows: a choice with a glyph shows only the glyph, and fewer attachments show */
+		/** for dense rows: a choice with a glyph or a tone shows only the glyph or its colored dot, and fewer attachments show */
 		readonly iconOnly?: boolean
 		/** @deprecated Use `iconOnly`. */
 		readonly compact?: boolean
@@ -861,6 +861,10 @@ export const ValueView = <M>(
 		case "person": {
 			const option = optionOf(property, String(value))
 			const label = option?.label ?? String(value)
+			// a toned choice in a tight spot keeps its color and gives the room to the title
+			if (option?.tone !== undefined && compact === true && (option.glyph === undefined || option.glyph._tag === "Swatch")) {
+				return h.span.attrs({ title: label, ...sx(styles.value) }).children(h.span.attrs({ role: "img", "aria-label": label, ...sx(styles.dot, styles[option.tone]) }))
+			}
 			if (option?.tone !== undefined) return Pill(h, option)
 			if (option?.glyph !== undefined && compact === true) {
 				return h.span.attrs({ title: label, ...sx(styles.value) }).children(GlyphView(h, option.glyph))

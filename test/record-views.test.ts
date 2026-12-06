@@ -133,6 +133,20 @@ describe("K-CALENDAR", () => {
 		expect(html).toMatch(/<a href="\?month=2026-11" aria-label="Previous month"/u)
 	})
 
+	it("leads a timed record's chip with its time, and shows a toned choice as its dot", async () => {
+		const html = await renderHtml(Calendar, {
+			...calendar,
+			records: [{ id: "a1", title: "Lena Hoffmann", values: { due: "2026-12-08T09:30", who: "anna" } }],
+			fields: [
+				{ key: "due", label: "Due", kind: "date" },
+				{ key: "who", label: "Therapist", kind: "select", options: [{ value: "anna", label: "Anna Weber", tone: "blue" }] },
+			],
+		})
+		expect(html).toMatch(/aria-label="9:30\sAM Lena Hoffmann"/u)
+		expect(html).toMatch(/>9:30\sAM<\/span>/u)
+		expect(html).toMatch(/role="img" aria-label="Anna Weber"/u)
+	})
+
 	it("never reads the clock while rendering: today comes from props, or after hydration", async () => {
 		const { today: _today, ...withoutToday } = calendar
 		const html = await renderHtml(Calendar, withoutToday)
