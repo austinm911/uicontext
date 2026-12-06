@@ -179,10 +179,20 @@ const eventsFrom = (object: T.ObjectExpression, source: string, spread: Spread =
 		if (p.type !== "ObjectProperty") return []
 		const name = memberName(p.key)
 		if (name === null) return []
-		const payload = p.value.type === "ObjectExpression" ? propsFrom(p.value, source) : []
+		// `RequestedEdit: RecordViewEvents.RequestedEdit`: one event taken from a shared set
+		const shared = p.value.type === "MemberExpression" ? sharedEvent(p.value, spread) : null
+		const value = shared?.property.value ?? p.value
+		const payload = value.type === "ObjectExpression" ? propsFrom(value, shared?.source ?? source) : []
 		const type = payload.length === 0 ? "{}" : `{ ${payload.map((f) => `${f.name}${f.required ? "" : "?"}: ${f.type}`).join("; ")} }`
-		return [{ name, type, required: false, default: null, description: commentOf(p) }]
+		return [{ name, type, required: false, default: null, description: commentOf(p) || (shared === null ? "" : commentOf(shared.property)) }]
 	})
+
+const sharedEvent = (node: T.MemberExpression, spread: Spread): { readonly property: T.ObjectProperty; readonly source: string } | null => {
+	const set = spread(node.object)
+	const key = memberName(node.property)
+	const property = set?.object.properties.find((q): q is T.ObjectProperty => q.type === "ObjectProperty" && memberName(q.key) === key)
+	return set === null || property === undefined ? null : { property, source: set.source }
+}
 
 /**
  * What a view function's option types mean to a reader: a type parameter shows its constraint

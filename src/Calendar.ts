@@ -132,9 +132,14 @@ export const CalendarMessage = UiSchema.TaggedEnum({
 	RefusedEdits: { requests: Schema.Array(Schema.String) },
 })
 
-/** The record-view events (a calendar asks to open, reschedule and create), and `RequestedMonth`. */
+/** What a calendar asks of its host: to open, reschedule or add a record, or show another month. */
 export const CalendarEvents = UiSchema.TaggedEnum({
-	...RecordViewEvents,
+	/** a record moved to another day, by drag or arrow key; answer through `outcomes` with the same `request` */
+	RequestedEdit: RecordViewEvents.RequestedEdit,
+	/** open the record's page: `$.run(Router.push(AppRoute, AppRoute.Deal({ params: { id: item } })))` */
+	RequestedOpen: RecordViewEvents.RequestedOpen,
+	/** a new record from a day's add button: `values` holds that day under the view's `start` key */
+	RequestedCreate: RecordViewEvents.RequestedCreate,
 	/** asks for another month ("2027-01"): from Previous, Today or Next, PageUp or PageDown, or an agent */
 	RequestedMonth: { month: Schema.String },
 })
