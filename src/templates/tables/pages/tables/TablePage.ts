@@ -376,7 +376,7 @@ export const TablePageNoDeps = Html.component({
 			view !== undefined && h.div.attrs(sx(styles.bar)).children(ViewToolbar(h, {
 				key: table,
 				props: { label: table, agentId: `tables-view:${table}`, fields, view, views, active: saved?.id ?? null, layouts: ["table", "board", "list", "calendar", "form"],
-					count: { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: noun[table][1] } }, can: ["editFields"], locale: localeOf(h, undefined) ?? "en-US" },
+					count: !AsyncResult.isSuccess(h.queries.records) ? undefined : { shown: filterItems(records, view.filter, fields).length, total: all.length, noun: { one, other: noun[table][1] } }, can: ["editFields"], locale: localeOf(h, undefined) ?? "en-US" },
 				onEmit: only({
 					RequestedView: ({ view }) => TablePageMessage.RequestedView({ view }),
 					RequestedSelectView: ({ view }) => TablePageMessage.SelectedView({ view }),
