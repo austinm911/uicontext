@@ -18,26 +18,26 @@ const styles = stylex.create({
 	more: { display: "flex", justifyContent: "center", paddingBlock: space.sm },
 })
 
-export interface QueryViewOptions<A, E, M> {
+export interface QueryViewOptions<A, E, M, R = never> {
 	/** what's loading, read once to a screen reader: "Loading deals" */
 	readonly label: string
 	/** the placeholder while nothing has arrived; rows of a SkeletonList by default */
-	readonly loading?: () => View.Input<M>
+	readonly loading?: () => View.Input<M, R>
 	/** whether a value counts as nothing to show; with `empty`, that's what shows instead */
 	readonly isEmpty?: (value: A) => boolean
-	readonly empty?: () => View.Input<M>
+	readonly empty?: () => View.Input<M, R>
 	/** the app's words for its failures, by rejection tag, as `sentenceOf` takes them */
 	readonly copy?: Readonly<Record<string, string | RejectionCopy>>
 	/** draws the failure yourself; the default says what failed and offers `retry` */
-	readonly failure?: (error: Option.Option<E>) => View.Input<M>
+	readonly failure?: (error: Option.Option<E>) => View.Input<M, R>
 	/** sent by the default failure's Try again button; without it there's no button */
 	readonly retry?: M
 	/** the content; `refreshing` is true while a newer value is on its way */
-	readonly ready: (value: A, state: { readonly refreshing: boolean }) => View.Input<M>
+	readonly ready: (value: A, state: { readonly refreshing: boolean }) => View.Input<M, R>
 }
 
 /** A query's loading, failed, empty and ready states, so a failure is never shown as loading or as empty. */
-export const QueryView = <M, A, E>(h: Html.H<M>, result: AsyncResult.AsyncResult<A, E>, options: QueryViewOptions<A, E, M>): View.Input<M> => {
+export const QueryView = <M, A, E, R = never>(h: Html.H<M>, result: AsyncResult.AsyncResult<A, E>, options: QueryViewOptions<A, E, M, R>): View.Input<M, R> => {
 	if (AsyncResult.isSuccess(result)) {
 		const value = result.value
 		if (options.empty !== undefined && options.isEmpty?.(value) === true) return options.empty()
