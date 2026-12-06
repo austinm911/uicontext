@@ -573,7 +573,8 @@ export const buildApi = (): Readonly<Record<string, ApiItem>> => {
 			result[slug] = {
 				// configuration and stylesheets have no API to list
 				entries: sources.filter((source) => /\.[cm]?ts$/u.test(source)).flatMap(entriesOf).filter((entry, i, all) => all.findIndex((e) => e.name === entry.name) === i),
-				styling: [...new Set(brought.flatMap((item) => item.files.map((file) => file.path)))].filter((path) => path.endsWith(".stylex.ts")).sort().flatMap(stylingOf),
+				// the item's own groups; a dependency's, such as Button's, are on its own page
+				styling: [...new Set(brought.filter((item) => item.name === slug).flatMap((item) => item.files.map((file) => file.path)))].filter((path) => path.endsWith(".stylex.ts")).sort().flatMap(stylingOf),
 				files: [...new Set(brought.flatMap((item) => item.files).map((f) => f.target.replace(/^~\//u, "")))].filter((f) => !f.endsWith("/LICENSE")).sort(),
 				dependencies: [...new Set(brought.flatMap((item) => item.dependencies ?? []))].sort().map((d) => d.replace(/@(?:https?:\/\/[^\s]+|[\d^~][^@\s]*)$/u, "")),
 			}
