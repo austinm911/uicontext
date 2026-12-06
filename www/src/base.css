@@ -820,6 +820,8 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 
 /* API reference tables. */
 .api-entry { display: grid; gap: .625rem; min-width: 0; }
+/* a wide table scrolls in its own box instead of widening the page */
+.doc-section > *, .api-entry > *, .example > *, .block-detail > * { min-width: 0; }
 .api-kind { padding: .125rem .5rem; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .6875rem; font-weight: 500; letter-spacing: .01em; }
 .table-scroll { min-width: 0; overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; }
 .api-table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: .84375rem; line-height: 1.55; }
@@ -1139,7 +1141,7 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .template-use .command-block { max-width: 100%; }
 .template-run { color: var(--text); font-size: .875rem; line-height: 1.65; }
 .template-run strong { color: var(--ink); font-weight: 600; }
-.template-run code, .template-section code { font-size: .8125rem; color: var(--ink); }
+.template-run code, .template-section code { font-size: .8125rem; color: var(--ink); overflow-wrap: anywhere; }
 .template-file-link { display: inline; padding: 0; border: 0; background: none; color: var(--ink); text-decoration: underline; text-decoration-color: var(--strong-line); text-underline-offset: .2em; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .template-file-link:hover { text-decoration-color: currentColor; } }
 .template-section { display: grid; gap: .75rem; align-content: start; min-width: 0; }
@@ -1211,6 +1213,12 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 	.catalog-search { max-width: none; }
 	.catalog-search input { font-size: 1rem; }
 	.blocks-screen-jump { display: inline-flex; }
+	/* the page is already phone-sized: no device switch, and the controls start at the left */
+	.block-actions { min-width: 0; justify-content: flex-start; margin-inline-start: 0; }
+	.starter-devices button:not(:last-child) { display: none; }
+	/* touch-sized dots don't fit one row: they scroll, so none wraps alone */
+	.theme-dots { flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+	.theme-dot:focus-visible { outline-offset: -2px; }
 	.interface-links > div { grid-template-columns: 1fr; }
 }
 @media (max-width: 28rem) {
