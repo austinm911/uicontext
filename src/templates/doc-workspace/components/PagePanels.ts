@@ -113,7 +113,7 @@ export const PageHistoryNoDeps = Html.component({
 		ClickedRetry: ($) => $.run(ReloadDocs.make()),
 		ClickedRestore: ($, { version }) => $.evolve({ picked: null }).emit(PageHistoryEvents.RequestedRestore({ version })),
 	},
-	view: (h, model) => QueryView(h, h.queries.versions, {
+	view: (h, model) => h.div.children(QueryView(h, h.queries.versions, {
 		label: "Loading history",
 		loading: () => SkeletonList(h, { label: "Loading history", shape: "rows", count: 4 }),
 		copy: { Unreachable: "Couldn’t load this page’s history.", PageNotFound: "Couldn’t load this page’s history." },
@@ -156,7 +156,7 @@ export const PageHistoryNoDeps = Html.component({
 				),
 			)
 		},
-	}),
+	})),
 })
 
 export const PageHistory = PageHistoryNoDeps.pipe(Component.provide(GetVersions.layer.pipe(Layer.provide(DocsLive))))
@@ -173,7 +173,7 @@ export const PageAnalyticsPanelNoDeps = Html.component({
 }).make({
 	init: () => ({}),
 	update: { ClickedRetry: ($) => $.run(ReloadDocs.make()) },
-	view: (h) => QueryView(h, h.queries.analytics, {
+	view: (h) => h.div.children(QueryView(h, h.queries.analytics, {
 		label: "Loading analytics",
 		loading: () => SkeletonList(h, { label: "Loading analytics", shape: "rows", count: 4 }),
 		copy: { Unreachable: "Couldn’t load who read this page.", PageNotFound: "Couldn’t load who read this page." },
@@ -202,7 +202,7 @@ export const PageAnalyticsPanelNoDeps = Html.component({
 					))),
 			)
 		},
-	}),
+	})),
 })
 
 export const PageAnalyticsPanel = PageAnalyticsPanelNoDeps.pipe(Component.provide(GetAnalytics.layer.pipe(Layer.provide(DocsLive))))

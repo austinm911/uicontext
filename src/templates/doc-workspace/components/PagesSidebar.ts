@@ -162,7 +162,7 @@ export const PagesSidebarNoDeps = Html.component({
 		},
 		RequestedCopyPageLink: ($, { page }) => $.run(CopyPageLink.make({ text: pageLink(page) })),
 	},
-	view: (h) => QueryView(h, h.queries.workspace, {
+	view: (h) => h.div.children(QueryView(h, h.queries.workspace, {
 		label: "Loading pages",
 		loading: () => h.div.attrs(sx(styles.loading)).children(SkeletonList(h, { label: "Loading pages", shape: "rows", count: 7 })),
 		copy: { Unreachable: "Couldn’t load the pages." },
@@ -180,7 +180,7 @@ export const PagesSidebarNoDeps = Html.component({
 				RequestedCopyLink: ({ page }) => PagesSidebarMessage.RequestedCopyPageLink({ page }),
 			}),
 		}),
-	}),
+	})),
 })
 
 /** The sidebar with its query and Commands, over the root's `Docs`. */
