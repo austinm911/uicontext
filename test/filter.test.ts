@@ -392,7 +392,7 @@ describe("FilterBar's agent contract", () => {
 					steps: [
 						{
 							id: "filter:Tasks",
-							action: "SetFilter",
+							action: "UpdatedFilter",
 							input: { filter: { match: "all", conditions: [{ key: "estimate", op: "hasAny", value: ["1"] }] } },
 						},
 					],
@@ -402,7 +402,7 @@ describe("FilterBar's agent contract", () => {
 					steps: [
 						{
 							id: "filter:Tasks",
-							action: "SetFilter",
+							action: "UpdatedFilter",
 							input: { filter: { match: "all", conditions: [{ key: "estimate", op: "gt", value: 2 }] } },
 						},
 					],

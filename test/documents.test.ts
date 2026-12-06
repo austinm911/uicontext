@@ -129,7 +129,7 @@ describe("the block menu and the `/` menu", () => {
 	it("acts on the chosen blocks from the handle's menu", () =>
 		story(props, (s) => {
 			s.send(EditorMessage.HoveredBlock({ block: "b" }))
-			s.send(EditorMessage.ChoseBlocks({ blocks: ["b", "c"] }))
+			s.send(EditorMessage.PickedBlocks({ blocks: ["b", "c"] }))
 			s.send(EditorMessage.PickedBlockAction({ value: "move-up" })).emitted(
 				EditorEvents.RequestedChange({ id: "page", blocks: [doc[1]!, doc[2]!, doc[3]!, doc[4]!, doc[0]!] }),
 			)

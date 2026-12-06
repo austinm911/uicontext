@@ -10,7 +10,7 @@ import { Composer } from "../src/Composer.ts"
 
 // The agent contracts of the conversation kit, driven through the page tools on TestHost.
 
-const PageMessage = UiSchema.TaggedEnum({ Chose: { choice: Schema.String }, Sent: { text: Schema.String } })
+const PageMessage = UiSchema.TaggedEnum({ Picked: { choice: Schema.String }, Sent: { text: Schema.String } })
 
 const Page = Html.component({
 	name: "Page",
@@ -20,7 +20,7 @@ const Page = Html.component({
 }).make({
 	init: () => ({ chosen: null, sent: [] }),
 	update: {
-		Chose: ($, { choice }) => $.evolve({ chosen: choice }),
+		Picked: ($, { choice }) => $.evolve({ chosen: choice }),
 		Sent: ($, { text }) => $.evolve({ sent: (s) => [...s, text] }),
 	},
 	view: (h, model) =>
@@ -43,7 +43,7 @@ const Page = Html.component({
 							? { _tag: "Pending" }
 							: { _tag: "Answered", choice: model.chosen, actor: { id: "u1", name: "Ada", kind: "person" }, at: "2026-03-12T10:30:00Z" },
 				},
-				onEmit: { RequestedChoose: ({ choice }) => PageMessage.Chose({ choice }) },
+				onEmit: { RequestedPick: ({ choice }) => PageMessage.Picked({ choice }) },
 			}),
 			Composer(h, {
 				key: "composer",
@@ -185,7 +185,7 @@ describe("Composer's agent contract", () => {
 			Effect.gen(function* () {
 				const { act, root } = yield* setup(true)
 				const result = yield* act([
-					{ id: "composer:Message", action: "ChangedDraft", input: { text: "Use the work card" } },
+					{ id: "composer:Message", action: "UpdatedDraft", input: { text: "Use the work card" } },
 					{ id: "composer:Message", action: "SubmittedDraft" },
 				])
 				expect(result.results.map((r: { error?: string }) => r.error)).toEqual([undefined, undefined])

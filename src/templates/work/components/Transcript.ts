@@ -115,7 +115,7 @@ export const Transcript = <M>(h: Html.H<M>, options: TranscriptOptions<M>) => {
 						...(entry.tool === undefined ? {} : { tool: entry.tool }),
 						can: ["answer"], state: entry.state, timeZone, locale: localeOf(h, undefined) ?? "en-US", outcome: options.outcomes[entry.id] ?? null,
 					},
-					onEmit: { RequestedChoose: ({ choice }) => options.onAnswer(entry.id, choice) },
+					onEmit: { RequestedPick: ({ choice }) => options.onAnswer(entry.id, choice) },
 				}))
 			case "Scheduled":
 				return item(entry.id).children(h.a.attrs({ href: scheduledHref(), ...sx(styles.event) }).children(

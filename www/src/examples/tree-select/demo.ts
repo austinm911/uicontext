@@ -44,7 +44,7 @@ export const teams: ReadonlyArray<TreeNode> = [
 	{ id: "t-amer", label: "Americas", parent: "t-sales" },
 ]
 
-const Message = UiSchema.TaggedEnum({ ChoseFolder: { value: Schema.Array(Schema.String) }, ChoseTeams: { value: Schema.Array(Schema.String) } })
+const Message = UiSchema.TaggedEnum({ PickedFolder: { value: Schema.Array(Schema.String) }, PickedTeams: { value: Schema.Array(Schema.String) } })
 
 export const MoveAndShare = Html.component({
 	name: "MoveAndShare",
@@ -53,20 +53,20 @@ export const MoveAndShare = Html.component({
 }).make({
 	init: () => ({ folder: ["checkout"], teams: ["t-platform", "t-infra", "t-data", "t-web"] }),
 	update: {
-		ChoseFolder: ($, { value }) => $.evolve({ folder: value }),
-		ChoseTeams: ($, { value }) => $.evolve({ teams: value }),
+		PickedFolder: ($, { value }) => $.evolve({ folder: value }),
+		PickedTeams: ($, { value }) => $.evolve({ teams: value }),
 	},
 	view: (h, model) =>
 		h.div.attrs(sx(styles.wrap)).children(
 			TreeSelect(h, {
 				key: "folder",
 				props: { id: "folder", label: "Move to", nodes: folders, value: model.folder, placeholder: "Choose a folder" },
-				onEmit: { RequestedChange: ({ value }) => Message.ChoseFolder({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.PickedFolder({ value }) },
 			}),
 			TreeSelect(h, {
 				key: "teams",
 				props: { id: "teams", label: "Applies to", nodes: teams, value: model.teams, multiple: true, placeholder: "Every team" },
-				onEmit: { RequestedChange: ({ value }) => Message.ChoseTeams({ value }) },
+				onEmit: { RequestedChange: ({ value }) => Message.PickedTeams({ value }) },
 			}),
 		),
 })

@@ -117,7 +117,7 @@ export const ShortcutEditorEvents = UiSchema.TaggedEnum({
 const Problem = Schema.Struct({ id: Schema.String, keys: Schema.String, kind: Schema.Literals(["typed", "reserved", "clash"]), other: Schema.optional(Schema.String) })
 
 const ShortcutEditorMessage = UiSchema.TaggedEnum({
-	ChangedQuery: { query: Schema.String },
+	UpdatedQuery: { query: Schema.String },
 	StartedRecording: { id: Schema.String },
 	StoppedRecording: { id: Schema.String },
 	HeldKeys: { held: Schema.String },
@@ -244,7 +244,7 @@ export const ShortcutEditor = Html.component({
 }).make({
 	init: ({ props }) => ({ value: tidy(props.commands, props.value), query: "", recording: null, held: "", problem: null }),
 	update: {
-		ChangedQuery: ($, { query }) => $.evolve({ query }),
+		UpdatedQuery: ($, { query }) => $.evolve({ query }),
 		StartedRecording: ($, { id }) => $.evolve({ recording: $.model.recording === id ? null : id, held: "", problem: null }),
 		StoppedRecording: ($, { id }) => ($.model.recording === id ? $.evolve({ recording: null, held: "" }) : $.model),
 		PressedCancel: ($, { id }) => $.evolve({ recording: null, held: "", problem: $.model.problem?.id === id ? null : $.model.problem }),
@@ -395,7 +395,7 @@ export const ShortcutEditor = Html.component({
 					Input(h, { size: "sm", style: styles.search })
 						.attrs({ type: "search", placeholder: t(h, "shortcutEditor.searchCommandsOrKeys"), "aria-label": t(h, "shortcutEditor.searchShortcuts"), "aria-controls": `${base}-table` })
 						.value(model.query)
-						.on("input", ({ value }) => ShortcutEditorMessage.ChangedQuery({ query: value })),
+						.on("input", ({ value }) => ShortcutEditorMessage.UpdatedQuery({ query: value })),
 				),
 			),
 			h.div.attrs(sx(styles.frame)).children(

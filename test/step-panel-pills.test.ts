@@ -57,7 +57,7 @@ describe("StepPanel's pill fields, conditions and catalog", () => {
 				...props,
 				fields: [{ ...props.fields![2]!, value: encodeConditions({ match: "all", rules: [{ left: "{{1.email}}", op: "gt", right: "3" }] }) }],
 			})
-			withRule.send({ _tag: "ChoseOperator", field: "rules", index: 0, op: "exists" }).emitted(
+			withRule.send({ _tag: "PickedOperator", field: "rules", index: 0, op: "exists" }).emitted(
 				StepPanelEvents.RequestedField({
 					id: "s2", field: "rules", value: encodeConditions({ match: "all", rules: [{ left: "{{1.email}}", op: "exists", right: "" }] }),
 				}),

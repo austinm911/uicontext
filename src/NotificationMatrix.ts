@@ -76,7 +76,7 @@ export const NotificationMatrixEvents = UiSchema.TaggedEnum({
 const NotificationMatrixMessage = UiSchema.TaggedEnum({
 	ToggledCell: { event: Schema.String, channel: Schema.String },
 	ToggledChannel: { channel: Schema.String },
-	ChoseCadence: { channel: Schema.String, cadence: Schema.String },
+	PickedCadence: { channel: Schema.String, cadence: Schema.String },
 	PressedKey: { key: Schema.String, event: Schema.String, channel: Schema.String },
 	FocusedCell: { event: Schema.String, channel: Schema.String },
 	PressedLocked: {},
@@ -174,7 +174,7 @@ export const NotificationMatrix = Html.component({
 			for (const e of $.props.groups.flatMap((g) => g.events)) if (e.locked?.[channel] === undefined) value = setCell(value, e.id, channel, on)
 			return $.evolve({ value }).emit(NotificationMatrixEvents.RequestedChange({ value, cadence: $.model.cadence }))
 		},
-		ChoseCadence: ($, { channel, cadence }) => {
+		PickedCadence: ($, { channel, cadence }) => {
 			const next = { ...$.model.cadence, [channel]: cadence }
 			return $.evolve({ cadence: next }).emit(NotificationMatrixEvents.RequestedChange({ value: $.model.value, cadence: next }))
 		},
@@ -282,7 +282,7 @@ export const NotificationMatrix = Html.component({
 											: Select(h, { size: "sm", style: styles.cadence })
 												.attrs({ "aria-label": t(h, "notificationMatrix.howOftenByName", { name: ch.name }) })
 												.value(model.cadence[ch.id] ?? options[0]!)
-												.on("change", ({ value }) => NotificationMatrixMessage.ChoseCadence({ channel: ch.id, cadence: value }))
+												.on("change", ({ value }) => NotificationMatrixMessage.PickedCadence({ channel: ch.id, cadence: value }))
 												.children(options.map((o) => h.option.key(o).attrs({ value: o }).children(o))),
 									)
 								}),

@@ -42,7 +42,7 @@ const rejectionNames: ReadonlyArray<readonly [tag: string, name: string]> = [
 ]
 
 const Message = UiSchema.TaggedEnum({
-	ChoseRejection: { rejection: Schema.String },
+	PickedRejection: { rejection: Schema.String },
 	DismissedBanner: {},
 	ActedOnBanner: { rejection: Schema.String },
 })
@@ -76,7 +76,7 @@ export const StatesSection = Html.component({
 }).make({
 	init: () => ({ rejection: "ConnectionExpired", acted: null }),
 	update: {
-		ChoseRejection: ($, { rejection }) => $.evolve({ rejection: rejection === "" ? null : rejection, acted: null }),
+		PickedRejection: ($, { rejection }) => $.evolve({ rejection: rejection === "" ? null : rejection, acted: null }),
 		DismissedBanner: ($) => $.evolve({ rejection: null }),
 		ActedOnBanner: ($, { rejection }) => $.evolve({ acted: rejection }),
 	},
@@ -90,7 +90,7 @@ export const StatesSection = Html.component({
 						h.select
 							.attrs(sx(styles.select))
 							.value(model.rejection ?? "")
-							.on("change", ({ value }) => Message.ChoseRejection({ rejection: value }))
+							.on("change", ({ value }) => Message.PickedRejection({ rejection: value }))
 							.children(
 								h.option.attrs({ value: "" }).children("None"),
 								...rejectionNames.map(([tag, name]) => h.option.attrs({ value: tag }).children(name)),

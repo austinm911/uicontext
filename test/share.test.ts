@@ -149,22 +149,22 @@ describe("K-SHARE", () => {
 					// above the person's own access, or not a candidate: nothing is sent
 					s.send(ShareMessage.AddedEntry({ id: "eng", role: "full" }))
 					s.send(ShareMessage.AddedEntry({ id: "zed", role: "view" }))
-					s.send(ShareMessage.ChangedRole({ id: "scout", role: "edit" })).emitted(
+					s.send(ShareMessage.PickedRole({ id: "scout", role: "edit" })).emitted(
 						ShareEvents.RequestedRole({ id: "scout", role: "edit" }),
 					)
 					// the only editor can't be lowered; the owner is locked
-					s.send(ShareMessage.ChangedRole({ id: "ben", role: "view" }))
+					s.send(ShareMessage.PickedRole({ id: "ben", role: "view" }))
 					s.send(ShareMessage.ClickedRemove({ id: "ana" }))
 					expect(s.model.removing).toBeNull()
 					s.send(ShareMessage.ClickedRemove({ id: "design" })).resolve(HtmlCommand.Focus, { found: true })
 					expect(s.model.removing).toBe("design")
 					s.send(ShareMessage.ConfirmedRemove({ id: "design" })).emitted(ShareEvents.RequestedRemove({ id: "design" }))
-					s.send(ShareMessage.ChoseGeneral({ value: "workspace" }))
+					s.send(ShareMessage.PickedGeneral({ value: "workspace" }))
 					expect(s.model.widening).toBe("workspace")
 					s.send(ShareMessage.ConfirmedGeneral({ value: "workspace" })).emitted(
 						ShareEvents.RequestedGeneral({ value: "workspace" }),
 					)
-					s.send(ShareMessage.ChoseGeneral({ value: "link" }))
+					s.send(ShareMessage.PickedGeneral({ value: "link" }))
 					expect(s.model.widening).toBeNull()
 				}),
 			),
@@ -191,11 +191,11 @@ describe("K-SHARE", () => {
 				])
 				expect(added.results[0].after.entries.at(-1)).toMatchObject({ id: "cy", role: "view" })
 				const stale = yield* act([
-					{ id: "share", action: "ChangedRole", input: { id: "scout", role: "edit" }, target: { id: "scout", role: "edit" } },
+					{ id: "share", action: "PickedRole", input: { id: "scout", role: "edit" }, target: { id: "scout", role: "edit" } },
 				])
 				expect(stale.results[0].error).toContain("What your input names is now")
 				const changed = yield* act([
-					{ id: "share", action: "ChangedRole", input: { id: "scout", role: "edit" }, target: { id: "scout", role: "view" } },
+					{ id: "share", action: "PickedRole", input: { id: "scout", role: "edit" }, target: { id: "scout", role: "view" } },
 				])
 				expect(changed.results[0].after.entries.find((e: { id: string }) => e.id === "scout").role).toBe("edit")
 				const owner = yield* act([

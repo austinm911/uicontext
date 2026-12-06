@@ -64,7 +64,7 @@ export const RetrievalResultsEvents = UiSchema.TaggedEnum({
 })
 
 const RetrievalResultsMessage = UiSchema.TaggedEnum({
-	ChoseSource: { source: Schema.NullOr(Schema.String) },
+	PickedSource: { source: Schema.NullOr(Schema.String) },
 	ToggledExcluded: { id: Schema.String },
 	ToggledOpen: { id: Schema.String },
 })
@@ -172,7 +172,7 @@ export const RetrievalResults = Html.component({
 	// the excluded ids are the app's: drawn from `value`, changed only by asking
 	init: () => ({ source: null, open: [] }),
 	update: {
-		ChoseSource: ($, { source }) => $.evolve({ source: $.model.source === source ? null : source }),
+		PickedSource: ($, { source }) => $.evolve({ source: $.model.source === source ? null : source }),
 		ToggledExcluded: ($, { id }) => {
 			const now = $.props.value ?? []
 			const excluded = now.includes(id) ? now.filter((x) => x !== id) : [...now, id]
@@ -253,7 +253,7 @@ export const RetrievalResults = Html.component({
 						h.button
 							.key(s.source)
 							.attrs({ type: "button", "aria-pressed": model.source === s.source ? "true" : "false", ...sx(styles.source) })
-							.on("click", RetrievalResultsMessage.ChoseSource({ source: s.source }))
+							.on("click", RetrievalResultsMessage.PickedSource({ source: s.source }))
 							.children(h.span.attrs(sx(styles.sourceName)).children(s.source), h.span.attrs(sx(styles.sourceCount)).children(formatNumber(s.count, localeOf(h, props.locale))))),
 				),
 			shown.length === 0 ? h.p.attrs(sx(styles.empty)).children(t(h, "retrievalResults.nothingWasFound")) : h.ol.attrs({ "aria-label": props.label, ...sx(styles.list) }).children(...items),

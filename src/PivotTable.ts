@@ -130,10 +130,10 @@ export const PivotTableProps = Schema.Struct({
 export type PivotTableProps = typeof PivotTableProps.Type
 
 const PivotTableMessage = UiSchema.TaggedEnum({
-	ChoseRows: { key: Schema.String },
-	ChoseColumns: { key: Schema.String },
-	ChoseValue: { key: Schema.String },
-	ChoseAggregate: { aggregate: Aggregate },
+	PickedRows: { key: Schema.String },
+	PickedColumns: { key: Schema.String },
+	PickedValue: { key: Schema.String },
+	PickedAggregate: { aggregate: Aggregate },
 	ClickedSort: { column: Schema.String },
 })
 
@@ -193,10 +193,10 @@ export const PivotTable = Html.component({
 	// null until changed: the props decide until then
 	init: () => ({ rows: null, columns: null, value: null, aggregate: null, sort: null }),
 	update: {
-		ChoseRows: ($, { key }) => $.evolve({ rows: key, sort: null }),
-		ChoseColumns: ($, { key }) => $.evolve({ columns: key, sort: null }),
-		ChoseValue: ($, { key }) => $.evolve({ value: key }),
-		ChoseAggregate: ($, { aggregate }) => $.evolve({ aggregate }),
+		PickedRows: ($, { key }) => $.evolve({ rows: key, sort: null }),
+		PickedColumns: ($, { key }) => $.evolve({ columns: key, sort: null }),
+		PickedValue: ($, { key }) => $.evolve({ value: key }),
+		PickedAggregate: ($, { aggregate }) => $.evolve({ aggregate }),
 		ClickedSort: ($, { column }) => {
 			const sort = $.model.sort
 			// a first press sorts largest first, a second smallest first, a third back to the field's order
@@ -250,12 +250,12 @@ export const PivotTable = Html.component({
 			props.fixed === true
 				? null
 				: h.div.attrs({ role: "group", "aria-label": t(h, "pivotTable.labelHowItS", { label: props.label }), ...sx(styles.controls) }).children(
-					picker("rows", "Rows", rowField.key, dimensions.map((f) => ({ value: f.key, label: f.label })), (key) => PivotTableMessage.ChoseRows({ key })),
-					picker("columns", "Columns", hasColumns ? columnField.key : NONE, [{ value: NONE, label: t(h, "pivotTable.none") }, ...dimensions.filter((f) => f.key !== rowField.key).map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseColumns({ key })),
-					picker("value", "Values", valueField?.key ?? NONE, [{ value: NONE, label: t(h, "pivotTable.countOfRecords") }, ...measures.map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.ChoseValue({ key })),
+					picker("rows", "Rows", rowField.key, dimensions.map((f) => ({ value: f.key, label: f.label })), (key) => PivotTableMessage.PickedRows({ key })),
+					picker("columns", "Columns", hasColumns ? columnField.key : NONE, [{ value: NONE, label: t(h, "pivotTable.none") }, ...dimensions.filter((f) => f.key !== rowField.key).map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.PickedColumns({ key })),
+					picker("value", "Values", valueField?.key ?? NONE, [{ value: NONE, label: t(h, "pivotTable.countOfRecords") }, ...measures.map((f) => ({ value: f.key, label: f.label }))], (key) => PivotTableMessage.PickedValue({ key })),
 					valueField === null
 						? null
-						: picker("aggregate", "Summed as", aggregate, [{ value: "sum", label: t(h, "pivotTable.sum") }, { value: "average", label: t(h, "pivotTable.average") }, { value: "count", label: t(h, "pivotTable.count") }], (v) => PivotTableMessage.ChoseAggregate({ aggregate: v === "average" ? "average" : v === "count" ? "count" : "sum" })),
+						: picker("aggregate", "Summed as", aggregate, [{ value: "sum", label: t(h, "pivotTable.sum") }, { value: "average", label: t(h, "pivotTable.average") }, { value: "count", label: t(h, "pivotTable.count") }], (v) => PivotTableMessage.PickedAggregate({ aggregate: v === "average" ? "average" : v === "count" ? "count" : "sum" })),
 				),
 			h.div.attrs({ tabindex: "0", role: "region", "aria-labelledby": `${base}-caption`, ...sx(styles.frame) }).children(
 				h.table.attrs(sx(styles.table)).children(

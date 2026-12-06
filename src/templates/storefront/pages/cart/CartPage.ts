@@ -24,7 +24,7 @@ import { localeOf, localeSource } from "../../../../Locale.ts"
 // The page draws the bag it's handed, which already holds the edits on their way.
 
 export const CartPageMessage = UiSchema.TaggedEnum({
-	ChangedQuantity: { variant: Schema.String, quantity: Schema.Number },
+	UpdatedQuantity: { variant: Schema.String, quantity: Schema.Number },
 	ClickedRemove: { variant: Schema.String },
 	UpdatedCode: { code: Schema.String },
 	SubmittedCode: {},
@@ -89,7 +89,7 @@ export const CartPageNoDeps = Html.component({
 }).make({
 	init: () => ({ code: "", promoBusy: false, promoError: null, country: "US", delivery: "standard" }),
 	update: {
-		ChangedQuantity: ($, { variant, quantity }) => $.emit(ShopPageEvents.RequestedCartEdit({ edit: { _tag: "Set", variant, quantity }, open: false })),
+		UpdatedQuantity: ($, { variant, quantity }) => $.emit(ShopPageEvents.RequestedCartEdit({ edit: { _tag: "Set", variant, quantity }, open: false })),
 		ClickedRemove: ($, { variant }) => $.emit(ShopPageEvents.RequestedCartEdit({ edit: { _tag: "Remove", variant }, open: false })),
 		UpdatedCode: ($, { code }) => $.evolve({ code, promoError: null }),
 		SubmittedCode: ($) => {
@@ -133,7 +133,7 @@ export const CartPageNoDeps = Html.component({
 					FreeShipping(h, subtotal),
 					BagLines(h, {
 						lines,
-						onQuantity: (line, quantity) => CartPageMessage.ChangedQuantity({ variant: line.variant, quantity }),
+						onQuantity: (line, quantity) => CartPageMessage.UpdatedQuantity({ variant: line.variant, quantity }),
 						onRemove: (line) => CartPageMessage.ClickedRemove({ variant: line.variant }),
 					}),
 				),

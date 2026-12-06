@@ -128,7 +128,7 @@ export type TimelineModel = typeof TimelineModel.Type
 export const TimelineMessage = UiSchema.TaggedEnum({
 	ClickedToday: {},
 	ClickedShift: { by: Schema.Literals([1, -1]) },
-	ChoseScale: { scale: Scale },
+	PickedScale: { scale: Scale },
 	ArrowedScale: { scale: Scale },
 	ClickedSchedule: { item: Schema.String },
 	FocusedBar: { item: Schema.String },
@@ -740,7 +740,7 @@ export const Timeline = Html.component({
 				const span = last - first + 1
 				return $.emit(TimelineEvents.RequestedRange({ from: isoOf(first + by * span), to: isoOf(last + by * span) }))
 			},
-			ChoseScale: ({ scale }) => ((props.scale ?? "week") === scale ? $.model : $.emit(TimelineEvents.RequestedScale({ scale }))),
+			PickedScale: ({ scale }) => ((props.scale ?? "week") === scale ? $.model : $.emit(TimelineEvents.RequestedScale({ scale }))),
 			// the scale is a radio group: one tab stop, arrows pick and move focus along
 			ArrowedScale: ({ scale }) => {
 				const focus = HtmlCommand.focus(ScaleButton.at(scale), () => Component.noop)
@@ -1038,7 +1038,7 @@ export const Timeline = Html.component({
 								tabindex: scale === value ? "0" : "-1",
 								...sx(styles.tool, styles.segment, scale === value && styles.segmentOn),
 							})
-							.on("click", TimelineMessage.ChoseScale({ scale: value }))
+							.on("click", TimelineMessage.PickedScale({ scale: value }))
 							.on(
 								"keydown",
 								({ key: pressed }) => {

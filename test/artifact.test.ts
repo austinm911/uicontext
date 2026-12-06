@@ -100,8 +100,8 @@ describe("K-ARTIFACT", () => {
 			Effect.scoped(
 				Effect.gen(function* () {
 					const s = yield* Story.make(ArtifactViewer, { ...viewer, notice: { tone: "info", text: "x", actions: [{ id: "reload", label: "Reload" }] } })
-					s.send(ArtifactViewerMessage.ChoseVersion({ version: "v1" })).emitted(ArtifactViewerEvents.RequestedChooseVersion({ id: "f1", version: "v1" }))
-					s.send(ArtifactViewerMessage.ChoseVersion({ version: "v2" }))
+					s.send(ArtifactViewerMessage.PickedVersion({ version: "v1" })).emitted(ArtifactViewerEvents.RequestedPickVersion({ id: "f1", version: "v1" }))
+					s.send(ArtifactViewerMessage.PickedVersion({ version: "v2" }))
 					s.send(ArtifactViewerMessage.ClickedAction({ action: "reload" })).emitted(
 						ArtifactViewerEvents.RequestedAction({ id: "f1", action: "reload" }),
 					)

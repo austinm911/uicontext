@@ -291,17 +291,17 @@ const StepPanelModel = Schema.Struct({
 type StepPanelModel = typeof StepPanelModel.Type
 
 const StepPanelMessage = UiSchema.TaggedEnum({
-	ChoseApp: { value: Schema.String },
-	ChoseEvent: { value: Schema.String },
+	PickedApp: { value: Schema.String },
+	PickedEvent: { value: Schema.String },
 	PickedStepPicker: { app: Schema.String, event: Schema.String },
 	ClickedChange: {},
 	RequestedCloseStepPicker: {},
-	ChoseAccount: { value: Schema.String },
+	PickedAccount: { value: Schema.String },
 	ClickedConnect: {},
 	ClickedReconnect: {},
 	ClickedRefreshOptions: { field: Schema.String },
 	/** an editor's text segment changed; `segment` counts the text runs between pills */
-	UpdatedField: {
+	TypedField: {
 		field: Schema.String,
 		text: Schema.String,
 		caret: Schema.optional(Schema.NullOr(Schema.Number)),
@@ -317,7 +317,7 @@ const StepPanelMessage = UiSchema.TaggedEnum({
 	},
 	CommittedField: { field: Schema.String },
 	/** set and commit a field at once: a select, a switch, or an agent filling it in */
-	SetField: { field: Schema.String, value: Schema.String },
+	UpdatedField: { field: Schema.String, value: Schema.String },
 	InsertedData: { field: Schema.String, token: Schema.String },
 	ClickedRemoveToken: { field: Schema.String, index: Schema.Number },
 	ToggledDataPicker: { field: Schema.String, open: Schema.Boolean },
@@ -325,8 +325,8 @@ const StepPanelMessage = UiSchema.TaggedEnum({
 	PressedDataKey: { key: Schema.String },
 	HoveredData: { token: Schema.String },
 	ClickedCustom: { field: Schema.String, custom: Schema.Boolean },
-	ChoseMatch: { field: Schema.String, match: Schema.Literals(["all", "any"]) },
-	ChoseOperator: { field: Schema.String, index: Schema.Number, op: Schema.String },
+	PickedMatch: { field: Schema.String, match: Schema.Literals(["all", "any"]) },
+	PickedOperator: { field: Schema.String, index: Schema.Number, op: Schema.String },
 	/** an "and" rule at the end of a group; the last group by default */
 	ClickedAddRule: { field: Schema.String, group: Schema.optional(Schema.Number) },
 	/** an "or" group with one blank rule */
@@ -334,7 +334,7 @@ const StepPanelMessage = UiSchema.TaggedEnum({
 	ClickedStage: { stage: Schema.Literals(["setup", "configure", "test"]) },
 	ClickedContinue: {},
 	ClickedRemoveRule: { field: Schema.String, index: Schema.Number },
-	ChoseSample: { sample: Schema.String },
+	PickedSample: { sample: Schema.String },
 	ClickedRename: {},
 	UpdatedName: { name: Schema.String },
 	PressedNameKey: { key: Schema.String },
@@ -684,12 +684,12 @@ const StepPanelAgent = Agent.contract({
 		})),
 	],
 	actions: {
-		ChoseApp: {
+		PickedApp: {
 			description: "Choose the app by value (see page_query)",
 			enabled: (_m, p) => editable(p) && idle(p) && p.catalog === undefined,
 			check: (_m, p, message: { readonly value: string }) => chosen(p.app, message.value),
 		},
-		ChoseEvent: {
+		PickedEvent: {
 			description: "Choose the event by value",
 			enabled: (_m, p) => editable(p) && idle(p) && p.event !== undefined && p.catalog === undefined,
 			check: (_m, p, message: { readonly value: string }) => chosen(p.event, message.value),
@@ -703,7 +703,7 @@ const StepPanelAgent = Agent.contract({
 				return app === undefined || event === undefined ? `${message.app}/${message.event} isn't offered.` : (app.disabled ?? event.disabled)
 			},
 		},
-		ChoseAccount: {
+		PickedAccount: {
 			description: "Choose the account by value",
 			enabled: (_m, p) => editable(p) && idle(p) && p.account !== undefined,
 			check: (_m, p, message: { readonly value: string }) => chosen(p.account, message.value),
@@ -712,7 +712,7 @@ const StepPanelAgent = Agent.contract({
 			description: "Start connecting a new account (a person signs in)",
 			enabled: (_m, p) => editable(p) && idle(p) && p.account !== undefined && p.can.includes("connect"),
 		},
-		SetField: {
+		UpdatedField: {
 			description: "Set a field by id. Map data with {{step.path}} tokens from page_query; a conditions field takes JSON {match, rules:[{left, op, right}]}.",
 			enabled: (_m, p) => editable(p) && (p.fields ?? []).length > 0,
 			check: (_m, p, message: { readonly field: string; readonly value: string }) => {
@@ -725,7 +725,7 @@ const StepPanelAgent = Agent.contract({
 				return undefined
 			},
 		},
-		ChoseSample: {
+		PickedSample: {
 			description: "Choose the sample record later steps use",
 			enabled: (_m, p) => editable(p) && (p.test?.samples?.options.length ?? 0) > 0,
 			check: (_m, p, message: { readonly sample: string }) =>
@@ -1176,11 +1176,11 @@ export const StepPanel = Html.component({
 			return commitText(editor, value, start + token.length)
 		}
 		switch (message._tag) {
-			case "ChoseApp":
+			case "PickedApp":
 				return editable(p) && idle(p) && chosen(p.app, message.value) === undefined
 					? $.emit(StepPanelEvents.RequestedApp({ id: p.id, app: message.value }))
 					: m
-			case "ChoseEvent":
+			case "PickedEvent":
 				return editable(p) && idle(p) && chosen(p.event, message.value) === undefined
 					? $.emit(StepPanelEvents.RequestedEvent({ id: p.id, event: message.value }))
 					: m
@@ -1194,7 +1194,7 @@ export const StepPanel = Html.component({
 				return editable(p) && p.catalog !== undefined ? $.evolve({ changing: true }) : m
 			case "RequestedCloseStepPicker":
 				return $.evolve({ changing: false })
-			case "ChoseAccount":
+			case "PickedAccount":
 				return editable(p) && idle(p) && chosen(p.account, message.value) === undefined
 					? $.emit(StepPanelEvents.RequestedAccount({ id: p.id, account: message.value }))
 					: m
@@ -1206,7 +1206,7 @@ export const StepPanel = Html.component({
 					: m
 			case "ClickedRefreshOptions":
 				return fieldOf(p, message.field) === undefined ? m : $.emit(StepPanelEvents.RequestedOptions({ id: p.id, field: message.field }))
-			case "UpdatedField": {
+			case "TypedField": {
 				const editor = message.field
 				if (!editable(p) || storedOf(p, editor) === undefined) return m
 				// a segment's text replaces that run in the whole value; without one, the text is the whole value
@@ -1274,7 +1274,7 @@ export const StepPanel = Html.component({
 					StepPanelEvents.RequestedField({ id: p.id, field: next.field, value: next.value }),
 				)
 			}
-			case "SetField": {
+			case "UpdatedField": {
 				const f = fieldOf(p, message.field)
 				if (f === undefined || !editable(p)) return m
 				return $.evolve({
@@ -1313,10 +1313,10 @@ export const StepPanel = Html.component({
 					? $.evolve({ custom, drafts: withoutKey(m.drafts, f.id) }).emit(StepPanelEvents.RequestedField({ id: p.id, field: f.id, value: "" }))
 					: $.evolve({ custom })
 			}
-			case "ChoseMatch":
+			case "PickedMatch":
 				// all: the rules become one group; any: each rule its own group
 				return setRules(message.field, (groups) => (message.match === "all" ? [groups.flat()] : groups.flat().map((rule) => [rule])))
-			case "ChoseOperator":
+			case "PickedOperator":
 				return setRules(message.field, (groups) =>
 					mapRules(groups, (r, i) => {
 						if (i !== message.index) return r
@@ -1336,7 +1336,7 @@ export const StepPanel = Html.component({
 					let n = 0
 					return groups.map((g) => g.filter(() => n++ !== message.index))
 				})
-			case "ChoseSample":
+			case "PickedSample":
 				return editable(p) && p.test?.samples?.options.some((o) => o.id === message.sample) === true
 					? $.emit(StepPanelEvents.RequestedSample({ id: p.id, sample: message.sample }))
 					: m
@@ -1536,7 +1536,7 @@ export const StepPanel = Html.component({
 								.value(text)
 								.onMount(ShowText({ value: text }))
 								.on("input", ({ value: next, selectionStart }) =>
-									StepPanelMessage.UpdatedField({ field: editor, text: next, caret: selectionStart, segment: i }),
+									StepPanelMessage.TypedField({ field: editor, text: next, caret: selectionStart, segment: i }),
 								)
 								.on("selectionchange", ({ selectionStart }) =>
 									StepPanelMessage.MovedCaret({ field: editor, caret: selectionStart, segment: i }),
@@ -1687,7 +1687,7 @@ export const StepPanel = Html.component({
 											h.select
 												.attrs({ "aria-label": t(h, "stepPanel.comparisonName", { name }), ...sx(fieldStyles.input, styles.ruleCell) })
 												.value(rule.op)
-												.on("change", ({ value: next }) => StepPanelMessage.ChoseOperator({ field: f.id, index: i, op: next }))
+												.on("change", ({ value: next }) => StepPanelMessage.PickedOperator({ field: f.id, index: i, op: next }))
 												.children(
 													rule.op === "" && h.option.key("").attrs({ value: "", disabled: "", selected: "" }).children(t(h, "stepPanel.chooseAComparison")),
 													...opOptions(),
@@ -1743,7 +1743,7 @@ export const StepPanel = Html.component({
 							h.input
 								.attrs({ type: "checkbox", "aria-describedby": described === "" ? undefined : described, ...sx(styles.box) })
 								.checked(f.value === "true")
-								.on("change", ({ checked }) => StepPanelMessage.SetField({ field: f.id, value: String(checked) })),
+								.on("change", ({ checked }) => StepPanelMessage.UpdatedField({ field: f.id, value: String(checked) })),
 							label,
 						),
 						customToggle,
@@ -1768,7 +1768,7 @@ export const StepPanel = Html.component({
 							})
 							.disabled(f.optionsStatus === "loading")
 							.value(f.value)
-							.on("change", ({ value: next }) => StepPanelMessage.SetField({ field: f.id, value: next }))
+							.on("change", ({ value: next }) => StepPanelMessage.UpdatedField({ field: f.id, value: next }))
 							.children(
 								f.value === "" &&
 									h.option
@@ -1898,8 +1898,8 @@ export const StepPanel = Html.component({
 				h.legend.attrs(sx(styles.sr)).children(t(h, "stepPanel.setup")),
 				catalog === undefined
 					? [
-							select("app", "App", p.app, (value) => StepPanelMessage.ChoseApp({ value })),
-							p.event !== undefined && select("event", "Event", p.event, (value) => StepPanelMessage.ChoseEvent({ value })),
+							select("app", "App", p.app, (value) => StepPanelMessage.PickedApp({ value })),
+							p.event !== undefined && select("event", "Event", p.event, (value) => StepPanelMessage.PickedEvent({ value })),
 						]
 					: choosing
 						? h.div.key("picker").attrs(sx(styles.pickerBox)).children(
@@ -1951,7 +1951,7 @@ export const StepPanel = Html.component({
 									h.span.attrs(sx(styles.labelText)).children(account.label ?? t(h, "stepPanel.account")),
 									h.span.attrs(sx(fieldStyles.hint)).children(account.placeholder ?? t(h, "stepPanel.noAccountsYetConnect")),
 								)
-							: select("account", "Account", account, (value) => StepPanelMessage.ChoseAccount({ value })),
+							: select("account", "Account", account, (value) => StepPanelMessage.PickedAccount({ value })),
 						account.reconnect !== undefined &&
 							h.div.attrs(sx(styles.reconnect)).children(
 								Callout(h, { tone: "warning" }, account.reconnect),
@@ -2021,7 +2021,7 @@ export const StepPanel = Html.component({
 									h.input
 										.attrs({ type: "radio", name: `${base}-sample`, value: o.id, ...sx(styles.radio) })
 										.checked(test.samples?.value === o.id)
-										.on("change", () => StepPanelMessage.ChoseSample({ sample: o.id })),
+										.on("change", () => StepPanelMessage.PickedSample({ sample: o.id })),
 									h.span.attrs(sx(styles.sampleText)).children(
 										o.label,
 										o.detail !== undefined && h.span.attrs(sx(styles.sampleDetail)).children(o.detail),

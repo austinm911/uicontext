@@ -117,7 +117,7 @@ export const TimeGridMessage = UiSchema.TaggedEnum({
 	FocusedCursor: {},
 	PressedEventKey: { occurrence: Schema.String, key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean },
 	PressedCursorKey: { key: Schema.String, shift: Schema.Boolean, alt: Schema.Boolean },
-	ChoseDate: { date: IsoDate },
+	PickedDate: { date: IsoDate },
 	PickedView: { view: TimeGridView },
 	ClickedDayHeader: { date: IsoDate },
 	ClickedAllDay: { date: IsoDate },
@@ -264,7 +264,7 @@ const TimeGridAgent = Agent.contract({
 	},
 	choices: (_model, props) => props.occurrences.map((o) => ({ value: o.id, label: o.title })),
 	actions: {
-		ChoseDate: { description: 'Show the period around a day, "YYYY-MM-DD"' },
+		PickedDate: { description: 'Show the period around a day, "YYYY-MM-DD"' },
 		PickedView: { description: "Show a day, 3 days, the work week or the week" },
 		ClickedEvent: {
 			description: "Open an event's details by its id",
@@ -1024,7 +1024,7 @@ export const TimeGrid = Html.component({
 				const index = days.indexOf(day) + horizontal
 				return landOn(days[index] ?? addDays(day, horizontal), Math.floor(top / step) * step, model.cursor.span)
 			},
-			ChoseDate: ({ date }) => goTo(date),
+			PickedDate: ({ date }) => goTo(date),
 			PickedView: ({ view }) => (view === props.view ? $.model : $.emit(TimeGridEvents.RequestedView({ view }))),
 			ClickedDayHeader: ({ date }) => (props.view === "day" ? goTo(date) : $.emit(TimeGridEvents.RequestedView({ view: "day" })).emit(TimeGridEvents.RequestedDate({ date }))),
 			ClickedAllDay: ({ date }) => (props.readOnly !== undefined ? $.model : $.emit(TimeGridEvents.RequestedCreate({ start: date, end: date, allDay: true }))),
@@ -1076,12 +1076,12 @@ export const TimeGrid = Html.component({
 			const toolbar = props.controls !== false && h.div.attrs(sx(styles.toolbar)).children(
 				h.h2.attrs({ id: titleId, ...sx(styles.title) }).children(periodTitle(days, localeOf(h, props.locale))),
 				h.div.attrs({ role: "group", "aria-label": t(h, "timeGrid.dates"), ...sx(styles.nav) }).children(
-					h.button.attrs({ type: "button", ...sx(styles.navButton, styles.today) }).on("click", TimeGridMessage.ChoseDate({ date: today })).children(t(h, "timeGrid.today2")),
+					h.button.attrs({ type: "button", ...sx(styles.navButton, styles.today) }).on("click", TimeGridMessage.PickedDate({ date: today })).children(t(h, "timeGrid.today2")),
 					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? t(h, "timeGrid.previousDay") : t(h, "timeGrid.previous"), ...sx(styles.navButton) })
-						.on("click", TimeGridMessage.ChoseDate({ date: addDays(props.date, -periodDays(props.view, narrow)) }))
+						.on("click", TimeGridMessage.PickedDate({ date: addDays(props.date, -periodDays(props.view, narrow)) }))
 						.children(chevron(h, "M10 3.5 5.5 8l4.5 4.5")),
 					h.button.attrs({ type: "button", "aria-label": narrow || props.view === "day" ? t(h, "timeGrid.nextDay") : t(h, "timeGrid.next"), ...sx(styles.navButton) })
-						.on("click", TimeGridMessage.ChoseDate({ date: addDays(props.date, periodDays(props.view, narrow)) }))
+						.on("click", TimeGridMessage.PickedDate({ date: addDays(props.date, periodDays(props.view, narrow)) }))
 						.children(chevron(h, "M6 3.5 10.5 8 6 12.5")),
 				),
 				h.div.attrs(sx(styles.views)).children(SegmentedControl(h, {
@@ -1106,7 +1106,7 @@ export const TimeGrid = Html.component({
 						"aria-label": `${dayName(withLocale(h, props), day)}${(day === today ? t(h, "timeGrid.today") : "")}`,
 						"aria-pressed": on ? "true" : "false",
 						...sx(styles.stripDay),
-					}).on("click", TimeGridMessage.ChoseDate({ date: day })).children(
+					}).on("click", TimeGridMessage.PickedDate({ date: day })).children(
 						h.span.attrs(sx(styles.weekdayName)).children(dayFormat(withLocale(h, props), { weekday: "narrow" }).format(d)),
 						h.span.attrs(sx(styles.dateNumber, day === today && styles.todayNumber, on && day !== today && styles.pickedNumber)).children(dayFormat(withLocale(h, props), { day: "numeric" }).format(d)),
 						h.span.attrs({ "aria-hidden": "true", ...sx(styles.stripDot, busyDays.has(day) && styles.stripDotOn) }),

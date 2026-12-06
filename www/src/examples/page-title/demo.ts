@@ -13,8 +13,8 @@ const styles = stylex.create({ frame: { inlineSize: "100%", paddingBlockEnd: spa
 
 const Message = UiSchema.TaggedEnum({
 	EditedTitle: { title: Schema.String },
-	ChoseIcon: { icon: Schema.NullOr(Schema.String) },
-	ChoseCover: { cover: Schema.NullOr(Schema.String) },
+	PickedIcon: { icon: Schema.NullOr(Schema.String) },
+	PickedCover: { cover: Schema.NullOr(Schema.String) },
 })
 
 export const NewPage = Html.component({
@@ -25,8 +25,8 @@ export const NewPage = Html.component({
 	init: () => ({ title: "Field research", icon: "🧭", cover: "gradient:meadow" }),
 	update: {
 		EditedTitle: ($, { title }) => $.evolve({ title }),
-		ChoseIcon: ($, { icon }) => $.evolve({ icon }),
-		ChoseCover: ($, { cover }) => $.evolve({ cover }),
+		PickedIcon: ($, { icon }) => $.evolve({ icon }),
+		PickedCover: ($, { cover }) => $.evolve({ cover }),
 	},
 	view: (h, { title, icon, cover }) =>
 		h.div.attrs(sx(styles.frame)).children(
@@ -34,8 +34,8 @@ export const NewPage = Html.component({
 				props: { id: "new-page", title, icon, cover },
 				onEmit: {
 					RequestedTitle: ({ title }) => Message.EditedTitle({ title }),
-					RequestedIcon: ({ icon }) => Message.ChoseIcon({ icon }),
-					RequestedCover: ({ cover }) => Message.ChoseCover({ cover }),
+					RequestedIcon: ({ icon }) => Message.PickedIcon({ icon }),
+					RequestedCover: ({ cover }) => Message.PickedCover({ cover }),
 				},
 			}),
 		),

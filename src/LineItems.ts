@@ -106,8 +106,8 @@ type Field = "description" | "quantity" | "price"
 
 // rows are by place in the list: the app's lines, with the empty drafts at their places
 const LineItemsMessage = UiSchema.TaggedEnum({
-	ChangedField: { row: Schema.Number, field: Schema.Literals(["description", "quantity", "price"]), text: Schema.String },
-	ChoseTax: { row: Schema.Number, rate: Schema.String },
+	UpdatedField: { row: Schema.Number, field: Schema.Literals(["description", "quantity", "price"]), text: Schema.String },
+	PickedTax: { row: Schema.Number, rate: Schema.String },
 	PressedEnter: { row: Schema.Number },
 	ClickedMove: { row: Schema.Number, by: Schema.Number },
 	ClickedRemove: { row: Schema.Number },
@@ -297,12 +297,12 @@ export const LineItems = Html.component({
 	// nothing in them yet, and each field's text as typed while it still reads as the app's line
 	init: () => ({ drafts: [], texts: {} }),
 	update: {
-		ChangedField: ($, { row, field, text }) => {
+		UpdatedField: ($, { row, field, text }) => {
 			const typed = (r: Row): Row => (field === "description" ? { ...r, description: text } : field === "quantity" ? { ...r, quantity: text } : { ...r, price: text })
 			const rows = rowsOf($.props, $.model).map((r, i) => (i === row ? typed(r) : r))
 			return $.evolve({ drafts: draftsOf(rows), texts: { ...$.model.texts, [textKey(row, field)]: text } }).emit(changed(rows))
 		},
-		ChoseTax: ($, { row, rate }) => {
+		PickedTax: ($, { row, rate }) => {
 			const rows = rowsOf($.props, $.model).map((r, i) => (i === row ? { ...r, tax: rate === "" ? null : Number(rate) } : r))
 			return $.evolve({ drafts: draftsOf(rows) }).emit(changed(rows))
 		},
@@ -369,23 +369,23 @@ export const LineItems = Html.component({
 							.ref(Description.at(String(i)))
 							.attrs({ "aria-label": t(h, "lineItems.descriptionLineN", { n }), placeholder: t(h, "lineItems.whatItSFor"), autocomplete: "off", enterkeyhint: "next" })
 							.value(row.description)
-							.on("input", ({ value }) => LineItemsMessage.ChangedField({ row: i, field: "description", text: value }))
+							.on("input", ({ value }) => LineItemsMessage.UpdatedField({ row: i, field: "description", text: value }))
 							.on("keydown", enter(i)),
 						Input(h, { size: "sm", invalid: qtyBad, style: styles.number })
 							.attrs({ "aria-label": t(h, "lineItems.quantityName", { name }), inputmode: "decimal", autocomplete: "off", enterkeyhint: "next" })
 							.value(row.quantity)
-							.on("input", ({ value }) => LineItemsMessage.ChangedField({ row: i, field: "quantity", text: value }))
+							.on("input", ({ value }) => LineItemsMessage.UpdatedField({ row: i, field: "quantity", text: value }))
 							.on("keydown", enter(i)),
 						Input(h, { size: "sm", invalid: priceBad, style: taxed ? styles.number : styles.numberToEnd })
 							.attrs({ "aria-label": t(h, "lineItems.unitPriceInCurrency", { currency, name }), inputmode: "decimal", placeholder: "0.00", autocomplete: "off", enterkeyhint: "next" })
 							.value(row.price)
-							.on("input", ({ value }) => LineItemsMessage.ChangedField({ row: i, field: "price", text: value }))
+							.on("input", ({ value }) => LineItemsMessage.UpdatedField({ row: i, field: "price", text: value }))
 							.on("keydown", enter(i)),
 						taxed
 							? Select(h, { size: "sm", style: styles.toEndNarrow })
 								.attrs({ "aria-label": t(h, "lineItems.taxName", { name }) })
 								.value(row.tax === null ? "" : String(row.tax))
-								.on("change", ({ value }) => LineItemsMessage.ChoseTax({ row: i, rate: value }))
+								.on("change", ({ value }) => LineItemsMessage.PickedTax({ row: i, rate: value }))
 								.children(
 									rates.includes(0) ? null : h.option.attrs({ value: "" }).children(t(h, "lineItems.noTax")),
 									rates.map((rate) => h.option.key(String(rate)).attrs({ value: String(rate) }).children(rate === 0 ? t(h, "lineItems.noTax") : pct(rate))),

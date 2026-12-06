@@ -35,7 +35,7 @@ const Issue = Schema.Struct({ id: Schema.String, title: Schema.String, priority:
 
 const Message = UiSchema.TaggedEnum({
 	ChangedMenu: { menu: ContextMenuState },
-	SetPriority: { issue: Schema.NullOr(Schema.String), priority: Schema.String },
+	PickedPriority: { issue: Schema.NullOr(Schema.String), priority: Schema.String },
 })
 
 // cards on a board: right-click one to change its priority without opening it
@@ -54,7 +54,7 @@ export const BoardCards = Html.component({
 	}),
 	update: {
 		ChangedMenu: ($, { menu }) => $.evolve({ menu }),
-		SetPriority: ($, { issue, priority }) => $.evolve({ issues: (list) => list.map((i) => (i.id === issue ? { ...i, priority } : i)) }),
+		PickedPriority: ($, { issue, priority }) => $.evolve({ issues: (list) => list.map((i) => (i.id === issue ? { ...i, priority } : i)) }),
 	},
 	view: (h, model) => {
 		const target = model.issues.find((i) => i.id === model.menu.target)
@@ -64,7 +64,7 @@ export const BoardCards = Html.component({
 			entries: [
 				{ _tag: "Radio", group: "priority", label: "Priority", value: target?.priority ?? null, options: priorities },
 			],
-			onSelect: (event, issue) => (event._tag === "RequestedPickRadio" ? Message.SetPriority({ issue, priority: event.value }) : undefined),
+			onSelect: (event, issue) => (event._tag === "RequestedPickRadio" ? Message.PickedPriority({ issue, priority: event.value }) : undefined),
 			view: (area) =>
 				h.div.attrs({ role: "list", "aria-label": "In progress", ...sx(styles.column) }).children(
 					model.issues.map((issue) =>

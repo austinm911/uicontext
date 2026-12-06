@@ -17,7 +17,7 @@ import { localeSource, t } from "./Locale.ts"
 //
 // The choices are the caller's: `onChange`, `onAllow` and `onDeny` ask, and the app keeps the answer.
 //
-//   PermissionList(h, { apps, onChange: (app, access) => Msg.ChangedAccess({ app, access }) })
+//   PermissionList(h, { apps, onChange: (app, access) => Msg.PickedAccess({ app, access }) })
 //   PermissionRequest(h, { agent: "Work", apps, state: "pending", onAllow: Msg.Allowed({ id }), onDeny: Msg.Denied({ id }) })
 
 export type AppAccess = "always" | "ask" | "never"

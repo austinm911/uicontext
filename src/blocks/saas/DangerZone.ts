@@ -43,7 +43,7 @@ export const DangerZoneMessage = UiSchema.TaggedEnum({
 	ClickedTransfer: {},
 	ClickedDelete: {},
 	ClosedDialog: {},
-	ChoseOwner: { owner: Schema.String },
+	PickedOwner: { owner: Schema.String },
 	UpdatedTyped: { typed: Schema.String },
 	ConfirmedTransfer: {},
 	ConfirmedDelete: {},
@@ -87,7 +87,7 @@ export const DangerZone = Html.component({
 		ClickedTransfer: ($) => $.evolve({ dialog: "transfer", owner: null, tried: false }),
 		ClickedDelete: ($) => $.evolve({ dialog: "delete", typed: "", tried: false }).run(HtmlCommand.focus(ConfirmInput, silent)),
 		ClosedDialog: ($) => $.evolve({ dialog: "none" }),
-		ChoseOwner: ($, { owner }) => $.evolve({ owner: owner === "" ? null : owner }),
+		PickedOwner: ($, { owner }) => $.evolve({ owner: owner === "" ? null : owner }),
 		UpdatedTyped: ($, { typed }) => $.evolve({ typed }),
 		ConfirmedTransfer: ($) =>
 			$.model.owner === null ? $.evolve({ tried: true }) : $.evolve({ dialog: "none" }).emit(DangerZoneEvents.RequestedTransfer({ owner: $.model.owner })),
@@ -154,7 +154,7 @@ export const DangerZone = Html.component({
 				children: [
 					DialogBody(h, [h.div.attrs(sx(styles.form)).children(
 						FormField(h, { id: "danger-owner", label: "New owner", ...errorOf(model.tried && model.owner === null ? "Choose who takes over." : undefined) }, (attrs) =>
-							Select(h).attrs({ ...attrs, name: "owner" }).on("change", ({ value }) => DangerZoneMessage.ChoseOwner({ owner: value })).children(
+							Select(h).attrs({ ...attrs, name: "owner" }).on("change", ({ value }) => DangerZoneMessage.PickedOwner({ owner: value })).children(
 								h.option.attrs({ value: "", selected: model.owner === null ? "" : undefined }).children("Choose an admin"),
 								props.admins.map((a) => h.option.key(a.id).attrs({ value: a.id, selected: a.id === model.owner ? "" : undefined }).children(`${a.name} (${a.email})`)),
 							),

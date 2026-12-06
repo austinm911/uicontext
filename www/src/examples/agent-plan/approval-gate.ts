@@ -17,7 +17,7 @@ export const example = {
 const scout: Actor = { id: "scout", name: "Scout", kind: "agent" }
 const ada: Actor = { id: "ada", name: "Ada Lovelace", kind: "person" }
 
-const Message = UiSchema.TaggedEnum({ ChoseDeploy: { choice: Schema.String } })
+const Message = UiSchema.TaggedEnum({ PickedDeploy: { choice: Schema.String } })
 
 const styles = stylex.create({ frame: { inlineSize: "min(100%, 38rem)" } })
 
@@ -29,7 +29,7 @@ export const GatedRun = Html.component({
 	init: () => ({ state: { _tag: "Pending" as const } }),
 	update: {
 		// the app records the answer; a real one would also resume the run
-		ChoseDeploy: ($, { choice }) => $.evolve({ state: { _tag: "Answered", choice, actor: ada, at: "2026-12-01T10:02:00Z" } }),
+		PickedDeploy: ($, { choice }) => $.evolve({ state: { _tag: "Answered", choice, actor: ada, at: "2026-12-01T10:02:00Z" } }),
 	},
 	view: (h, model) => {
 		const answered = model.state._tag === "Answered" ? model.state.choice : null
@@ -71,7 +71,7 @@ export const GatedRun = Html.component({
 									state: model.state,
 									timeZone: "UTC",
 								},
-								onEmit: { RequestedChoose: ({ choice }) => Message.ChoseDeploy({ choice }) },
+								onEmit: { RequestedPick: ({ choice }) => Message.PickedDeploy({ choice }) },
 							})
 						: undefined,
 			}),

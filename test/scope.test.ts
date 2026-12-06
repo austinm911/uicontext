@@ -90,18 +90,18 @@ describe("K-SCOPE", () => {
 			Effect.scoped(
 				Effect.gen(function* () {
 					const s = yield* Story.make(ScopeSetting, setting)
-					s.send(ScopeSettingMessage.ChoseValue({ value: "mention" })).emitted(
+					s.send(ScopeSettingMessage.PickedValue({ value: "mention" })).emitted(
 						ScopeSettingEvents.RequestedValue({ value: "mention" }),
 					)
-					s.send(ScopeSettingMessage.ChoseValue({ value: "awake" }))
-					s.send(ScopeSettingMessage.ChoseInherit())
+					s.send(ScopeSettingMessage.PickedValue({ value: "awake" }))
+					s.send(ScopeSettingMessage.PickedInherit())
 					const set = yield* Story.make(ScopeSetting, { ...setting, levels: [org, team, { ...channel, value: "mention" }] })
-					set.send(ScopeSettingMessage.ChoseInherit()).emitted(ScopeSettingEvents.RequestedInherit())
+					set.send(ScopeSettingMessage.PickedInherit()).emitted(ScopeSettingEvents.RequestedInherit())
 					const enforced = yield* Story.make(ScopeSetting, {
 						...setting,
 						levels: [{ ...org, enforced: true }, team, channel],
 					})
-					enforced.send(ScopeSettingMessage.ChoseValue({ value: "auto" }))
+					enforced.send(ScopeSettingMessage.PickedValue({ value: "auto" }))
 				}),
 			),
 		))
@@ -117,17 +117,17 @@ describe("K-SCOPE", () => {
 					setHere: false,
 					inherited: { value: "auto", from: "Engineering" },
 				})
-				expect(before.actions.map((a: { name: string }) => a.name)).toEqual(["ChoseValue"])
+				expect(before.actions.map((a: { name: string }) => a.name)).toEqual(["PickedValue"])
 				const locked = yield* act([
-					{ id: "participation", action: "ChoseValue", input: { value: "awake" }, target: { value: "auto", setHere: false } },
+					{ id: "participation", action: "PickedValue", input: { value: "awake" }, target: { value: "auto", setHere: false } },
 				])
 				expect(locked.results[0].error).toBe("Needs the Business plan")
 				const set = yield* act([
-					{ id: "participation", action: "ChoseValue", input: { value: "mention" }, target: { value: "auto", setHere: false } },
+					{ id: "participation", action: "PickedValue", input: { value: "mention" }, target: { value: "auto", setHere: false } },
 				])
 				expect(set.results[0].after).toMatchObject({ value: "mention", setHere: true, from: "#design" })
 				const back = yield* act([
-					{ id: "participation", action: "ChoseInherit", target: { value: "mention", setHere: true } },
+					{ id: "participation", action: "PickedInherit", target: { value: "mention", setHere: true } },
 				])
 				expect(back.results[0].after).toMatchObject({ value: "auto", setHere: false })
 			}),
@@ -138,7 +138,7 @@ describe("K-SCOPE", () => {
 			Effect.gen(function* () {
 				const { act } = yield* withAgent(Page, {}, { allow: ["ScopeSetting.*"] })
 				const refused = yield* act([
-					{ id: "participation", action: "ChoseValue", input: { value: "mention" }, target: { value: "auto", setHere: false } },
+					{ id: "participation", action: "PickedValue", input: { value: "mention" }, target: { value: "auto", setHere: false } },
 				])
 				expect(refused.results[0].error).toContain("needs a person to confirm")
 			}),

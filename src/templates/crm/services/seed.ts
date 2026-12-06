@@ -47,7 +47,7 @@ const titles = ["VP of Operations", "Head of Finance", "Chief Technology Officer
 	"Chief Operating Officer", "Office manager", "Head of People", "Controller", "Product manager", "Founder and CEO"]
 const products = ["platform rollout", "annual renewal", "pilot", "expansion", "analytics add-on", "multi-site license", "team plan",
 	"enterprise agreement", "onboarding package", "support upgrade"]
-const lostReasons = ["Chose another vendor", "No budget this year", "Timing: revisit next quarter", "Building it in-house", "Went quiet after the proposal"]
+const lostReasons = ["Went with another vendor", "No budget this year", "Timing: revisit next quarter", "Building it in-house", "Went quiet after the proposal"]
 const nextSteps = [
 	"Send the revised proposal", "Book the security review", "Call to confirm budget", "Demo for the finance team", "Get the order form signed",
 	"Share the rollout plan", "Intro to their IT lead", "Follow up on pricing questions", "Schedule the kickoff", "Send the case study",

@@ -92,7 +92,7 @@ export const Inbox = Native.component(InboxLogic).make({
 		return h.view.style(styles.root).children(
 			h.view.style(styles.tabs).children(
 				...VIEWS.map(([view, label]) =>
-					Pressable(h, { onPress: InboxCoreMessage.ChoseView({ view }) })
+					Pressable(h, { onPress: InboxCoreMessage.PickedView({ view }) })
 						.key(view)
 						.style({ ...styles.tab, ...(model.view === view ? styles.tabOn : {}) })
 						.prop("accessibilityState", { selected: model.view === view })

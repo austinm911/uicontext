@@ -34,7 +34,7 @@ describe("K-DELIVERABLE", () => {
 			expect(s.model.page).toBe(0)
 			s.send(DeliverableViewerMessage.PickedPage({ page: 1 }))
 			expect(s.model.page).toBe(1)
-			s.send(DeliverableViewerMessage.ChangedZoom({ zoom: "150" }))
+			s.send(DeliverableViewerMessage.PickedZoom({ zoom: "150" }))
 			expect(s.model.zoom).toBe("150")
 			s.send(DeliverableViewerMessage.ClickedDownload()).emitted(DeliverableViewerEvents.RequestedDownload({ id: "d" }))
 			s.send(DeliverableViewerMessage.ClickedExpand()).emitted(DeliverableViewerEvents.RequestedExpand({ id: "d", expanded: true }))

@@ -118,7 +118,7 @@ const InboxAgent = Agent.contract({
 	},
 	choices: (_model, props) => props.items.map((i) => ({ value: i.id, label: itemText(i) })),
 	actions: {
-		ChoseView: { description: "Show all, unread or snoozed rows" },
+		PickedView: { description: "Show all, unread or snoozed rows" },
 		ClickedOpen: {
 			description: "Open a row's object",
 			check: (_model, props, message: { readonly item: string }) =>
@@ -443,7 +443,7 @@ export const Inbox = Html.component(InboxLogic, { message: InboxBrowserMessage }
 					"aria-pressed": `${model.view === view}`,
 					...sx(styles.tab, model.view === view && styles.tabOn),
 				})
-				.on("click", InboxMessage.ChoseView({ view }))
+				.on("click", InboxMessage.PickedView({ view }))
 				.children(label, count > 0 && h.span.attrs(sx(styles.count)).children(formatNumber(count)))
 
 		const rowView = (item: InboxItem) => {

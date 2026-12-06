@@ -139,10 +139,10 @@ describe("K-AUDIT", () => {
 			Effect.scoped(
 				Effect.gen(function* () {
 					const s = yield* Story.make(AuditLog, { label: "Activity", entries, filters, selected: { kind: "session" }, hasMore: true })
-					s.send(AuditLogMessage.ChoseFilter({ filter: "who", value: "ben" })).emitted(
+					s.send(AuditLogMessage.PickedFilter({ filter: "who", value: "ben" })).emitted(
 						AuditLogEvents.RequestedFilters({ selected: { kind: "session", who: "ben" } }),
 					)
-					s.send(AuditLogMessage.ChoseFilter({ filter: "nope", value: "x" }))
+					s.send(AuditLogMessage.PickedFilter({ filter: "nope", value: "x" }))
 					s.send(AuditLogMessage.ClearedFilters()).emitted(AuditLogEvents.RequestedFilters({ selected: {} }))
 					s.send(AuditLogMessage.ClickedMore()).emitted(AuditLogEvents.RequestedMore())
 					s.send(AuditLogMessage.ClickedRowAction({ id: "e1" })).emitted(AuditLogEvents.RequestedRowAction({ id: "e1" }))
@@ -163,11 +163,11 @@ describe("K-AUDIT", () => {
 					result: "Approved by Ben",
 					rowAction: "End session",
 				})
-				const bad = yield* act([{ id: "audit", action: "ChoseFilter", input: { filter: "kind", value: "games" } }])
+				const bad = yield* act([{ id: "audit", action: "PickedFilter", input: { filter: "kind", value: "games" } }])
 				expect(bad.results[0].error).toBe("Kind has no option games.")
-				const filtered = yield* act([{ id: "audit", action: "ChoseFilter", input: { filter: "kind", value: "network" } }])
+				const filtered = yield* act([{ id: "audit", action: "PickedFilter", input: { filter: "kind", value: "network" } }])
 				expect(filtered.results[0].after.entries.map((e: { id: string }) => e.id)).toEqual(["e2"])
-				yield* act([{ id: "audit", action: "ChoseFilter", input: { filter: "kind", value: "" } }])
+				yield* act([{ id: "audit", action: "PickedFilter", input: { filter: "kind", value: "" } }])
 				const ended = yield* act([
 					{
 						id: "audit",

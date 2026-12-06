@@ -5,7 +5,7 @@ import { type SettingItem, SettingList } from "../../../../src/SettingList.ts"
 
 const Message = UiSchema.TaggedEnum({
 	SwitchedSetting: { id: Schema.String, on: Schema.Boolean },
-	ChoseSetting: { id: Schema.String, value: Schema.String },
+	PickedSetting: { id: Schema.String, value: Schema.String },
 })
 
 export const Notifications = (h: Html.H<typeof Message.Type>, items: ReadonlyArray<SettingItem>) =>
@@ -13,6 +13,6 @@ export const Notifications = (h: Html.H<typeof Message.Type>, items: ReadonlyArr
 		props: { label: "Notifications", items },
 		onEmit: {
 			RequestedSwitch: ({ id, on }) => Message.SwitchedSetting({ id, on }),
-			RequestedChoice: ({ id, value }) => Message.ChoseSetting({ id, value }),
+			RequestedChoice: ({ id, value }) => Message.PickedSetting({ id, value }),
 		},
 	})

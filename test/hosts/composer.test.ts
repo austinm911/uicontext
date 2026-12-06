@@ -18,9 +18,9 @@ const run = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>)
 describe("composer core", () => {
 	it("runs with no host: drafts, picks a mention, and sends it with who it mentions", () => {
 		const s = Story.start(ComposerLogic, composer)
-		s.send(ComposerMessage.ChangedDraft({ text: "@sc", caret: 3 })).emitted(ComposerEvents.RequestedDraft({ text: "@sc" }))
+		s.send(ComposerMessage.UpdatedDraft({ text: "@sc", caret: 3 })).emitted(ComposerEvents.RequestedDraft({ text: "@sc" }))
 		s.send(ComposerMessage.PressedMentionKey({ key: "Enter" })).emitted(ComposerEvents.RequestedDraft({ text: "@Scout " }))
-		s.send(ComposerMessage.ChangedDraft({ text: "@Scout recap", caret: 12 })).emitted(ComposerEvents.RequestedDraft({ text: "@Scout recap" }))
+		s.send(ComposerMessage.UpdatedDraft({ text: "@Scout recap", caret: 12 })).emitted(ComposerEvents.RequestedDraft({ text: "@Scout recap" }))
 		s.send(ComposerMessage.SubmittedDraft())
 		s.emitted(
 			ComposerEvents.RequestedSend({ text: "@Scout recap", mode: null, queued: false, mentions: [scout] }),

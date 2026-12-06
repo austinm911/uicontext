@@ -32,7 +32,7 @@ const Host = Html.component({
 				props: { id: "doc", label: "Page", blocks: model.blocks },
 				onEmit: {
 					RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }),
-					RequestedChooseCommand: () => undefined,
+					RequestedPickCommand: () => undefined,
 					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
 					RequestedOpenLink: () => undefined,
@@ -134,7 +134,7 @@ const TitledHost = Html.component({
 				props: { id: "plan-body", label: "Page", blocks: model.blocks, pageTitle: "plan" },
 				onEmit: {
 					RequestedChange: ({ blocks }) => HostMessage.Edited({ blocks }),
-					RequestedChooseCommand: () => undefined,
+					RequestedPickCommand: () => undefined,
 					RequestedQueryMention: () => undefined,
 					RequestedAction: () => undefined,
 					RequestedOpenLink: () => undefined,

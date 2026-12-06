@@ -113,7 +113,7 @@ export const Composer = OpenTui.component(ComposerLogic).make({
 						.placeholder(placeholder)
 						.value(model.draft)
 						.focused(focused && !blocked)
-						.on("input", ({ value }) => ComposerMessage.ChangedDraft({ text: value, caret: value.length, end: value.length })),
+						.on("input", ({ value }) => ComposerMessage.UpdatedDraft({ text: value, caret: value.length, end: value.length })),
 				),
 			h.box.key("status").style({ paddingX: 1 }).children(status),
 		)

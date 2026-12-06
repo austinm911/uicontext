@@ -10,7 +10,7 @@ import { space } from "../../../../src/tokens.stylex.ts"
 const styles = stylex.create({ form: { display: "grid", gap: space.xl, inlineSize: "min(100%, 26rem)" } })
 
 const Message = UiSchema.TaggedEnum({
-	ChangedQuery: { value: Schema.String },
+	UpdatedQuery: { value: Schema.String },
 	ClearedQuery: {},
 	ChangedSlug: { value: Schema.String },
 	ToggledKey: {},
@@ -31,7 +31,7 @@ export const WorkspaceSettings = Html.component({
 }).make({
 	init: () => ({ query: "", slug: "northwind", shown: false }),
 	update: {
-		ChangedQuery: ($, { value }) => $.evolve({ query: value }),
+		UpdatedQuery: ($, { value }) => $.evolve({ query: value }),
 		ClearedQuery: ($) => $.evolve({ query: "" }),
 		ChangedSlug: ($, { value }) => $.evolve({ slug: value }),
 		ToggledKey: ($) => $.evolve({ shown: (s) => !s }),
@@ -44,7 +44,7 @@ export const WorkspaceSettings = Html.component({
 				Input(h, { style: inAddons })
 					.attrs({ type: "search", placeholder: "Search settings", "aria-label": "Search settings" })
 					.value(model.query)
-					.on("input", ({ value }) => Message.ChangedQuery({ value })),
+					.on("input", ({ value }) => Message.UpdatedQuery({ value })),
 			),
 			FormField(h, { id: "slug", label: "Workspace URL", hint: "Letters, numbers and dashes." }, (field) =>
 				InputAddons(

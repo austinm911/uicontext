@@ -32,7 +32,7 @@ const TableSectionMessage = UiSchema.TaggedEnum({
 	CompletedAgentRun: { item: Schema.String, key: Schema.String },
 	RequestedActionTable: { action: Schema.String, items: Schema.Array(Schema.String) },
 	RequestedCreateTable: { group: Schema.optional(Schema.String) },
-	ChoseTableGrouping: { group: Schema.String },
+	PickedTableGrouping: { group: Schema.String },
 	ClickedShowAllFields: {},
 	ClickedTableLoading: {},
 	ClickedTableReadOnly: {},
@@ -364,7 +364,7 @@ export const DataGridSection = Html.component({
 				],
 				ran: group === undefined ? "Added a company at the end" : `Added a company in ${group === "" ? "the empty group" : group}`,
 			}),
-		ChoseTableGrouping: ($, { group }) => $.evolve({ view: (v) => ({ ...v, groupBy: group === "" ? null : group }) }),
+		PickedTableGrouping: ($, { group }) => $.evolve({ view: (v) => ({ ...v, groupBy: group === "" ? null : group }) }),
 		ClickedShowAllFields: ($) => $.evolve({ view: (v) => ({ ...v, hidden: [] }) }),
 		ClickedTableLoading: ($) => $.evolve({ loading: (l) => !l }),
 		ClickedTableReadOnly: ($) => $.evolve({ readOnly: (r) => !r }),
@@ -383,7 +383,7 @@ export const DataGridSection = Html.component({
 							{ value: "stage", label: "Stage" },
 							{ value: "owner", label: "Owner" },
 						],
-						onChange: (group) => TableSectionMessage.ChoseTableGrouping({ group }),
+						onChange: (group) => TableSectionMessage.PickedTableGrouping({ group }),
 					}),
 					model.view.hidden.length > 0 &&
 						Button(h, { size: "sm", emphasis: "ghost" })
