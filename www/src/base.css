@@ -980,7 +980,6 @@ html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
 .section-sub { max-width: 36rem; color: var(--muted); font-size: 1rem; line-height: 1.6; }
 .section-head { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
 .section-head > div { display: grid; gap: .5rem; }
-.app-grid-label { margin-top: 1.5rem; color: var(--muted); font-size: .875rem; font-weight: 500; }
 .app-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .app-card { display: grid; grid-template-rows: auto auto 1fr auto; height: 100%; border: 1px solid var(--line); border-radius: .875rem; overflow: clip; background: var(--surface); transition: border-color var(--fast) var(--ease), box-shadow 200ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .app-card:hover { border-color: var(--strong-line); box-shadow: var(--shadow-lift); } }

@@ -40,17 +40,6 @@ export const flagships: ReadonlyArray<LandingApp> = flagshipList.map(([slug, nam
 export const appName = (slug: string): string =>
 	flagshipList.find(([flagship]) => flagship === slug)?.[1] ?? starters[slug]?.title ?? slug
 
-/** Every other template, in the catalog's order. */
-/**
- * How a card's app comes to life. The grid's first two rows render their apps in full, to hydrate as
- * they near the viewport; the rest show a still of their first screen until then, which keeps the
- * page light. So does the hero's own app, which the page already shows in full.
- */
-export const cardWake = (app: LandingApp): "near" | "still" => {
-	const index = flagships.indexOf(app)
-	return index > 0 && index < 6 ? "near" : "still"
-}
-
 /**
  * Stills the page loads once it has loaded, from `stillHref`: the "More templates" cards, well below
  * the first screen. Their frames hold their size, so nothing moves when they arrive.
@@ -62,8 +51,9 @@ export const stillPath = (slug: string) => `/stills/${slug}`
 export const stillHref = (slug: string) => `${stillPath(slug)}.html`
 
 /** The apps whose cards show a still. */
-export const stillSlugs = (): ReadonlyArray<string> => [...flagships, ...moreApps].filter((app) => cardWake(app) === "still").map(({ slug }) => slug)
+export const stillSlugs = (): ReadonlyArray<string> => moreApps.map(({ slug }) => slug)
 
+/** Every other template, in the catalog's order. */
 export const moreApps: ReadonlyArray<LandingApp> = Object.values(starters)
 	.filter(({ slug }) => !flagships.some((app) => app.slug === slug))
 	.map(({ slug, title }) => appOf(slug, title, icons[slug] ?? "grid"))

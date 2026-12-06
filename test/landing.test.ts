@@ -17,13 +17,13 @@ const islandHtml = (html: string, id: string) => {
 const textOf = (html: string) => html.replace(/<[^>]+>/gu, " ").replace(/\s+/gu, " ").trim()
 
 describe("landing page", () => {
-	it("renders the hero's app and every app's card on the server", { timeout: 120_000 }, async () => {
+	it("renders the hero's app and every other template's card on the server", { timeout: 120_000 }, async () => {
 		// the build loads every app's code before it renders; so does this test, so the budget is the apps' own
 		await Promise.all([...flagships, ...moreApps].map((app) => templateRoot(app.slug).preload()))
 		const { html } = await Effect.runPromise(HtmlServer.renderToHtml(Landing, {}, { budget: "10 seconds" }))
 		const hero = islandHtml(html, `hero:${flagships[0]!.slug}`)
 		expect(textOf(hero)).toContain("New issue")
-		for (const app of [...flagships, ...moreApps]) {
+		for (const app of moreApps) {
 			const card = islandHtml(html, `card:${app.slug}`)
 			expect(card, app.slug).not.toContain("app-wait")
 			// the app with its sample data, not a loading state

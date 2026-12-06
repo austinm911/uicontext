@@ -45,7 +45,6 @@ export const docPages = [
 	{ href: agentsHref, label: "Coding agents" },
 	{ href: testingHref, label: "Testing" },
 	{ href: "/docs/canvas-model", label: "Canvas model" },
-	{ href: "/quality", label: "Quality" },
 	{ href: componentIndex, label: "Components" },
 ] as const
 
@@ -157,7 +156,7 @@ export function ComponentDocument<M>(h: Html.H<M>, item: CatalogItem): View.Cont
 	return h.article.attrs({ class: "doc-page component-document", "data-copy-page": "" }).children(
 		DocHeader(h, {
 			path: componentHref(item.slug),
-			trail: [{ href: componentIndex, label: "Components" }, { label: category?.title ?? "" }],
+			trail: [{ href: componentIndex, label: "Components" }, category === undefined ? { label: "" } : { href: `${componentIndex}#${category.id}`, label: category.title }],
 			title: item.title,
 			description: item.description,
 			after: [
