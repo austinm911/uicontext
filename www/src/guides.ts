@@ -93,16 +93,12 @@ export const intro: Guide = {
 			{ code: variantExample, label: "A variant, a token group and a slot" },
 			{ words: "Don't reach into a component with a selector, pass it a class name, or give it a style prop typed `Schema.Any`. The next update to its markup breaks the first. Joined StyleX classes lose their order. A style in props is compared by reference, so the piece redraws on every render. If none of the three fits, edit the component's source: it's yours." },
 		] },
-		{ id: "locale", title: "Locale", blocks: [
-			{ words: "Set the locale once, and every piece takes its language, formats, reading direction and labels from it." },
-			{ links: [{ href: "/docs/localization", label: "Localization" }] },
-		] },
 		{ id: "whats-inside", title: "What’s inside", blocks: [
 			{ terms: [
 				["Primitives", "Buttons, inputs, badges and alerts."],
 				["Components", "Whole features: a data grid, a board, a thread, run history."],
 				["Blocks", "Screens built from components: an issue detail, an assistant panel, a run inspector."],
-				["Templates", "Whole apps: an issue tracker, a doc workspace, a coding agent."],
+				["Templates", "Whole apps: a task manager, a CRM, a team chat."],
 			] },
 			{ links: [
 				{ href: "/docs/installation", label: "Installation", primary: true },
