@@ -5,6 +5,7 @@ import * as AgentConfirm from "../../src/agent/AgentConfirm.ts"
 import * as AgentPage from "../../src/agent/AgentPage.ts"
 import { allow, tasks } from "./agent.config.ts"
 import { pathForGalleryHash } from "./components.ts"
+import { movedPages } from "./pages.ts"
 import { Site, SiteRoute, preloadRoute } from "./Site.ts"
 import "./base.css"
 import "./quality.css"
@@ -17,6 +18,9 @@ if (!root || state === undefined) throw new Error("UiContext needs the server-re
 
 // Old gallery links (`/#button`) open the item's page.
 const galleryPath = location.pathname === "/" ? pathForGalleryHash(location.hash.slice(1)) : undefined
+// the host redirects moved pages; the dev server serves them, so the page goes on from here
+const moved = movedPages.find(([from]) => from === location.pathname.replace(/\/$/u, ""))
+if (moved !== undefined) location.replace(moved[1])
 
 // Every page is server-rendered (prerendered at build). Hydrate it with the props the server rendered
 // with, `Router.props` at the same URL, so each instance adopts its server Model and nodes. Load the

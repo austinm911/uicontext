@@ -408,10 +408,6 @@ const SiteNoDeps = Html.component({
 					),
 					h.nav.attrs({ "aria-label": "Footer", class: "site-footer-links" }).children(
 						h.div.children(
-							h.h2.children("Docs"),
-							docPages.map(({ href, label }) => h.a.key(href).attr("href", href).children(label)),
-						),
-						h.div.children(
 							h.h2.children("Project"),
 							h.a.attr("href", github).children("GitHub"),
 							h.a.attr("href", `${github}/blob/main/LICENSE`).children("MIT license"),

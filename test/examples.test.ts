@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { posix } from "node:path"
 import { describe, expect, it } from "vitest"
 import { catalog, whenInstead } from "../scripts/catalog.ts"
+import { itemGuides } from "../www/src/pages.ts"
 import { splitUsage } from "../www/src/exampleText.ts"
 import { exampleMetaOf } from "../www/examples.plugin.ts"
 
@@ -70,10 +71,11 @@ describe("the catalog", () => {
 	})
 
 	it("names, for every piece, the piece to use instead and when", () => {
-		for (const slug of slugs) {
+		// an item documented by a guide has no page to put the line on, nor is it one to point at
+		for (const slug of [...slugs].filter((slug) => !Object.hasOwn(itemGuides, slug))) {
 			const entry = whenInstead[slug]
 			expect(entry, `${slug} has no whenInstead`).toBeDefined()
-			expect(slugs.has(entry![0]), `${slug} points at ${entry![0]}`).toBe(true)
+			expect(slugs.has(entry![0]) && !Object.hasOwn(itemGuides, entry![0]), `${slug} points at ${entry![0]}`).toBe(true)
 		}
 	})
 

@@ -16,7 +16,7 @@ import { templateThemes } from "../../tokens/source.ts"
 import { patterns } from "./AiInterfaces.ts"
 import { checkedBy, kb, kindLabel, report, summary } from "./Quality.ts"
 import { blockUsage, sourceText, templateFiles } from "./BlockSource.ts"
-import { type CatalogItem, categories, componentOf, installCommand, sourceHref } from "./components.ts"
+import { type CatalogItem, categories, componentHref, componentOf, installCommand, itemGuides, sourceHref } from "./components.ts"
 import { type ContractSlug, contractOf } from "./ComponentContracts.ts"
 import { examplesOf, loadText } from "./examples/index.ts"
 import { displaySource, splitUsage } from "./exampleText.ts"
@@ -258,7 +258,7 @@ const insteadLine = (item: CatalogItem) => {
 /** A component in a list: its title linking to its twin, its install name, and what it's for. */
 const itemLine = (slug: string) => {
 	const item = componentOf(slug)
-	return `- ${mdLink(item?.title ?? slug, `/docs/components/${slug}`)} (${code(slug)})${item === undefined ? "" : `: ${words(item.description)}`}`
+	return `- ${mdLink(item?.title ?? slug, componentHref(slug))} (${code(slug)})${item === undefined ? "" : `: ${words(item.description)}`}`
 }
 
 const componentsTwin = () => {
@@ -309,18 +309,16 @@ const templateTwin = (slug: string) => {
 		"## Installation",
 		install(slug),
 		"It installs the whole app, with its pages, sample data and agent tools. Every file is yours to edit.",
-		["## Use it\n",
-			`1. **Run it.** Import ${code("main.ts")} in ${code("src/entry.ts")}, in place of your own app: ${code(`import "./ui/uicontext/components/templates/${dir}/main.ts"`)}. It starts the app with ${code("createApp")}. Inside an app that already routes, render ${code(entry)} instead. It brings its own router.`,
-			`2. **Connect your backend.** Every read and write goes through ${code(backend.service)} in ${code(backend.file)}. Implement it over your API and point ${code(`${backend.service}Live`)} at your Layer.`,
-			`3. **Make it yours.** Pages are one file per route. Delete the ones you don’t need, and the sample data in ${code(backend.sample)}.`,
-		].join("\n"),
+		["## Run it",
+			`Import ${code("main.ts")} in ${code("src/entry.ts")}, in place of your own app: ${code(`import "./ui/uicontext/components/templates/${dir}/main.ts"`)}. It starts the app with ${code("createApp")}. Inside an app that already routes, render ${code(entry)} instead. It brings its own router.`,
+		].join("\n\n"),
 		["## Screens", screens.map((screen) => `- **${screen.title}** (${code(screen.path)}): ${screen.description}`).join("\n")],
 		["## Where your backend plugs in",
 			`Pages never call a backend. They read through the queries in ${code("queries/")} and write through Commands. Both go through the ${code(backend.service)} service. Implement it in ${code(backend.file)}, then change one line:`,
 			fence(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes your Layer, such as\nexport const ${backend.service}Live = Layer.effect(${backend.service}, makeHttp${backend.service})`),
 			`To turn on sign-in, add ${code("auth: true")} in ${code("main.ts")} once your backend serves the session routes.`],
 		["## What to delete", remove.map((line) => `- ${line}`).join("\n"),
-			`To drop a screen, delete its file in ${code("pages/")} and its route in ${code("routes.ts")}. TypeScript flags any link left behind. The agent tools are in ${code("agent.ts")}.`],
+			`TypeScript flags any link left behind. The sample data is in ${code(backend.sample)}; the agent tools are in ${code("agent.ts")}.`],
 		pieces.length === 0 ? null : ["## Pieces", "The components its files import. Each installs with the template.",
 			pieces.map(itemLine).join("\n")],
 		["## Structure", `The template’s folder and the shared template files. Read any of them at ${repository}/tree/main/${templateSource(dir, "")}`, fence(fileTree(dir), "text")],
@@ -505,7 +503,7 @@ const llmsTxt = (parts: ReadonlyArray<{ readonly file: string; readonly title: s
 			link("Theme editor", "/themes/editor", pageAt("/themes/editor").description),
 		].join("\n")],
 		["## Themes", themeNames.map((name) => link(themeValues[name].label, `/themes/${name}`, themeValues[name].summary)).join("\n")],
-		...categories.map(({ title, items }) => [`## Components: ${title}`, items.map((item) => link(item.title, `/docs/components/${item.slug}`, item.description)).join("\n")].join("\n\n")),
+		...categories.map(({ title, items }) => [`## Components: ${title}`, items.filter((item) => !Object.hasOwn(itemGuides, item.slug)).map((item) => link(item.title, `/docs/components/${item.slug}`, item.description)).join("\n")].join("\n\n")),
 		["## App templates", Object.entries(starters).map(([slug, template]) => link(template.title, `/blocks/${slug}`, template.description)).join("\n")],
 		["## Blocks", Object.entries(blocks).map(([slug, block]) => link(block.title, `/blocks/${slug}`, block.description)).join("\n")],
 	)

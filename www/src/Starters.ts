@@ -165,11 +165,8 @@ export const StarterDetail = Html.component({
 					h.p.children("Installs the whole app, with its pages, sample data and agent tools. Every file is yours to edit."),
 					CommandBlock(h, installCommand(slug), `Copy install command for ${title}`),
 				),
-				h.ol.attr("class", "template-steps").children(
-					h.li.children(h.strong.children("Run it"), h.span.children("Import ", fileLink("main.ts"), " in ", h.code.children("src/entry.ts"), ", in place of your own app: ", h.code.children(`import "./ui/uicontext/components/templates/${dir}/main.ts"`), ". It starts the app with ", h.code.children("createApp"), ". Inside an app that already routes, render ", h.code.children(entry), " instead. It brings its own router.")),
-					h.li.children(h.strong.children("Connect your backend"), h.span.children("Every read and write goes through ", h.code.children(backend.service), " in ", fileLink(backend.file), ". Implement it over your API and point ", h.code.children(`${backend.service}Live`), " at your Layer.")),
-					h.li.children(h.strong.children("Make it yours"), h.span.children("Pages are one file per route. Delete the ones you don’t need, and the sample data in ", fileLink(backend.sample), ".")),
-				),
+				// the backend and what to delete have sections of their own below
+				h.p.attr("class", "template-run").children(h.strong.children("Run it. "), "Import ", fileLink("main.ts"), " in ", h.code.children("src/entry.ts"), ", in place of your own app: ", h.code.children(`import "./ui/uicontext/components/templates/${dir}/main.ts"`), ". It starts the app with ", h.code.children("createApp"), ". Inside an app that already routes, render ", h.code.children(entry), " instead. It brings its own router."),
 			),
 			h.section.attrs({ class: "template-section", "aria-labelledby": "template-screens" }).children(
 				h.h2.attr("id", "template-screens").children("Screens"),
@@ -189,7 +186,7 @@ export const StarterDetail = Html.component({
 				h.section.attrs({ class: "template-section", "aria-labelledby": "template-remove" }).children(
 					h.h2.attr("id", "template-remove").children("What to delete"),
 					h.ul.attr("class", "template-remove").children(remove.map((item) => h.li.key(item).children(item))),
-					h.p.children("To drop a screen, delete its file in ", h.code.children("pages/"), " and its route in ", fileLink("routes.ts"), ". TypeScript flags any link left behind. The agent tools are in ", fileLink("agent.ts"), "."),
+					h.p.children("TypeScript flags any link left behind. The sample data is in ", fileLink(backend.sample), "; the agent tools are in ", fileLink("agent.ts"), "."),
 				),
 			),
 		)
