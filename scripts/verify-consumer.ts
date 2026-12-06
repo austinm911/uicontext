@@ -43,6 +43,8 @@ type Case = {
 	examples?: string
 	/** a fresh app from the installation guide, showing a template or a piece's docs demo */
 	fresh?: { readonly template: string } | { readonly demo: string }
+	/** follow the Installation page's "Start a new app" steps as written, with npm */
+	guide?: true
 }
 type RegistryItem = { dependencies?: string[]; devDependencies?: string[]; registryDependencies?: string[]; files: Array<{ path: string; target: string }> }
 type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
@@ -89,12 +91,12 @@ const freshCases = (): ReadonlyArray<Case> => {
 	return [...templates, ...pieces.map((slug): Case => {
 		const uses = /uses: "([^"]+)"/u.exec(readFileSync(join(examplesDir, slug, "demo.ts"), "utf8"))?.[1]?.split(" ") ?? []
 		return { name: `fresh-${slug}`, items: ["app-setup", "app-bootstrap", slug, ...uses], fresh: { demo: slug } }
-	})]
+	}), { name: "installation-npm", items: [], guide: true }]
 }
 // App setup installs these at the app's root; everything else installs under src/ui/uicontext.
 const appTargets = new Set(["~/vite.config.ts", "~/tsconfig.uicontext.json", "~/src/base.css", "~/scripts/uicontext-lock.ts"])
 const examplesDir = join(root, "www/src/examples")
-const cases: ReadonlyArray<Case> = values.fresh ? shard(freshCases())
+const cases: ReadonlyArray<Case> = values.fresh ? (values.case === undefined ? shard(freshCases()) : freshCases().filter(({ name }) => name === values.case))
 	: values.template && values.items
 	? [{ name: "custom", template: resolve(values.template), items: values.items.split(",") }]
 	: values.case === undefined ? builtIn : builtIn.filter(({ name }) => name === values.case)
@@ -174,6 +176,11 @@ async function copyTemplate(source: string, target: string) {
 async function install(app: string, path: string, overwrite = false) {
 	const item = await json<RegistryItem>(path)
 	run(app, join(root, "node_modules/.bin/shadcn"), ["add", "--yes", ...(overwrite ? ["--overwrite"] : []), "--cwd", app, path])
+	await checkPins(app, item)
+}
+
+/** The item's packages are saved at its exact versions, and its files land where they belong. */
+async function checkPins(app: string, item: RegistryItem) {
 	const manifest = await json<Manifest>(join(app, "package.json"))
 	for (const group of ["dependencies", "devDependencies"] as const) {
 		for (const dependency of item[group] ?? []) {
@@ -268,11 +275,62 @@ async function writeFresh(app: string, fresh: NonNullable<Case["fresh"]>) {
 `)
 }
 
+type GuideBlock = { readonly words?: string; readonly command?: string; readonly code?: string; readonly label?: string }
+
+/**
+ * The Installation page's "Start a new app", step by step, with npm: its commands run (the registry
+ * addresses point at this build), its files are written, and its overrides merge into package.json.
+ * The fixture stands in for `npm create vite`, and already holds the page's index.html.
+ */
+async function followInstallation(app: string) {
+	const { installation } = await import("../www/src/guides.ts")
+	const steps = installation.sections.find(({ id }) => id === "new-app")?.blocks.flatMap((block) => "steps" in block ? block.steps : [])
+	assert(steps && steps.length > 0, "The Installation page has no new-app steps.")
+	const manifest = await json<Manifest & { packageManager?: string; overrides?: unknown }>(join(app, "package.json"))
+	delete manifest.packageManager
+	delete manifest.overrides
+	await writeFile(join(app, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`)
+	const items: string[] = []
+	for (const block of steps.flatMap(({ blocks }) => blocks as ReadonlyArray<GuideBlock>)) {
+		if (block.command !== undefined) {
+			const [tool, ...args] = block.command.split(" ")
+			if (block.command.startsWith("npm create") || tool === "cd" || block.command === "npm run dev") continue
+			if (tool === "npm") run(app, "npm", args)
+			else {
+				assert(tool === "npx" && args[0] === "shadcn@latest" && args[1] === "add", `Unknown command ${block.command}`)
+				const names = args.slice(2).map((address) => /^https:\/\/uicontext\.com\/r\/([a-z][a-z\d-]*)\.json$/u.exec(address)?.[1])
+				assert(names.every((name) => name !== undefined), `Unknown address in ${block.command}`)
+				run(app, join(root, "node_modules/.bin/shadcn"), ["add", "--yes", "--cwd", app, ...names.map(artifactPath)])
+				items.push(...names)
+			}
+		} else if (block.code !== undefined && block.label !== undefined) {
+			if (block.label === "the overrides") {
+				const current = await json<Record<string, unknown>>(join(app, "package.json"))
+				await writeFile(join(app, "package.json"), `${JSON.stringify({ ...current, ...JSON.parse(block.code) }, null, 2)}\n`)
+			} else if (block.label === "index.html") {
+				const page = await readFile(join(app, "index.html"), "utf8")
+				for (const line of block.code.split("\n").map((text) => text.trim()).filter((text) => text !== "" && !text.startsWith("<!--"))) {
+					assert(page.includes(line), `The fresh app's index.html lacks the page's line ${line}`)
+				}
+			} else if (/^[\w./-]+$/u.test(block.label)) await writeFile(join(app, block.label), `${block.code}\n`)
+		}
+	}
+	assert(existsSync(join(app, "package-lock.json")) && !existsSync(join(app, "bun.lock")), "npm did not install the app.")
+	for (const name of items) await checkPins(app, await json<RegistryItem>(artifactPath(name)))
+	await writeFile(join(app, "smoke.mjs"), `export async function run({ page }) {
+	await page.getByRole("heading", { name: "Hello" }).waitFor()
+	await page.waitForTimeout(1000)
+	return { journeys: [{ name: "the Installation page's app shows Hello", passed: true }] }
+}
+`)
+	return items
+}
+
 async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "broken-closure" | "blocked-css") {
 	const app = await realpath(await mkdtemp(join(tmpdir(), "uicontext-consumer-")))
 	try {
 		if (test.template) await copyTemplate(test.template, app)
-		else if (test.fresh) await copyTemplate(join(fixtures, "fresh"), app)
+		else if (test.fresh || test.guide) await copyTemplate(join(fixtures, "fresh"), app)
 		else {
 			await copyTemplate(join(fixtures, "common"), app)
 			await copyTemplate(join(fixtures, "cases", test.name), app)
@@ -281,9 +339,16 @@ async function verifyConsumer(test: Case, browser: Browser, mode: "regular" | "b
 		for (const name of ["effect", "@stylexjs/stylex"]) {
 			assert(!manifest.dependencies?.[name] && !manifest.devDependencies?.[name], `Template preinstalls ${name}`)
 		}
-		run(app, bun, ["install"])
 		// the app's package: the fixture itself, or one package of a workspace
 		const pkg = join(app, test.cwd ?? "")
+		if (test.guide) {
+			const items = await followInstallation(app)
+			await verifyLinks(app)
+			run(app, join(app, "node_modules/.bin/tsc"), ["--noEmit"])
+			run(app, join(app, "node_modules/.bin/vite"), ["build"])
+			return { ...await runBrowser(app, browser, false), items, setupSteps: ["Installation page with npm", "strict typecheck", "production build"] }
+		}
+		run(app, bun, ["install"])
 		if (test.platform) run(pkg, bun, ["add", "--dev", ...test.platform])
 		for (const name of test.items) {
 			let path = artifactPath(name)
