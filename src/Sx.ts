@@ -9,7 +9,15 @@ export type Style = StyleInput | StyleXStyles | Theme<VarGroup<Record<never, nev
 
 type StyleInput = Parameters<typeof stylex.attrs>[number]
 
-export type SxAttrs = { readonly class: string | undefined; readonly style: string | undefined }
+export type SxAttrs = {
+	readonly class: string | undefined
+	readonly style: string | undefined
+	/**
+	 * Development only: where each applied style was declared, `package:path:line`, `;`-separated.
+	 * StyleX's compiler writes it when `debug` is on, which it is by default in development.
+	 */
+	readonly "data-style-src"?: string | undefined
+}
 
 /** The custom property behind a StyleX var, for a mount that writes it: `var(--x1a2b)` → `--x1a2b`. */
 export const varName = (variable: string) => /var\((--[^,)\s]+)/u.exec(variable)?.[1] ?? variable
@@ -17,8 +25,8 @@ export const varName = (variable: string) => /var\((--[^,)\s]+)/u.exec(variable)
 /** Apply StyleX styles and themes to Effect UI's HTML builder. Later styles take precedence. */
 export const sx = (...styles: ReadonlyArray<Style>): SxAttrs => {
 	// every Style is a StyleInput at run time; the types differ only in how themes are written
-	const { class: className, style } = stylex.attrs(...(styles as ReadonlyArray<StyleInput>))
-	return { class: className, style }
+	const { class: className, style, "data-style-src": source } = stylex.attrs(...(styles as ReadonlyArray<StyleInput>))
+	return source === undefined ? { class: className, style } : { class: className, style, "data-style-src": source }
 }
 
 /**
