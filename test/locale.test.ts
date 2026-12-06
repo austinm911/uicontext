@@ -1,8 +1,9 @@
+import { readdirSync, readFileSync } from "node:fs"
 import { HtmlServer, Html } from "effect/ui/html"
 import { DirectionProvider } from "effect/ui/kit"
 import { Effect, Schema } from "effect"
 import { describe, expect, it } from "vitest"
-import { countLabel, directionOf, LocaleProvider, localeSource, t } from "../src/Locale.ts"
+import { countLabel, directionOf, labels, LocaleProvider, localeSource } from "../src/Locale.ts"
 import { de } from "../src/locale/de.ts"
 import { fr } from "../src/locale/fr.ts"
 import { es } from "../src/locale/es.ts"
@@ -93,7 +94,17 @@ describe("locale", () => {
 		expect(directionOf("de-DE")).toBe("ltr")
 	})
 
+	// the whole English table is for translations; a piece that imported it would ship every piece's words
+	it("leaves the whole English table to translations", () => {
+		const src = new URL("../src/", import.meta.url)
+		const importers = readdirSync(src, { recursive: true, encoding: "utf8" })
+			.filter((file) => file.endsWith(".ts") && !/^locale\/[a-z]{2}\.ts$/u.test(file))
+			.filter((file) => /from "[^"]*locale\/en\.ts"|from "\.\/en\.ts"/u.test(readFileSync(new URL(file, src), "utf8")))
+		expect(importers).toEqual([])
+	})
+
 	it("fills a label's placeholders, from the provider's text or the English", () => {
+		const { t } = labels(en)
 		const keys = Object.keys(en) as Array<keyof typeof en>
 		if (keys.length === 0) return
 		const key = keys[0]!
