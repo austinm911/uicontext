@@ -1407,6 +1407,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/treeSelect.ts"
         },
         {
+          "path": "src/locale/en/treeTable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/treeTable.ts"
+        },
+        {
           "path": "src/locale/en/treeView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treeView.ts"
@@ -2609,6 +2614,11 @@
           "path": "src/locale/en/treeSelect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treeSelect.ts"
+        },
+        {
+          "path": "src/locale/en/treeTable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/treeTable.ts"
         },
         {
           "path": "src/locale/en/treeView.ts",
@@ -3820,6 +3830,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/treeSelect.ts"
         },
         {
+          "path": "src/locale/en/treeTable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/treeTable.ts"
+        },
+        {
           "path": "src/locale/en/treeView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treeView.ts"
@@ -5027,6 +5042,11 @@
           "path": "src/locale/en/treeSelect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treeSelect.ts"
+        },
+        {
+          "path": "src/locale/en/treeTable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/treeTable.ts"
         },
         {
           "path": "src/locale/en/treeView.ts",
@@ -6241,6 +6261,11 @@
           "path": "src/locale/en/treeSelect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treeSelect.ts"
+        },
+        {
+          "path": "src/locale/en/treeTable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/treeTable.ts"
         },
         {
           "path": "src/locale/en/treeView.ts",
@@ -14535,6 +14560,7 @@
         "checkfu/uicontext/peek",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/toast",
+        "checkfu/uicontext/tree-table",
         "checkfu/uicontext/view-toolbar"
       ],
       "files": [
@@ -14619,11 +14645,6 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
-          "path": "src/grid.stylex.ts",
-          "type": "registry:file",
-          "target": "~/src/ui/uicontext/components/grid.stylex.ts"
-        },
-        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -14652,6 +14673,103 @@
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
+      "name": "tree-table",
+      "type": "registry:item",
+      "title": "Tree Table",
+      "description": "Rows with children that open in place, in columns that line up at every level, such as accounts, budgets or folders with sizes.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/IconStroke.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/IconStroke.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Slot.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Slot.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/TreeTable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TreeTable.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/grid.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/grid.stylex.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/en/treeTable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/treeTable.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/slot.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/slot.stylex.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        },
+        {
+          "path": "src/touch.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/touch.stylex.ts"
         }
       ]
     },
@@ -31605,6 +31723,11 @@
           "target": "~/src/ui/uicontext/components/TreeSelect.ts"
         },
         {
+          "path": "src/TreeTable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/TreeTable.ts"
+        },
+        {
           "path": "src/TreeView.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/TreeView.ts"
@@ -33223,6 +33346,11 @@
           "path": "src/locale/en/treeSelect.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/treeSelect.ts"
+        },
+        {
+          "path": "src/locale/en/treeTable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/treeTable.ts"
         },
         {
           "path": "src/locale/en/treeView.ts",
