@@ -25,6 +25,10 @@ const { t } = labels(appFrameLabels)
 //
 // A full frame adds `rail` (a WorkspaceRail, which carries the account instead of the sidebar),
 // `tabs` (a TabStrip), `status` (a StatusBar), and `panel` with `toggled` for ⌘.
+//
+// A section with `end: true` sits at the foot of the sidebar, above the account. `withoutSidebar`
+// leaves the sidebar out for a page that draws its own navigation, such as an app mounted inside
+// another app's frame: no brand, links, account or sidebar button, and ⌘B passes to the page.
 
 const narrow = "@container (max-width: 640px)"
 
@@ -95,6 +99,9 @@ const side = stylex.create({
 	body: { display: "flex", flexDirection: "column", gap: space.lg, flexGrow: 1, minHeight: 0, paddingInline: space.md, paddingBlock: space.md },
 	top: { display: "flex", flexDirection: "column", gap: space.xxs },
 	section: { display: "flex", flexDirection: "column", gap: space.xxs },
+	// the links fill the sidebar's height, so a group pinned to its end sits above the account
+	fill: { flexGrow: 1 },
+	end: { marginTop: "auto" },
 	label: { color: color.faint, fontSize: font.xs, fontWeight: 500, paddingInline: space.md, paddingBlock: space.xs },
 	link: {
 		display: "flex", alignItems: "center", gap: space.md, minWidth: 0, minHeight: density.control, paddingInline: space.md, borderRadius: corner.control,
@@ -199,6 +206,8 @@ export interface FrameSection {
 	/** shown above the links; leave it out for the top group */
 	readonly label?: string | undefined
 	readonly items: ReadonlyArray<FrameLink>
+	/** true: the group sits at the foot of the sidebar, above the account */
+	readonly end?: boolean | undefined
 }
 
 export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never, Status = never, Head = never, Side = never> {
@@ -216,6 +225,11 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	readonly sidebarHeader?: Head
 	/** in place of the route links: a list of records */
 	readonly sidebar?: Side
+	/**
+	 * true: no sidebar at all (no brand, links, account or button for it), for a page that draws its
+	 * own navigation, such as a mounted app; the rail, tabs, panel and status bar stay
+	 */
+	readonly withoutSidebar?: boolean | undefined
 	readonly main: Main
 	/** the main region's accessible name: the page or tab it shows */
 	readonly mainLabel?: string | undefined
@@ -279,16 +293,16 @@ export const AppFrame = <
 		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : event._tag === "RequestedTogglePanel" ? panel?.toggled : undefined),
 		slots: {
 			rail: options.rail,
-			sidebarHeader: options.sidebarHeader !== undefined ? options.sidebarHeader : h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
+			sidebarHeader: options.withoutSidebar === true ? undefined : options.sidebarHeader !== undefined ? options.sidebarHeader : h.a.attrs({ href: app.href, ...sx(side.brand) }).children(
 				h.span.attrs({ "aria-hidden": "true", ...sx(side.mark) }).children(app.mark),
 				h.span.attrs(sx(side.brandName)).children(app.name),
 			),
-			sidebar: h.div.attrs(sx(side.body)).children(
+			sidebar: options.withoutSidebar === true ? undefined : h.div.attrs(sx(side.body)).children(
 				options.sidebarTop !== undefined && h.div.attrs(sx(side.top)).children(options.sidebarTop),
 				options.sidebar !== undefined
 					? options.sidebar
-					: h.nav.attrs({ "aria-label": app.name, ...sx(side.top) }).children(
-						sections.map((section, index) => h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section)).children(
+					: h.nav.attrs({ "aria-label": app.name, ...sx(side.top, sections.some((section) => section.end === true) && side.fill) }).children(
+						sections.map((section, index) => h.div.key(section.label ?? `section-${index}`).attrs(sx(side.section, section.end === true && side.end)).children(
 							section.label !== undefined && h.span.attrs(sx(side.label)).children(section.label),
 							section.items.map(link),
 						)),

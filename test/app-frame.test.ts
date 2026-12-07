@@ -1,0 +1,84 @@
+import { UiSchema } from "effect/ui"
+import { Html } from "effect/ui/html"
+import { Effect, Schema } from "effect"
+import { describe, expect, it } from "vitest"
+import { AppFrame } from "../src/AppFrame.ts"
+import { run, ssr, withAgent } from "./kit-harness.ts"
+
+// AppFrame's sidebar options: a frame without a sidebar, for a page that draws its own navigation,
+// and a link group pinned to the sidebar's foot.
+
+const Message = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
+
+const Frame = Html.component({
+	name: "Frame",
+	props: Schema.Struct({ withoutSidebar: Schema.Boolean, pinned: Schema.Boolean }),
+	model: Schema.Struct({}),
+	message: Message,
+}).make({
+	init: () => ({}),
+	update: { Heard: ($) => $.model },
+	view: (h) =>
+		AppFrame(h, {
+			app: { name: "Northwind", mark: "N", href: "/" },
+			agentId: "frame",
+			sections: [
+				{ items: [{ id: "inbox", label: "Inbox", href: "/inbox" }] },
+				{ label: "Help", items: [{ id: "settings", label: "Settings", href: "/settings" }], end: h.props.pinned },
+			],
+			current: "inbox",
+			account: { name: "Ada Park", meta: "Owner" },
+			withoutSidebar: h.props.withoutSidebar,
+			rail: h.nav.attrs({ "aria-label": "Places" }).children(h.a.attrs({ href: "#home" }).children("Home")),
+			main: h.p.children("the page"),
+		}),
+})
+
+describe("AppFrame without a sidebar", () => {
+	it("draws the sidebar, its brand, links, account and button by default", async () => {
+		const html = await ssr(Frame, { withoutSidebar: false, pinned: false })
+		expect(html).toContain('data-shell-region="sidebar"')
+		expect(html).toMatch(/<nav[^>]*aria-label="Northwind"/u)
+		expect(html).toContain("Ada Park")
+		expect(html).toMatch(/aria-label="Hide [^"]*"/u)
+	})
+
+	it("draws no brand, links, account or sidebar button, and keeps the rail and the page", async () => {
+		const html = await ssr(Frame, { withoutSidebar: true, pinned: false })
+		expect(html).not.toContain('data-shell-region="sidebar"')
+		expect(html).not.toMatch(/<nav[^>]*aria-label="Northwind"/u)
+		expect(html).not.toContain("Inbox")
+		expect(html).not.toContain("Ada Park")
+		expect(html).not.toMatch(/aria-label="(Hide|Show) [^"]*"/u)
+		expect(html).toMatch(/<nav[^>]*aria-label="Places"/u)
+		expect(html).toContain("the page")
+	})
+
+	it("ignores a request to toggle a sidebar it doesn't draw", () =>
+		run(
+			Effect.gen(function* () {
+				const { act, snapshot } = yield* withAgent(Frame, { withoutSidebar: true, pinned: false }, { allow: ["AppShell.*"] })
+				const before = (yield* snapshot("frame")).state
+				yield* act([{ id: "frame", action: "RequestedToggleSidebar" }])
+				expect((yield* snapshot("frame")).state).toEqual(before)
+			}),
+		))
+})
+
+describe("AppFrame's pinned link group", () => {
+	it("draws the groups in order, with only the pinned group's styles changed", async () => {
+		const plain = await ssr(Frame, { withoutSidebar: false, pinned: false })
+		const pinned = await ssr(Frame, { withoutSidebar: false, pinned: true })
+		// the pinned group still follows the others and comes before the account
+		for (const html of [plain, pinned]) {
+			expect(html.indexOf("Inbox")).toBeLessThan(html.indexOf("Settings"))
+			expect(html.indexOf("Settings")).toBeLessThan(html.indexOf("Ada Park"))
+		}
+		const classOf = (html: string, pattern: RegExp) => pattern.exec(html)?.[1]
+		const nav = /<nav[^>]*aria-label="Northwind"[^>]*class="([^"]*)"|<nav[^>]*class="([^"]*)"[^>]*aria-label="Northwind"/u
+		const navClass = (html: string) => { const m = nav.exec(html); return m?.[1] ?? m?.[2] }
+		expect(navClass(pinned)).not.toBe(navClass(plain))
+		const help = /<div[^>]*class="([^"]*)"[^>]*><span[^>]*>Help<\/span>/u
+		expect(classOf(pinned, help)).not.toBe(classOf(plain, help))
+	})
+})
