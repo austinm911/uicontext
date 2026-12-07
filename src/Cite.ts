@@ -167,15 +167,17 @@ const styles = stylex.create({
 		// shown while its chip is hovered or focused, unless Escape dismissed it (`DismissCard`)
 		// hidden, it takes no room, so a card near the edge never makes its container scroll sideways
 		display: { default: "none", [stylex.when.ancestor(shownHover, citeHost)]: { default: null, "@media (hover: hover) and (pointer: fine)": "block" }, [stylex.when.ancestor(shownFocus, citeHost)]: "block" },
+		// the null keys emit no CSS: they give both branches the same keys, so TypeScript doesn't add
+		// `?: undefined` members that StyleX's types reject in apps without exactOptionalPropertyTypes
 		opacity: {
 			default: 0,
-			[stylex.when.ancestor(shownHover, citeHost)]: { default: null, "@media (hover: hover) and (pointer: fine)": { default: 1, "@starting-style": 0 } },
-			[stylex.when.ancestor(shownFocus, citeHost)]: { default: 1, "@starting-style": 0 },
+			[stylex.when.ancestor(shownHover, citeHost)]: { default: null, "@media (hover: hover) and (pointer: fine)": { default: 1, "@starting-style": 0 }, "@starting-style": null },
+			[stylex.when.ancestor(shownFocus, citeHost)]: { default: 1, "@media (hover: hover) and (pointer: fine)": null, "@starting-style": 0 },
 		},
 		translate: {
 			default: "0 2px",
-			[stylex.when.ancestor(shownHover, citeHost)]: { default: null, "@media (hover: hover) and (pointer: fine)": { default: "0 0", "@starting-style": "0 2px" } },
-			[stylex.when.ancestor(shownFocus, citeHost)]: { default: "0 0", "@starting-style": "0 2px" },
+			[stylex.when.ancestor(shownHover, citeHost)]: { default: null, "@media (hover: hover) and (pointer: fine)": { default: "0 0", "@starting-style": "0 2px" }, "@starting-style": null },
+			[stylex.when.ancestor(shownFocus, citeHost)]: { default: "0 0", "@media (hover: hover) and (pointer: fine)": null, "@starting-style": "0 2px" },
 		},
 		transitionProperty: "opacity, translate, display",
 		transitionBehavior: "allow-discrete",
