@@ -178,6 +178,7 @@ export const StarterDetail = Html.component({
 					h.p.children("Pages never call a backend. They read through the queries in ", h.code.children("queries/"), " and write through Commands. Both go through the ", h.code.children(backend.service), " service. Implement it in ", fileLink(backend.file), ", then change one line:"),
 					h.pre.attr("class", "block-code template-snippet").children(h.code.children(`export const ${backend.service}Live = ${backend.service}.sample\n// becomes your Layer, such as\nexport const ${backend.service}Live = Layer.effect(${backend.service}, makeHttp${backend.service})`)),
 					h.p.children("Every page shares one instance. To turn on sign-in, add ", h.code.children("auth: true"), " in ", fileLink("main.ts"), " once your backend serves the session routes."),
+					h.p.children("The template's clock starts at the sample data's time. With real data, provide ", h.code.children("Layer.succeed(ClockOffset, 0)"), " from ", h.code.children("shared/clock.ts"), " beside your Layer, and pages, services and relative times run on real time."),
 				),
 				h.section.attrs({ class: "template-section", "aria-labelledby": "template-remove" }).children(
 					h.h2.attr("id", "template-remove").children("What to delete"),

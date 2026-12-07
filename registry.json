@@ -40450,6 +40450,7 @@
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/radio-group",
         "checkfu/uicontext/rating",
+        "checkfu/uicontext/review-summary",
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/sheet",
         "checkfu/uicontext/skeleton",
