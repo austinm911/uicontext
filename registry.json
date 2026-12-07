@@ -54255,6 +54255,11 @@
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
         },
         {
+          "path": "src/Inbox.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Inbox.core.ts"
+        },
+        {
           "path": "src/RequestNonce.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RequestNonce.ts"
@@ -54355,6 +54360,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
+          "path": "src/locale/en/inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/inbox.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -54423,6 +54433,16 @@
           "path": "src/native/Icon.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Inbox.ts"
+        },
+        {
+          "path": "src/native/Progress.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Progress.ts"
         },
         {
           "path": "src/native/SegmentedControl.ts",
@@ -54510,6 +54530,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/main.ts"
         },
         {
+          "path": "src/templates/issue-tracker/native/screens/Inbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Inbox.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/native/screens/Issue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Issue.ts"
@@ -54525,6 +54550,21 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/NewIssue.ts"
         },
         {
+          "path": "src/templates/issue-tracker/native/screens/Plans.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Plans.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Triage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Triage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/rows.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/rows.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/queries/GetIssue.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/GetIssue.ts"
@@ -54538,6 +54578,11 @@
           "path": "src/templates/issue-tracker/queries/ListIssues.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListIssues.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/queries/ListNotifications.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/queries/ListNotifications.ts"
         },
         {
           "path": "src/templates/issue-tracker/queries/ListViews.ts",
