@@ -33047,6 +33047,11 @@
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
         },
         {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
           "path": "src/domain/Schedule.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Schedule.ts"
@@ -35040,6 +35045,11 @@
           "path": "src/domain/Run.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Run.ts"
+        },
+        {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
           "path": "src/domain/Schedule.ts",
@@ -44706,6 +44716,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -45027,6 +45042,11 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
           "path": "src/tokens.stylex.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
@@ -45149,6 +45169,11 @@
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
         },
         {
           "path": "src/tokens.stylex.ts",
@@ -47134,6 +47159,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
           "path": "src/Spoken.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Spoken.ts"
@@ -47199,6 +47229,11 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -47219,9 +47254,19 @@
           "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
           "path": "src/templates/saas-dashboard/App.ts",
@@ -47352,6 +47397,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",
@@ -49202,6 +49252,11 @@
           "target": "~/src/ui/uicontext/components/Emit.ts"
         },
         {
+          "path": "src/Members.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Members.core.ts"
+        },
+        {
           "path": "src/Sx.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Sx.ts"
@@ -49252,6 +49307,11 @@
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
         },
         {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -49262,9 +49322,19 @@
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
         },
         {
+          "path": "src/domain/Saas.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Saas.ts"
+        },
+        {
           "path": "src/domain/Time.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
         },
         {
           "path": "src/templates/analytics/App.ts",
@@ -49400,6 +49470,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         },
         {
           "path": "src/themes.stylex.ts",
