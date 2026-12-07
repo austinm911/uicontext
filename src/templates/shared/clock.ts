@@ -1,5 +1,5 @@
 import { Subscription } from "effect/ui"
-import { Clock, Effect, Stream } from "effect"
+import { Clock, Context, Effect, Stream } from "effect"
 import { formatRelative, formatTime, readerTimeZone } from "../../domain/Time.ts"
 
 // Time in a template stays pure: `update` and `view` read `model.now`, never the system clock. The
@@ -19,10 +19,16 @@ const offset = Date.parse(sampleNow) - Date.now()
 export const sampleMillis = (): number => Date.now() + offset
 
 /**
+ * How far a template's clock runs from the real one, in milliseconds: the sample's offset by default.
+ * A host that serves a template real data provides 0, so its pages, services and ticks read real time.
+ */
+export const ClockOffset: Context.Reference<number> = Context.Reference<number>("templates/ClockOffset", { defaultValue: () => offset })
+
+/**
  * The sample time from the Effect clock, so services read the same time as the page and tests can
  * still move time with a test clock.
  */
-export const sampleClock: Effect.Effect<number> = Effect.map(Clock.currentTimeMillis, (ms) => ms + offset)
+export const sampleClock: Effect.Effect<number> = Effect.flatMap(ClockOffset, (by) => Effect.map(Clock.currentTimeMillis, (ms) => ms + by))
 
 /** When the page loaded the template: the clock's first reading. */
 export const clockStart: string = new Date(sampleMillis()).toISOString()
@@ -46,10 +52,10 @@ export const since = (iso: string, now: string, locale = "en-US"): string => {
 	return "just now"
 }
 
-/** Sends the sample time, as an ISO string, every 15 seconds. */
+/** Sends the template's time, as an ISO string, at once and then every 15 seconds. */
 export const clock = <M>(ticked: (now: string) => M) =>
 	Subscription.make("template-clock", null, () =>
-		Stream.tick("15 seconds").pipe(Stream.mapEffect(() => Effect.sync(() => ticked(new Date(sampleMillis()).toISOString())))),
+		Stream.tick("15 seconds").pipe(Stream.mapEffect(() => Effect.map(sampleClock, (ms) => ticked(new Date(ms).toISOString())))),
 	)
 
 /**
