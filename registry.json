@@ -41270,14 +41270,16 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
-      ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
           "path": "src/Channel.core.ts",
@@ -41315,6 +41317,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -41328,6 +41335,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -41961,14 +41973,16 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
-      ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
           "path": "src/Conversation.core.ts",
@@ -42001,6 +42015,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -42009,6 +42028,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -42215,14 +42239,16 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
-      ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
           "path": "src/Channel.core.ts",
@@ -42260,6 +42286,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -42273,6 +42304,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -42474,14 +42510,16 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
-      ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
           "path": "src/Channel.core.ts",
@@ -42534,6 +42572,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -42547,6 +42590,11 @@
           "path": "src/domain/Permission.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Permission.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -44498,9 +44546,6 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/chart-foundations"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -44511,6 +44556,21 @@
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
         },
         {
           "path": "src/charts/Shapes.ts",
@@ -44710,14 +44770,16 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
-      ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
         },
         {
           "path": "src/Conversation.core.ts",
@@ -44740,6 +44802,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Message.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Message.ts"
@@ -44748,6 +44815,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
           "path": "src/domain/Run.ts",
@@ -44830,14 +44902,16 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/chart-foundations"
-      ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -49112,9 +49186,6 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/chart-foundations"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -49125,6 +49196,21 @@
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
         },
         {
           "path": "src/charts/Shapes.ts",
@@ -49212,9 +49298,6 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/chart-foundations"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -49225,6 +49308,21 @@
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
         },
         {
           "path": "src/charts/Shapes.ts",
@@ -49312,9 +49410,6 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/chart-foundations"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -49325,6 +49420,21 @@
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
         },
         {
           "path": "src/charts/Shapes.ts",
@@ -49412,9 +49522,6 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/chart-foundations"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -49425,6 +49532,21 @@
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
         },
         {
           "path": "src/charts/Shapes.ts",
@@ -49512,9 +49634,6 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/chart-foundations"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -49525,6 +49644,21 @@
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
         },
         {
           "path": "src/charts/Shapes.ts",
@@ -49622,9 +49756,6 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/chart-foundations"
-      ],
       "files": [
         {
           "path": "LICENSE",
@@ -49635,6 +49766,21 @@
           "path": "src/charts/ChartLayout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
         },
         {
           "path": "src/charts/Shapes.ts",
@@ -49732,14 +49878,26 @@
         "@effect/ui-native@4.2.0",
         "effect@4.2.0"
       ],
-      "registryDependencies": [
-        "checkfu/uicontext/document-blocks"
-      ],
       "files": [
         {
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
         },
         {
           "path": "src/icons/paths.ts",
