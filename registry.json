@@ -63303,6 +63303,11 @@
           "target": "~/src/ui/uicontext/components/templates/storefront/components/shop.stylex.ts"
         },
         {
+          "path": "src/templates/storefront/domain/Filters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Filters.ts"
+        },
+        {
           "path": "src/templates/storefront/domain/Shop.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/storefront/domain/Shop.ts"
@@ -71102,6 +71107,16 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/Menu.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
           "path": "src/Toast.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
@@ -71150,6 +71165,11 @@
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/checkboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
         },
         {
           "path": "src/locale/en/chip.ts",
@@ -71227,6 +71247,16 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CheckboxGroup.ts"
+        },
+        {
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
@@ -71255,6 +71285,11 @@
           "path": "src/native/Layout.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Layout.ts"
+        },
+        {
+          "path": "src/native/Menu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Menu.ts"
         },
         {
           "path": "src/native/NumberInput.ts",
@@ -71325,6 +71360,11 @@
           "path": "src/templates/shared/sample.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/sample.ts"
+        },
+        {
+          "path": "src/templates/storefront/domain/Filters.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/storefront/domain/Filters.ts"
         },
         {
           "path": "src/templates/storefront/domain/Shop.ts",
