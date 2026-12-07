@@ -64468,6 +64468,7 @@
         "checkfu/uicontext/computer",
         "checkfu/uicontext/connections",
         "checkfu/uicontext/conversation-viewport",
+        "checkfu/uicontext/dialog",
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/input",
         "checkfu/uicontext/locale",
@@ -64475,6 +64476,7 @@
         "checkfu/uicontext/memory",
         "checkfu/uicontext/messaging",
         "checkfu/uicontext/persona-avatar",
+        "checkfu/uicontext/public-link",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/question",
         "checkfu/uicontext/routines",
@@ -64673,6 +64675,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/groups/NewGroupPage.ts"
         },
         {
+          "path": "src/templates/bot-console/pages/kept/PagesPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/kept/PagesPage.ts"
+        },
+        {
           "path": "src/templates/bot-console/pages/new/NewBotPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/new/NewBotPage.ts"
@@ -64691,6 +64698,11 @@
           "path": "src/templates/bot-console/queries/ListMemory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListMemory.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ListPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListPages.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ListSkills.ts",
@@ -73349,9 +73361,19 @@
           "target": "~/src/ui/uicontext/components/Ask.core.ts"
         },
         {
+          "path": "src/Blocks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Blocks.ts"
+        },
+        {
           "path": "src/Composer.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Composer.core.ts"
+        },
+        {
+          "path": "src/CopyButton.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
           "path": "src/Emit.ts",
@@ -73377,6 +73399,11 @@
           "path": "src/Menu.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Menu.core.ts"
+        },
+        {
+          "path": "src/PublicLink.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/PublicLink.core.ts"
         },
         {
           "path": "src/RequestNonce.ts",
@@ -73419,6 +73446,11 @@
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
           "path": "src/domain/Memory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Memory.ts"
@@ -73447,6 +73479,16 @@
           "path": "src/domain/Question.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Question.ts"
+        },
+        {
+          "path": "src/domain/Record.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Record.ts"
+        },
+        {
+          "path": "src/domain/RecordChartConfig.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/RecordChartConfig.ts"
         },
         {
           "path": "src/domain/Rejection.ts",
@@ -73524,6 +73566,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/composer.ts"
         },
         {
+          "path": "src/locale/en/copyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/copyButton.ts"
+        },
+        {
           "path": "src/locale/en/count.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
@@ -73547,6 +73594,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/publicLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/publicLink.ts"
         },
         {
           "path": "src/locale/en/queryView.ts",
@@ -73629,6 +73681,11 @@
           "target": "~/src/ui/uicontext/components/native/Composer.ts"
         },
         {
+          "path": "src/native/CopyButton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CopyButton.ts"
+        },
+        {
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
@@ -73672,6 +73729,16 @@
           "path": "src/native/Persona.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Persona.ts"
+        },
+        {
+          "path": "src/native/Prose.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/PublicLink.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/PublicLink.ts"
         },
         {
           "path": "src/native/QueryView.ts",
@@ -73774,6 +73841,11 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/NewBot.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Pages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Pages.ts"
+        },
+        {
           "path": "src/templates/bot-console/native/screens/ReportScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/ReportScreen.ts"
@@ -73792,6 +73864,11 @@
           "path": "src/templates/bot-console/queries/ListMemory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListMemory.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/ListPages.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListPages.ts"
         },
         {
           "path": "src/templates/bot-console/queries/ListSkills.ts",
