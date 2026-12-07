@@ -24455,6 +24455,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Activity.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Activity.core.ts"
+        },
+        {
           "path": "src/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Activity.ts"
@@ -36856,6 +36861,11 @@
           "target": "~/src/ui/uicontext/components/ActionToolbar.ts"
         },
         {
+          "path": "src/Activity.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Activity.core.ts"
+        },
+        {
           "path": "src/Activity.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Activity.ts"
@@ -43884,6 +43894,164 @@
           "path": "src/native/Switch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Switch.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "activity-feed-core",
+      "type": "registry:item",
+      "title": "Activity Feed core",
+      "description": "The activity feed's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Activity.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Activity.core.ts"
+        },
+        {
+          "path": "src/domain/Activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Activity.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        }
+      ]
+    },
+    {
+      "name": "activity-feed-native",
+      "type": "registry:item",
+      "title": "Activity Feed on a phone",
+      "description": "The activity feed on a phone: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Activity.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Activity.core.ts"
+        },
+        {
+          "path": "src/domain/Activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Activity.ts"
+        },
+        {
+          "path": "src/domain/Actor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/domain/Glyph.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Glyph.ts"
+        },
+        {
+          "path": "src/domain/Time.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Time.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/activity.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Activity.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Activity.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
         },
         {
           "path": "src/native/Theme.ts",
