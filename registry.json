@@ -28382,6 +28382,11 @@
           "target": "~/src/ui/uicontext/components/agent/Agent.ts"
         },
         {
+          "path": "src/domain/Deliverable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -32769,6 +32774,11 @@
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
         },
         {
+          "path": "src/domain/Deliverable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
+        },
+        {
           "path": "src/domain/Format.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Format.ts"
@@ -34672,6 +34682,11 @@
           "path": "src/domain/Comment.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Comment.ts"
+        },
+        {
+          "path": "src/domain/Deliverable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
         },
         {
           "path": "src/domain/Format.ts",
@@ -49610,6 +49625,11 @@
           "path": "src/domain/Approval.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
+          "path": "src/domain/Deliverable.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Deliverable.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
