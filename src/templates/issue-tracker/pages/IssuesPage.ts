@@ -310,7 +310,7 @@ export const IssuesPageNoDeps = Html.component({
 			const views = inScope(AsyncResult.getOrElse($.queries.views, () => []), $.props.scope)
 			const config = draftOf($.model, $.props) ?? savedView(views, $.props.view)?.view
 			const grouped = group !== undefined && config?.groupBy != null ? { [config.groupBy]: group === "" ? null : group } : {}
-			const team = $.props.scope._tag === "Team" ? { team: $.props.scope.team } : {}
+			const team: Record<string, Value> = $.props.scope._tag === "Team" ? { team: $.props.scope.team } : {}
 			return $.emit(PageEvents.RequestedCreate({ values: { ...team, ...grouped, ...values } }))
 		},
 		PressedMoveKey: ($) => $.evolve({ focusAsked: (n) => n + 1 }),
