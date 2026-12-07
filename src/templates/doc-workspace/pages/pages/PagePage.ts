@@ -56,6 +56,7 @@ import { pageTemplates, templateBlocks } from "../../domain/Templates.ts"
 import { GetPage } from "../../queries/GetPage.ts"
 import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadDocs } from "../../queries/ReloadDocs.ts"
+import { DuplicatePage, PagesSidebarMessage, TrashPage } from "../../components/PagesSidebar.ts"
 import { DocWorkspaceRoute, homeHref, pageHref, pageRoute, SIDEBAR, teamspaceHref } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { formatCount } from "../../../../domain/Format.ts"
@@ -94,6 +95,7 @@ export const PagePageMessage = UiSchema.TaggedEnum({
 	PickedTemplate: { template: Schema.String },
 	ClickedFavorite: {},
 	PickedPageMenu: { value: Schema.String },
+	TrashedPage: { next: Schema.NullOr(Schema.String) },
 	OpenedWikiPage: { page: Schema.String },
 	// panels
 	ToggledPanel: { panel: PanelKind },
@@ -655,8 +657,14 @@ export const PagePageNoDeps = Html.component({
 			}
 			if (value === "wiki" || value === "unwiki") return $.run(SetWiki.make({ page: $.props.id, wiki: value === "wiki" }))
 			if (value === "history" || value === "analytics" || value === "comments") return $.evolve({ ...closedPanel, panel: value })
+			// the sidebar's tree had the only way to duplicate or trash a page; a host frame draws no tree
+			if (value === "duplicate") return $.run(DuplicatePage.make({ page: $.props.id }))
+			if (value === "trash") return $.run(TrashPage.make({ page: $.props.id }).pipe(
+				Command.map((message) => PagePageMessage.TrashedPage({ next: PagesSidebarMessage.is("SucceededTrashPage")(message) ? message.next : null })),
+			))
 			return $.model
 		},
+		TrashedPage: ($, { next }) => $.run(next === null ? Router.push(DocWorkspaceRoute, DocWorkspaceRoute.Home()).pipe(Command.asNoop) : push(next)),
 		ToggledPanel: ($, { panel }) => $.evolve({ ...closedPanel, panel: $.model.panel === panel ? null : panel }),
 		ClickedClosePanel: ($) => $.evolve(closedPanel),
 		RequestedRestoreVersion: ($, { version }) =>
@@ -739,6 +747,9 @@ export const PagePageNoDeps = Html.component({
 							{ _tag: "Separator" },
 							{ _tag: "Item", value: "history", label: "Page history" },
 							{ _tag: "Item", value: "analytics", label: "Page analytics" },
+							{ _tag: "Separator" },
+							{ _tag: "Item", value: "duplicate", label: "Duplicate" },
+							{ _tag: "Item", value: "trash", label: "Move to trash" },
 						],
 					},
 					onEmit: only({ RequestedPick: ({ value }) => PagePageMessage.PickedPageMenu({ value }) }),
@@ -1003,6 +1014,6 @@ export const PagePage = PagePageNoDeps.pipe(Component.provide(
 	Layer.mergeAll(
 		GetPage.layer, GetWorkspace.layer, EditPage.layer, ViewPage.layer, CreateCollection.layer, AddDatabase.layer, EditCollection.layer, AddRecord.layer, EditRecord.layer,
 		PostComment.layer, EditComment.layer, DeleteComment.layer, ResolveThread.layer, ChangeSharing.layer,
-		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer,
+		VerifyPage.layer, SetOwner.layer, SetWiki.layer, RestoreVersion.layer, FavoriteThisPage.layer, DuplicatePage.layer, TrashPage.layer,
 	).pipe(Layer.provide(DocsLive)),
 ))

@@ -13,8 +13,9 @@ import { sx } from "../../Sx.ts"
 import { Toaster } from "../../Toast.ts"
 import { color, font, space } from "../../tokens.stylex.ts"
 import { clock, clockStart } from "../shared/clock.ts"
-import { frame, AppFrame, FrameIcon, type FrameIconName } from "../../AppFrame.ts"
+import { frame, AppFrame, FrameIcon, type FrameIconName, type FrameSection } from "../../AppFrame.ts"
 import { followLinks } from "../shared/links.ts"
+import { HostFrame } from "../shared/hostFrame.ts"
 import { NewIssueDialog } from "./components/NewIssueDialog.ts"
 import { scopeIssues, viewOrder } from "./components/scope.ts"
 import { issueFieldsFor, IssuesTag, me } from "./domain/Issue.ts"
@@ -88,6 +89,11 @@ const IssueTrackerProps = Schema.Struct({
 	route: Schema.optional(IssueTrackerRoute),
 	/** who is signed in, for the sidebar; the sample person when left out */
 	account: Schema.optional(Schema.Struct({ name: Schema.String, meta: Schema.String })),
+	/**
+	 * "own" (the default): the app frame with its sidebar. "host": the host's frame holds the app, so
+	 * it draws no sidebar, and the sidebar's links become tabs over the page
+	 */
+	frame: Schema.optional(Schema.Literals(["own", "host"])),
 })
 const IssueTrackerModel = Schema.Struct({
 	route: IssueTrackerRoute,
@@ -274,6 +280,7 @@ export const IssueTrackerNoDeps = Html.component({
 		})()
 		const icon = (saved: SavedView): FrameIconName => saved.view.layout === "board" ? "board" : saved.view.layout === "timeline" ? "chart" : "issues"
 		const onCreate = { RequestedCreate: ({ values }: { readonly values: Readonly<Record<string, Value>> }) => IssueTrackerMessage.RequestedCreate({ values }), RequestedShortcuts: () => IssueTrackerMessage.RequestedShortcuts() }
+		const listRoutes = new Set<IssueTrackerRoute["_tag"]>(["Issues", "View", "Team", "TeamView", "MyIssues", "MyView"])
 		const list = (scope: IssueScope, view: string | null) =>
 			IssuesPage(h, { key: "issues", props: { scope, view, now, fresh: model.fresh }, onEmit: onCreate })
 		const page = IssueTrackerRoute.match(route, {
@@ -304,6 +311,19 @@ export const IssueTrackerNoDeps = Html.component({
 				actions: [h.a.attrs({ href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) }).children("Go to issues")],
 			})),
 		})
+		// the sidebar's links: in the app frame's sidebar, or as tabs over the page in a host's frame
+		const top: FrameSection = { items: [
+			{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },
+			{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
+			{ id: "triage", label: "Triage", href: IssueTrackerRoute.print(IssueTrackerRoute.Triage()), icon: "funnel", count: loaded && triage > 0 ? triage : undefined },
+		] }
+		const screens: FrameSection = { label: "Workspace", items: [
+			{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
+			{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
+			{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
+		] }
+		const viewLinks: FrameSection = { label: "Views", items: teamViews.slice(1).map((saved) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })) }
+		const teamLinks: FrameSection = { label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) }
 		// toasts the root posts about the whole app, such as a new issue with a way to open it
 		return h.div.attrs(sx(frame.root)).onMount(FollowLinks()).children(Toaster(h, {
 			style: frame.root,
@@ -311,32 +331,35 @@ export const IssueTrackerNoDeps = Html.component({
 				? { label: "Open", message: IssueTrackerMessage.RequestedOpenIssue({ id: toast.id.slice("created:".length) }) }
 				: undefined,
 			children: [
-				AppFrame(h, {
-					app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
-					agentId: "issue-tracker-shell",
-					sidebarId: SIDEBAR,
-					account: h.props.account ?? { name: me.name, meta: me.meta },
-					current,
-					sidebarTop: Button(h, { emphasis: "outline", size: "sm", style: styles.compose })
-						.attrs({ "aria-keyshortcuts": "C" })
-						.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
-						.children(FrameIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
-					sections: [
-						{ items: [
-							{ id: "inbox", label: "Inbox", href: IssueTrackerRoute.print(IssueTrackerRoute.Inbox()), icon: "inbox", count: loaded && unread > 0 ? unread : undefined },
-							{ id: "mine", label: "My issues", href: IssueTrackerRoute.print(IssueTrackerRoute.MyIssues()), icon: "person" },
-							{ id: "triage", label: "Triage", href: IssueTrackerRoute.print(IssueTrackerRoute.Triage()), icon: "funnel", count: loaded && triage > 0 ? triage : undefined },
-						] },
-						{ label: "Workspace", items: [
-							{ id: "issues", label: teamViews[0]?.label ?? "All issues", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()), icon: "issues" },
-							{ id: "cycles", label: "Cycles", href: IssueTrackerRoute.print(IssueTrackerRoute.Cycles()), icon: "clock" },
-							{ id: "projects", label: "Projects", href: IssueTrackerRoute.print(IssueTrackerRoute.Projects()), icon: "target" },
-						] },
-						{ label: "Views", items: teamViews.slice(1).map((saved) => ({ id: `view:${saved.id}`, label: saved.label, href: viewHref(saved.id, first), icon: icon(saved) })) },
-						{ label: "Teams", items: teams.map((t) => ({ id: `team:${t.id}`, label: t.name, href: IssueTrackerRoute.print(IssueTrackerRoute.Team({ params: { team: t.id } })), dot: t.color })) },
-					],
-					main: page,
-				}),
+				h.props.frame === "host"
+					? HostFrame(h, {
+						label: "Issues",
+						tabs: [...top.items, ...screens.items],
+						more: [viewLinks, teamLinks],
+						current,
+						open: (href) => IssueTrackerMessage.FollowedLink({ href }),
+						// A list's own header has New issue, so the strip offers it everywhere else.
+						...(listRoutes.has(route._tag) ? {} : {
+							actions: Button(h, { emphasis: "outline", size: "sm" })
+								.attrs({ "aria-keyshortcuts": "C" })
+								.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
+								.children(FrameIcon(h, "plus"), "New issue"),
+						}),
+						main: page,
+					})
+					: AppFrame(h, {
+						app: { name: "Northstar", mark: "N", href: IssueTrackerRoute.print(IssueTrackerRoute.Issues()) },
+						agentId: "issue-tracker-shell",
+						sidebarId: SIDEBAR,
+						account: h.props.account ?? { name: me.name, meta: me.meta },
+						current,
+						sidebarTop: Button(h, { emphasis: "outline", size: "sm", style: styles.compose })
+							.attrs({ "aria-keyshortcuts": "C" })
+							.on("click", IssueTrackerMessage.RequestedCreate({ values: {} }))
+							.children(FrameIcon(h, "plus"), "New issue", h.span.attrs(sx(styles.composeKey)).children(Kbd(h, "c", { size: "sm" }))),
+						sections: [top, screens, viewLinks, teamLinks],
+						main: page,
+					}),
 				model.creating !== null && NewIssueDialog(h, {
 					key: `new:${model.creating.opened}`,
 					props: { initialValues: model.creating.values },

@@ -37475,6 +37475,7 @@
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/record-detail",
         "checkfu/uicontext/record-list",
+        "checkfu/uicontext/route-tabs",
         "checkfu/uicontext/search-list",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/switch",
@@ -37527,6 +37528,11 @@
           "path": "src/domain/Actor.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
         },
         {
           "path": "src/domain/Outcome.ts",
@@ -37719,6 +37725,11 @@
           "target": "~/src/ui/uicontext/components/templates/shared/focus.ts"
         },
         {
+          "path": "src/templates/shared/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/hostFrame.ts"
+        },
+        {
           "path": "src/templates/shared/leave.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/leave.ts"
@@ -37782,6 +37793,7 @@
         "checkfu/uicontext/page-tree",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/query-view",
+        "checkfu/uicontext/route-tabs",
         "checkfu/uicontext/sharing",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/spark-bars"
@@ -38041,6 +38053,11 @@
           "path": "src/templates/shared/clock.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/shared/clock.ts"
+        },
+        {
+          "path": "src/templates/shared/hostFrame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/shared/hostFrame.ts"
         },
         {
           "path": "src/templates/shared/leave.ts",
