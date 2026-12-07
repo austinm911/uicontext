@@ -13,15 +13,19 @@ import { mix, themeFor, themeSource } from "../../src/native/Theme.ts"
 import type { SeparatorOptions as WebSeparatorOptions } from "../../src/Separator.ts"
 import type { StatusBadge as WebStatusBadge } from "../../src/StatusBadge.ts"
 import type { SkeletonGroupOptions as WebSkeletonGroupOptions, SkeletonListOptions as WebSkeletonListOptions, SkeletonOptions as WebSkeletonOptions } from "../../src/Skeleton.ts"
-import type { ProgressOptions as WebProgressOptions } from "../../src/Progress.ts"
+import type { ProgressCircleOptions as WebProgressCircleOptions, ProgressOptions as WebProgressOptions } from "../../src/Progress.ts"
 import type { MeterBreakdownOptions as WebMeterBreakdownOptions, MeterOptions as WebMeterOptions } from "../../src/Meter.ts"
 import type { CalloutOptions as WebCalloutOptions } from "../../src/Callout.ts"
 import type { EmptyStateOptions as WebEmptyStateOptions } from "../../src/States.ts"
+import type { AvatarOptions as WebAvatarOptions } from "../../src/Avatar.ts"
+import type { ChipListOptions as WebChipListOptions, ChipOptions as WebChipOptions } from "../../src/Chip.ts"
+import { Avatar, type AvatarOptions } from "../../src/native/Avatar.ts"
+import { Chip, ChipList, type ChipListOptions, type ChipOptions } from "../../src/native/Chip.ts"
 import { Button } from "../../src/native/Button.ts"
 import { Callout, type CalloutOptions } from "../../src/native/Callout.ts"
 import { EmptyState, type EmptyStateOptions } from "../../src/native/EmptyState.ts"
 import { Meter, MeterBreakdown, type MeterBreakdownOptions, type MeterOptions } from "../../src/native/Meter.ts"
-import { Progress, type ProgressOptions } from "../../src/native/Progress.ts"
+import { Progress, ProgressCircle, type ProgressCircleOptions, type ProgressOptions } from "../../src/native/Progress.ts"
 import { Skeleton, SkeletonGroup, type SkeletonGroupOptions, SkeletonList, type SkeletonListOptions, type SkeletonOptions } from "../../src/native/Skeleton.ts"
 import { role, styleOf } from "./native.ts"
 
@@ -43,8 +47,13 @@ parity<Covers<SkeletonOptions, Omit<WebSkeletonOptions, "style">>>(true)
 parity<Covers<SkeletonGroupOptions, Omit<WebSkeletonGroupOptions, "style">>>(true)
 parity<Covers<SkeletonListOptions, Omit<WebSkeletonListOptions, "style">>>(true)
 parity<Covers<ProgressOptions, Omit<WebProgressOptions, "style">>>(true)
+parity<Covers<ProgressCircleOptions, Omit<WebProgressCircleOptions, "style">>>(true)
 parity<Covers<MeterOptions, Omit<WebMeterOptions, "style">>>(true)
 parity<Covers<MeterBreakdownOptions, Omit<WebMeterBreakdownOptions, "style">>>(true)
+// a chip's `icon` is any content on either host, each its own kind
+parity<Covers<ChipOptions<never>, Omit<WebChipOptions<never>, "style" | "icon">>>(true)
+parity<Covers<ChipListOptions, Omit<WebChipListOptions, "style">>>(true)
+parity<Covers<AvatarOptions, Omit<WebAvatarOptions, "style">>>(true)
 parity<Covers<CalloutOptions, Omit<WebCalloutOptions, "style">>>(true)
 parity<Covers<EmptyStateOptions<never>, Omit<WebEmptyStateOptions<never>, "style">>>(true)
 
@@ -75,6 +84,14 @@ const draws = {
 	note: (h: Native.H<Message>) => Callout(h, {}, "Only admins can change this."),
 	empty: (h: Native.H<Message>) =>
 		EmptyState(h, { title: "No connectors yet", hint: "Connected apps show here.", icon: "∅", headingLevel: 2, actions: Button(h, { label: "Connect an app" }) }),
+	avatar: (h: Native.H<Message>) => Avatar(h, { id: "ada", name: "Ada Lovelace", image: "https://example.com/ada.jpg", presence: "away", testID: "avatar" }),
+	agent: (h: Native.H<Message>) => Avatar(h, { id: "bot", name: "Triage agent", agent: true, size: "lg", testID: "avatar" }),
+	chips: (h: Native.H<Message>) =>
+		ChipList(h, { label: "Filters" }, [
+			Chip(h, { label: "Status: Open", onRemove: Message.Removed() }),
+			Chip(h, { label: "Remote", selected: true, onPress: Message.Toggled() }),
+		]),
+	ring: (h: Native.H<Message>) => ProgressCircle(h, { label: "Storage", value: 0.8, max: 1, testID: "ring" }),
 } as const
 
 type Draw = keyof typeof draws
@@ -196,5 +213,32 @@ describe("native feedback pieces", () => {
 		s.expect(Locator.text("Connected apps show here.")).toExist()
 		s.expect(role("button", { name: "Connect an app" })).toExist()
 		expect(styleOf(s.get(Locator.text("∅"))).importantForAccessibility).toBe("no")
+	})
+
+	it("Avatar: one image named with presence; initials under the picture; an agent shows its mark", () => {
+		const s = start("avatar")
+		s.expect(role("img", { name: "Ada Lovelace, away" })).toExist()
+		s.expect(Locator.text("AL")).toExist()
+		expect(styleOf(s.get(Locator.tag("avatarImage"))).source).toEqual([{ uri: "https://example.com/ada.jpg" }])
+		start("agent").expect(role("img", { name: "Triage agent" })).toExist().expect(Locator.tag("svgIcon")).toExist()
+	})
+
+	it("Chip: a named list; × removes, and a selected toggle says so and sends its press", () => {
+		const s = start("chips")
+		s.expect(role("list", { name: "Filters" })).toExist()
+		s.fire(role("button", { name: "Remove Status: Open" }), "press", { x: 0, y: 0 })
+		s.expect(Locator.text("Removed 1, toggled 0")).toExist()
+		const remote = role("button", { name: "Remote" })
+		expect(styleOf(s.get(remote)).accessibilityState).toEqual({ selected: true })
+		expect(styleOf(s.get(remote)).height).toBeGreaterThanOrEqual(44)
+		s.fire(remote, "press", { x: 0, y: 0 })
+		s.expect(Locator.text("Removed 1, toggled 1")).toExist()
+	})
+
+	it("ProgressCircle: a named ring with its value inside, a track and an arc", () => {
+		const s = start("ring")
+		expect(styleOf(s.get(role("progressbar", { name: "Storage" }))).accessibilityValue).toEqual({ min: 0, max: 1, now: 0.8, text: "80%" })
+		s.expect(Locator.text("80%")).toExist()
+		s.expect(Locator.tag("svgIcon")).toHaveCount(2)
 	})
 })
