@@ -109,9 +109,11 @@ export const AppShellProps = Schema.Struct({
 	sidebarId: Schema.optional(Schema.String),
 	/**
 	 * Which optional regions the app filled. `AppShell` sets it from the slots it's given; a scene of
-	 * `AppShellComponent` passes it.
+	 * `AppShellComponent` passes it. `sidebar` false (neither `sidebar` nor `sidebarHeader` given): no
+	 * sidebar, no button for it, and ⌘B passes to whatever the page holds, such as a mounted app that
+	 * draws its own.
 	 */
-	filled: Schema.optional(Schema.Struct({ rail: Schema.Boolean, tabs: Schema.Boolean, status: Schema.Boolean })),
+	filled: Schema.optional(Schema.Struct({ rail: Schema.Boolean, tabs: Schema.Boolean, status: Schema.Boolean, sidebar: Schema.optional(Schema.Boolean) })),
 })
 export type AppShellProps = typeof AppShellProps.Type
 
@@ -689,6 +691,8 @@ const styles = stylex.create({
 	},
 	// the status bar sits right under the card
 	centerAboveStatus: { marginBlockEnd: { default: space.sm, [narrowQuery]: 0 } },
+	// no sidebar: the page draws its own navigation and its own card, so the shell draws none around it
+	centerBare: { marginBlock: 0, marginInlineEnd: 0, borderRadius: 0, borderWidth: 0, backgroundColor: "transparent", boxShadow: "none" },
 	tabs: {
 		display: "flex",
 		alignItems: "center",
@@ -909,6 +913,7 @@ export const AppShellComponent = Html.component({
 			(press) => {
 				if (press.defaultPrevented) return undefined
 				const shortcut = shortcutOf(press)
+				if (shortcut === "sidebar" && $.props.filled?.sidebar === false) return undefined
 				return shortcut === undefined || shortcut === "next-region" || shortcut === "previous-region" ? undefined : ShellMessage.PressedShortcut({ shortcut })
 			},
 			{ preventDefault: true },
@@ -916,6 +921,7 @@ export const AppShellComponent = Html.component({
 	],
 	update: {
 		RequestedToggleSidebar: ($) => {
+			if ($.props.filled?.sidebar === false) return $.model
 			if ($.model.narrow) return $.evolve({ drawer: !$.model.drawer })
 			const collapsed = !$.model.collapsed
 			return $.evolve({ collapsed }).emit(AppShellEvents.RequestedToggleSidebar({ collapsed })).run(...toggledSidebar($, collapsed))
@@ -1004,6 +1010,7 @@ export const AppShellComponent = Html.component({
 	view: (h, model) => {
 		const props = h.props
 		const filled = props.filled ?? { rail: false, tabs: false, status: false }
+		const hasSidebar = filled.sidebar !== false
 		const label = props.label ?? "Sidebar"
 		const sidebarId = props.sidebarId ?? h.id("sidebar")
 		const shown = model.narrow ? model.drawer : !model.collapsed
@@ -1086,15 +1093,17 @@ export const AppShellComponent = Html.component({
 			.onMount(Frame({ storageKey: props.storageKey }))
 			.children(
 				h.div.attrs(sx(styles.inner)).onMount(HearHelpButtons({})).children(
-					filled.rail
-						? !ownBar && h.div.attrs(sx(styles.toggleBar, styles.toggleBarRail)).children(tabsToggle)
-						: h.div.attrs(sx(styles.toggleBar, toggleBarStyle)).children(toggle("rail")),
+					!hasSidebar
+						? null
+						: filled.rail
+							? !ownBar && h.div.attrs(sx(styles.toggleBar, styles.toggleBarRail)).children(tabsToggle)
+							: h.div.attrs(sx(styles.toggleBar, toggleBarStyle)).children(toggle("rail")),
 					filled.rail &&
 						h.div.attrs({ "data-shell-region": "rail", ...sx(styles.rail) }).children(
-							h.div.attrs(sx(styles.railToggle, model.collapsed && styles.railToggleShown)).children(toggle("rail")),
+							hasSidebar && h.div.attrs(sx(styles.railToggle, model.collapsed && styles.railToggleShown)).children(toggle("rail")),
 							h.div.attrs(sx(styles.railBody)).children(h.slots.rail),
 						),
-					h.aside
+					hasSidebar && h.aside
 						.attrs({
 							id: sidebarId,
 							"aria-label": label,
@@ -1112,11 +1121,11 @@ export const AppShellComponent = Html.component({
 							h.div.attrs(sx(styles.sidebarBody)).children(h.slots.sidebar),
 							!model.collapsed && resizer("sidebar", model.sidebar, label.toLowerCase(), sidebarId),
 						),
-					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus)).onMount(RegionKeys({}).pipe(Mount.map(() => Component.noop))).children(
+					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus, !hasSidebar && styles.centerBare)).onMount(RegionKeys({}).pipe(Mount.map(() => Component.noop))).children(
 						filled.tabs &&
 							h.section
 								.attrs({ "aria-label": props.tabsLabel ?? t(h, "appShell.tabs"), "data-shell-region": "tabs", ...sx(styles.tabs) })
-								.children(props.headerToggle === true ? null : tabsToggle, h.div.attrs(sx(styles.tabsBody)).children(h.slots.tabs)),
+								.children(props.headerToggle === true || !hasSidebar ? null : tabsToggle, h.div.attrs(sx(styles.tabsBody)).children(h.slots.tabs)),
 						h.main
 							.attrs({ "aria-label": props.mainLabel, "data-shell-region": "main", ...sx(styles.main) })
 							.children(h.slots.banner, h.div.attrs(sx(styles.mainBody)).children(h.slots.main)),
@@ -1209,7 +1218,10 @@ export const AppShell = <M, const S extends AppShellSlots<M>>(
 		onEmit: typeof onEmit === "function" ? onEmit : (event: AppShellEvent) => (onEmit[event._tag] as ((event: AppShellEvent) => M | undefined) | undefined)?.(event),
 		props: {
 			...options.props,
-			filled: { rail: isFilled(options.slots.rail), tabs: isFilled(options.slots.tabs), status: isFilled(options.slots.status) },
+			filled: {
+				rail: isFilled(options.slots.rail), tabs: isFilled(options.slots.tabs), status: isFilled(options.slots.status),
+				sidebar: isFilled(options.slots.sidebar) || isFilled(options.slots.sidebarHeader),
+			},
 		},
 	})
 }
