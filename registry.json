@@ -44633,6 +44633,11 @@
           "target": "~/src/ui/uicontext/components/native/Icon.ts"
         },
         {
+          "path": "src/native/Skeleton.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Skeleton.ts"
+        },
+        {
           "path": "src/native/Sparkline.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
@@ -45648,6 +45653,11 @@
           "path": "src/layout/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/layout/key.ts"
+        },
+        {
+          "path": "src/locale/en/commandMenu.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/commandMenu.ts"
         },
         {
           "path": "src/locale/en/count.ts",
