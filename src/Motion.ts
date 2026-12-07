@@ -1,5 +1,6 @@
 import * as stylex from "@stylexjs/stylex"
-import { motion } from "./tokens.stylex.ts"
+import type { Style } from "./Sx.ts"
+import { color, motion } from "./tokens.stylex.ts"
 
 // Shared motion, so every menu and popover grows and leaves the same way.
 
@@ -10,6 +11,21 @@ const keyed: ReadonlySet<string> = new Set(["input-change", "input-clear", "list
  * popup should skip the animation: set `data-instant` on it when this is true.
  */
 export const keyedChange = (reason: string): boolean => keyed.has(reason)
+
+// a band of light crossing a box, moved by transform so the box isn't repainted every frame
+const sweep = stylex.keyframes({ from: { transform: "translateX(-100%)" }, to: { transform: "translateX(100%)" } })
+
+const band = {
+	content: "''",
+	position: "absolute",
+	inset: 0,
+	pointerEvents: "none",
+	transform: "translateX(-100%)",
+	animationName: { default: sweep, "@media (prefers-reduced-motion: reduce)": "none" },
+	animationDuration: "1.4s",
+	animationIterationCount: "infinite",
+	animationTimingFunction: "linear",
+} as const
 
 export const motionStyles = stylex.create({
 	/**
@@ -29,3 +45,22 @@ export const motionStyles = stylex.create({
 		transitionTimingFunction: motion.easeOut,
 	},
 })
+
+const bands = stylex.create({
+	shimmer: {
+		position: "relative",
+		overflow: "hidden",
+		backgroundColor: color.hover,
+		"::after": { ...band, backgroundImage: `linear-gradient(90deg, transparent, ${color.selected}, transparent)` },
+	},
+	sheen: {
+		overflow: "hidden",
+		"::after": { ...band, backgroundImage: `linear-gradient(100deg, transparent 30%, color-mix(in srgb, ${color.fg} 6%, transparent) 50%, transparent 70%)` },
+	},
+})
+
+// StyleX types a style with a condition inside a pseudo-element as no style at all, though stylex.attrs applies it
+/** A placeholder bar that's loading: a light band crosses it. */
+export const shimmer = bands.shimmer as unknown as Style
+/** A faint band of light crossing whatever is under it; put it on an overlay that fills a loading box. */
+export const sheen = bands.sheen as unknown as Style
