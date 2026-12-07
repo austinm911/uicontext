@@ -69014,6 +69014,11 @@
           "target": "~/src/ui/uicontext/components/Board.core.ts"
         },
         {
+          "path": "src/DatePicker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/DatePicker.core.ts"
+        },
+        {
           "path": "src/Detail.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Detail.core.ts"
@@ -69164,6 +69169,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/count.ts"
         },
         {
+          "path": "src/locale/en/datePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/datePicker.ts"
+        },
+        {
           "path": "src/locale/en/detail.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/detail.ts"
@@ -69202,6 +69212,11 @@
           "path": "src/locale/en/recordList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/recordList.ts"
+        },
+        {
+          "path": "src/locale/en/segmentField.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/segmentField.ts"
         },
         {
           "path": "src/locale/en/sheet.ts",
@@ -69272,6 +69287,11 @@
           "path": "src/native/CountBadge.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/CountBadge.ts"
+        },
+        {
+          "path": "src/native/DatePicker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/DatePicker.ts"
         },
         {
           "path": "src/native/Detail.ts",
@@ -69392,6 +69412,11 @@
           "path": "src/templates/crm/native/commands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/crm/native/commands.ts"
+        },
+        {
+          "path": "src/templates/crm/native/components/RecordActions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/crm/native/components/RecordActions.ts"
         },
         {
           "path": "src/templates/crm/native/main.ts",
