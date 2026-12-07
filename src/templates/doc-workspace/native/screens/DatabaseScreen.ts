@@ -3,6 +3,7 @@ import * as Native from "@effect/ui-native/Native"
 import { Command, Router, UiSchema } from "effect/ui"
 import { Schema } from "effect"
 import { AsyncResult } from "effect/reactivity"
+import { calculate, calculationLabels, calculationOf } from "../../../../domain/Calculation.ts"
 import { accepted, Outcome, pending } from "../../../../domain/Outcome.ts"
 import { Value, View } from "../../../../domain/Record.ts"
 import { filterItems } from "../../../../domain/RecordQuery.ts"
@@ -23,7 +24,7 @@ import { AddRecord, EditCollection, EditRecord } from "../../writes.ts"
 // A database on a screen of its own, from a page's Open: its views as chips, Display and filters to
 // change the one shown (saved on the database for everyone), and the records as that view lays them
 // out. A table reads as a list on a phone; a board scrolls sideways; a calendar lists the picked
-// day's records under the month.
+// day's records under the month. What the view adds up (a sum, the earliest date) reads above them.
 
 const DatabaseMessage = UiSchema.TaggedEnum({
 	PressedRetry: {},
@@ -43,6 +44,8 @@ const styles = themed((t) => ({
 	title: { ...t.type.section, fontSize: t.font.xl, color: t.color.fg },
 	place: { ...t.type.body, color: t.color.accent },
 	records: { flex: 1, minHeight: 0 },
+	summary: { flexDirection: "row", flexWrap: "wrap", columnGap: t.space.lg, rowGap: t.space.xs, paddingHorizontal: t.space.lg, paddingBottom: t.space.sm },
+	calc: { ...t.type.body, fontSize: t.font.sm, color: t.color.muted, fontVariant: ["tabular-nums"] },
 } as const))
 
 export const DatabaseScreen = Native.component({
@@ -78,7 +81,7 @@ export const DatabaseScreen = Native.component({
 				fill: true,
 				copy: { Unreachable: "Couldn’t load this database.", PageNotFound: "This database no longer exists." },
 				retry: DatabaseMessage.PressedRetry(),
-				ready: ({ collection, page }) => {
+				ready: ({ collection, page }, { refreshing }) => {
 					const schema = schemaOf(collection)
 					const views = viewsOf(collection)
 					const saved = shownView(collection)
@@ -88,16 +91,23 @@ export const DatabaseScreen = Native.component({
 					const label = collection.title
 					const shown = filterItems(records, view.filter, fields).length
 					const noun = { one: schema.title.toLowerCase(), other: `${schema.title.toLowerCase()}s` }
-					const edit = only({
+					const edit = {
 						RequestedEdit: ({ request, item, key, value }: { readonly request: string; readonly item: string; readonly key: string; readonly value: Value }) =>
 							DatabaseMessage.RequestedEdit({ request, item, key, value }),
 						RequestedCreate: () => DatabaseMessage.PressedNew(),
-					})
+					}
 					const key = `${saved.id}:${view.layout}`
+					// what the view adds up, as the browser's grid shows under its columns
+					const counted = filterItems(records, view.filter, fields)
+					const summary = [{ key: "title", label: schema.title, kind: "text" as const }, ...fields].flatMap((field) => {
+						const picked = calculationOf(view.calculations, field)
+						const result = picked === undefined ? null : calculate(picked, field, counted)
+						return picked === undefined || result === null ? [] : [{ key: field.key, words: `${field.label} · ${calculationLabels[picked].short} ${result}` }]
+					})
 					const laidOut = () => {
 						switch (view.layout) {
 							case "board":
-								return Board(h, { key, props: { label, records, fields, view, card: schema.card.map((k) => ({ key: k })), create: schema.create, outcomes: model.outcomes }, onEmit: edit })
+								return Board(h, { key, props: { label, records, fields, view, card: schema.card.map((k) => ({ key: k })), create: schema.create, outcomes: model.outcomes }, onEmit: only(edit) })
 							case "calendar":
 								return Calendar(h, {
 									key,
@@ -110,8 +120,8 @@ export const DatabaseScreen = Native.component({
 								// a table's every column doesn't fit a phone: a few fields per row, as the card shows
 								return RecordList(h, {
 									key,
-									props: { label, records, fields, view, columns: schema.card, create: schema.create, outcomes: model.outcomes, empty: { title: `No ${noun.other} here`, hint: `${schema.title}s that match this view show here.` } },
-									onEmit: edit,
+									props: { label, records, fields, view, columns: schema.card.map((k) => ({ key: k })), create: schema.create, outcomes: model.outcomes, empty: { title: `No ${noun.other} here`, hint: `${schema.title}s that match this view show here.` } },
+									onEmit: only(edit),
 								})
 						}
 					}
@@ -126,12 +136,15 @@ export const DatabaseScreen = Native.component({
 						),
 						ViewToolbar(h, {
 							key: `toolbar:${saved.id}`,
-							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery"], count: { shown, total: records.length, noun } },
+							props: { label, fields, view, views, active: saved.id, layouts: ["table", "list", "board", "calendar", "gallery"], count: refreshing && records.length === 0 ? undefined : { shown, total: records.length, noun: { one: noun.one, other: noun.other } } },
 							onEmit: only({
 								RequestedView: ({ view }) => DatabaseMessage.ChangedView({ view }),
 								RequestedSelectView: ({ view }) => DatabaseMessage.PickedView({ view }),
 							}),
 						}),
+						summary.length > 0 && h.view.style(s.summary).prop("accessibilityLabel", "Calculations").children(
+							...summary.map(({ key, words }) => h.text.key(key).style(s.calc).children(words)),
+						),
 						h.view.style(s.records).children(laidOut()),
 					)
 				},
