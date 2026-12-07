@@ -16228,6 +16228,11 @@
           "target": "~/src/ui/uicontext/components/Locale.ts"
         },
         {
+          "path": "src/Stepper.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.core.ts"
+        },
+        {
           "path": "src/Stepper.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Stepper.ts"
@@ -22500,6 +22505,9 @@
       "dependencies": [
         "@stylexjs/stylex@0.19.2",
         "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
       ],
       "files": [
         {
@@ -38046,6 +38054,11 @@
           "target": "~/src/ui/uicontext/components/StepPicker.ts"
         },
         {
+          "path": "src/Stepper.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.core.ts"
+        },
+        {
           "path": "src/Stepper.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Stepper.ts"
@@ -44795,6 +44808,180 @@
           "path": "src/variants.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "bar-list-native",
+      "type": "registry:item",
+      "title": "Bar List on a phone",
+      "description": "The bar list on a phone: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/chart-foundations"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/BarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarList.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "stepper-native",
+      "type": "registry:item",
+      "title": "Stepper on a phone",
+      "description": "The stepper on a phone: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Stepper.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Stepper.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/icons/paths.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/icons/paths.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/stepper.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/stepper.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/Icon.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Icon.ts"
+        },
+        {
+          "path": "src/native/Stepper.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Stepper.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "color-dot-native",
+      "type": "registry:item",
+      "title": "Color Dot on a phone",
+      "description": "The color dot on a phone: the native view, in the browser's options and tokens.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/native/ColorDot.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/ColorDot.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
         }
       ]
     },
