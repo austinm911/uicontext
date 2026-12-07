@@ -3,10 +3,10 @@ import { Html } from "effect/ui/html"
 import { Effect, Layer, Schema } from "effect"
 import { SkeletonList } from "../../../../Skeleton.ts"
 import { sx } from "../../../../Sx.ts"
-import { frame } from "../../../../AppFrame.ts"
+import { frame, PageBar } from "../../../../AppFrame.ts"
 import { PageSection } from "../../../../PageTree.ts"
 import { TreeTag } from "../../domain/Doc.ts"
-import { DocWorkspaceRoute } from "../../routes.ts"
+import { DocWorkspaceRoute, SIDEBAR } from "../../routes.ts"
 import { Docs, DocsLive } from "../../services/Docs.ts"
 import { sampleClock } from "../../../shared/clock.ts"
 import { formatTime } from "../../../../domain/Time.ts"
@@ -43,7 +43,7 @@ export const TodayPageNoDeps = Html.component({
 	update: {
 		FoundNote: ($, { id }) => $.run(Router.replace(DocWorkspaceRoute, DocWorkspaceRoute.Page({ params: { id } })).pipe(Command.asNoop)),
 	},
-	view: (h) => h.div.attrs(sx(frame.page)).children(SkeletonList(h, { label: "Opening today’s note", shape: "text", count: 4 })),
+	view: (h) => h.div.attrs(sx(frame.page)).children(PageBar(h, { sidebarId: SIDEBAR, trail: [{ label: "Today" }] }), SkeletonList(h, { label: "Opening today’s note", shape: "text", count: 4 })),
 })
 
 export const TodayPage = TodayPageNoDeps.pipe(Component.provide(OpenDailyNote.layer.pipe(Layer.provide(DocsLive))))
