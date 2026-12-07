@@ -1,0 +1,433 @@
+import * as Native from "@effect/ui-native/Native"
+import { UiSchema } from "effect/ui"
+import { Locator, Scene } from "effect/ui/testing"
+import { Schema } from "effect"
+import { describe, expect, it } from "vitest"
+import { Effect, Redacted, type Scope } from "effect"
+import { Play, TestHost } from "effect/ui/testing"
+import type { CheckboxOptions as WebCheckboxOptions } from "../../src/Checkbox.ts"
+import type { CheckboxGroupOptions as WebCheckboxGroupOptions } from "../../src/CheckboxGroup.ts"
+import { Button } from "../../src/native/Button.ts"
+import { Checkbox, type CheckboxOptions } from "../../src/native/Checkbox.ts"
+import { CheckboxGroup, type CheckboxGroupOptions } from "../../src/native/CheckboxGroup.ts"
+import { NumberInput, type NumberInputOptions, parsed, stepped } from "../../src/native/NumberInput.ts"
+import { OneTimeCode, type OneTimeCodeOptions } from "../../src/native/OneTimeCode.ts"
+import type { NumberInputOptions as WebNumberInputOptions } from "../../src/NumberInput.ts"
+import type { OneTimeCodeOptions as WebOneTimeCodeOptions } from "../../src/OneTimeCode.ts"
+import { RadioGroup, type RadioGroupOptions } from "../../src/native/RadioGroup.ts"
+import { SegmentedControl, type SegmentedControlOptions } from "../../src/native/SegmentedControl.ts"
+import { Slider, type SliderOptions } from "../../src/native/Slider.ts"
+import { TagInput } from "../../src/native/TagInput.ts"
+import { themeFor, themeSource } from "../../src/native/Theme.ts"
+import type { SliderOptions as WebSliderOptions } from "../../src/Slider.ts"
+import { Toggle, type ToggleOptions } from "../../src/native/Toggle.ts"
+import { ToggleGroup, type ToggleGroupOptions } from "../../src/native/ToggleGroup.ts"
+import type { RadioGroupOptions as WebRadioGroupOptions } from "../../src/RadioGroup.ts"
+import type { SegmentedControlOptions as WebSegmentedControlOptions } from "../../src/SegmentedControl.ts"
+import type { ToggleOptions as WebToggleOptions } from "../../src/Toggle.ts"
+import type { ToggleGroupOptions as WebToggleGroupOptions } from "../../src/ToggleGroup.ts"
+import { role, styleOf } from "./native.ts"
+
+// The form controls on a phone: what each says to a screen reader, what a press sends back, and
+// that the browser's options reach them. The browser's own tests cover the same pieces there.
+
+type Covers<Native, Web> = { readonly [K in keyof Web]-?: K extends keyof Native ? (Web[K] extends Native[K] ? true : K) : K }[keyof Web]
+const parity = <T extends true>(_: T) => _
+
+// `style` is StyleX's
+parity<Covers<ToggleOptions<never>, Omit<WebToggleOptions, "style">>>(true)
+parity<Covers<ToggleGroupOptions<never>, Omit<WebToggleGroupOptions<never>, "style">>>(true)
+// a form submits `name`; `field` and `style` are the browser's FormField and StyleX
+parity<Covers<SegmentedControlOptions<never>, Omit<WebSegmentedControlOptions<never>, "name" | "field" | "style">>>(true)
+// `id` ties the browser's descriptions to their options; a phone reads each option's description as its hint
+parity<Covers<RadioGroupOptions<never>, Omit<WebRadioGroupOptions<never>, "id" | "name" | "field" | "style">>>(true)
+parity<Covers<CheckboxOptions<never>, Omit<WebCheckboxOptions<never>, "name" | "value" | "field" | "style">>>(true)
+parity<Covers<CheckboxGroupOptions<never>, Omit<WebCheckboxGroupOptions<never>, "id" | "name" | "style">>>(true)
+// `scrub` drags the label, which a phone scrolls instead; a long press on − or + takes the large step
+parity<Covers<NumberInputOptions<never>, Omit<WebNumberInputOptions<never>, "name" | "style" | "scrub">>>(true)
+parity<Covers<OneTimeCodeOptions<never>, Omit<WebOneTimeCodeOptions<never>, "name" | "style">>>(true)
+parity<Covers<SliderOptions<never, number>, Omit<WebSliderOptions<never, number>, "name" | "style">>>(true)
+parity<Covers<SliderOptions<never, readonly [number, number]>, Omit<WebSliderOptions<never, readonly [number, number]>, "name" | "style">>>(true)
+
+const Message = UiSchema.TaggedEnum({
+	Saved: {},
+	ToggledPin: {},
+	ChangedMarks: { marks: Schema.Array(Schema.String) },
+	ChangedView: { view: Schema.String },
+	ChangedPlan: { plan: Schema.String },
+})
+
+const Model = Schema.Struct({ pinned: Schema.Boolean, marks: Schema.Array(Schema.String), view: Schema.String, plan: Schema.NullOr(Schema.String) })
+
+const Form = Native.component({
+	name: "Form",
+	props: Schema.Struct({ busy: Schema.optional(Schema.Boolean), readOnly: Schema.optional(Schema.Boolean) }),
+	model: Model,
+	message: Message,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ pinned: false, marks: ["bold"], view: "list", plan: null }),
+	update: {
+		Saved: ($) => $.model,
+		ToggledPin: ($) => $.evolve({ pinned: (on) => !on }),
+		ChangedMarks: ($, { marks }) => $.evolve({ marks: () => marks }),
+		ChangedView: ($, { view }) => $.evolve({ view: () => view }),
+		ChangedPlan: ($, { plan }) => $.evolve({ plan: () => plan }),
+	},
+	view: (h, model) =>
+		h.view.children(
+			Button(h, { label: "Save", busyLabel: "Saving…", busy: h.props.busy === true, tone: "accent", onPress: Message.Saved() }),
+			Toggle(h, { label: "Pin", pressed: model.pinned, onPress: Message.ToggledPin() }),
+			ToggleGroup(h, {
+				label: "Text style",
+				multiple: true,
+				value: model.marks,
+				items: [{ value: "bold", label: "Bold" }, { value: "italic", label: "Italic" }, { value: "strike", label: "Strike", disabled: true }],
+				onChange: (marks) => Message.ChangedMarks({ marks }),
+			}),
+			ToggleGroup(h, {
+				key: "align",
+				label: "Align",
+				value: [],
+				items: [{ value: "start", label: "Start" }, { value: "end", label: "End" }],
+				onChange: (marks) => Message.ChangedMarks({ marks }),
+			}),
+			SegmentedControl(h, {
+				label: "View",
+				value: model.view,
+				...(h.props.readOnly === true ? { readOnly: true } : {}),
+				options: [{ value: "list", label: "List" }, { value: "board", label: "Board", count: 3 }, { value: "chart", label: "Chart", disabled: true }],
+				onChange: (view) => Message.ChangedView({ view }),
+			}),
+			RadioGroup(h, {
+				label: "Plan",
+				required: true,
+				value: model.plan,
+				...(h.props.readOnly === true ? { readOnly: true } : {}),
+				options: [{ value: "free", label: "Free" }, { value: "pro", label: "Pro", description: "$8 a month" }],
+				onChange: (plan) => Message.ChangedPlan({ plan }),
+			}),
+			h.text.children(`marks ${model.marks.join(",")};`),
+			h.text.children(`view ${model.view};`),
+			h.text.children(`plan ${model.plan ?? "none"};`),
+		),
+})
+
+const light = themeFor({ name: "default", scheme: "light", reduceMotion: false, fonts: {} })
+const dark = themeFor({ name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
+const tap = { x: 0, y: 0 }
+
+describe("native form controls", () => {
+	it("Button: while busy it says the busy label, keeps both labels for its width, and can't be pressed", () => {
+		const idle = Scene.start(Form, {})
+		const save = idle.get(role("button", { name: "Save" }))
+		expect(Locator.textOf(save)).toContain("Saving…")
+		expect(styleOf(save).accessibilityState).toBeUndefined()
+
+		const busy = Scene.start(Form, { busy: true })
+		const saving = busy.get(role("button", { name: "Saving…" }))
+		expect(styleOf(saving).accessibilityState).toEqual({ busy: true, disabled: true })
+	})
+
+	it("Toggle: reads as selected while on, and a press asks to flip it", () => {
+		const s = Scene.start(Form, {})
+		const pin = role("button", { name: "Pin" })
+		expect(styleOf(s.get(pin)).accessibilityState).toEqual({ selected: false })
+		s.fire(pin, "press", tap)
+		expect(styleOf(s.get(pin)).accessibilityState).toEqual({ selected: true })
+		expect(styleOf(s.get(pin)).backgroundColor).toBe(light.color.selected)
+	})
+
+	it("ToggleGroup: adds and removes with multiple, holds one without, and skips a disabled item", () => {
+		const s = Scene.start(Form, {})
+		s.expect(role("group", { name: "Text style" })).toExist()
+		expect(styleOf(s.get(role("button", { name: "Bold" }))).accessibilityState).toEqual({ selected: true })
+		s.fire(role("button", { name: "Italic" }), "press", tap)
+		s.expect(Locator.text("marks bold,italic;")).toExist()
+		s.fire(role("button", { name: "Bold" }), "press", tap)
+		s.expect(Locator.text("marks italic;")).toExist()
+		expect(styleOf(s.get(role("button", { name: "Strike" }))).accessibilityState).toEqual({ selected: false, disabled: true })
+		s.fire(role("button", { name: "End" }), "press", tap)
+		s.expect(Locator.text("marks end;")).toExist()
+	})
+
+	it("SegmentedControl: radios in one group, the picked one raised, counts read with their label", () => {
+		const s = Scene.start(Form, {})
+		s.expect(role("radiogroup", { name: "View" })).toExist()
+		const list = s.get(role("radio", { name: "List" }))
+		expect(styleOf(list).accessibilityState).toEqual({ checked: true })
+		expect(styleOf(list).backgroundColor).toBe(light.color.panel)
+		s.fire(role("radio", { name: "Board 3" }), "press", tap)
+		s.expect(Locator.text("view board;")).toExist()
+		expect(styleOf(s.get(role("radio", { name: "Chart" }))).accessibilityState).toEqual({ checked: false, disabled: true })
+
+		const locked = Scene.start(Form, { readOnly: true })
+		// read-only: a press has nothing to send
+		expect(() => locked.fire(role("radio", { name: "Board 3" }), "press", tap)).toThrow(/nothing handles/u)
+	})
+
+	it("RadioGroup: rows named by their label, described by their description, required in the group's name", () => {
+		const s = Scene.start(Form, {})
+		s.expect(role("radiogroup", { name: "Plan, required" })).toExist()
+		const pro = role("radio", { name: "Pro" })
+		expect(styleOf(s.get(pro)).accessibilityHint).toBe("$8 a month")
+		expect(styleOf(s.get(pro)).accessibilityState).toEqual({ checked: false })
+		s.fire(pro, "press", tap)
+		s.expect(Locator.text("plan pro;")).toExist()
+		expect(styleOf(s.get(pro)).accessibilityState).toEqual({ checked: true })
+	})
+
+	it("draws in the scheme the theme provider shares", () => {
+		const s = Scene.start(Form, {})
+		s.shared(themeSource.owner, { name: "default", scheme: "dark", reduceMotion: false, fonts: {} })
+		expect(styleOf(s.get(role("radio", { name: "List" }))).backgroundColor).toBe(dark.color.panel)
+	})
+})
+
+// ---- Checkboxes, codes and numbers --------------------------------------------------------------
+
+const ChoiceMessage = UiSchema.TaggedEnum({
+	ToggledRemember: { checked: Schema.Boolean },
+	ChangedTopics: { topics: Schema.Array(Schema.String) },
+	ChangedCode: { code: Schema.String },
+	EnteredCode: { code: Schema.String },
+	ChangedSeats: { seats: Schema.NullOr(Schema.Number) },
+	SavedSeats: { seats: Schema.NullOr(Schema.Number) },
+})
+
+const Choices = Native.component({
+	name: "Choices",
+	props: Schema.Struct({ showErrors: Schema.optional(Schema.Boolean) }),
+	model: Schema.Struct({
+		remember: Schema.Boolean,
+		topics: Schema.Array(Schema.String),
+		code: Schema.String,
+		entered: Schema.Boolean,
+		seats: Schema.NullOr(Schema.Number),
+		saved: Schema.NullOr(Schema.Number),
+	}),
+	message: ChoiceMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ remember: false, topics: ["news"], code: "", entered: false, seats: 2, saved: null }),
+	update: {
+		ToggledRemember: ($, { checked }) => $.evolve({ remember: () => checked }),
+		ChangedTopics: ($, { topics }) => $.evolve({ topics: () => topics }),
+		ChangedCode: ($, { code }) => $.evolve({ code: () => code }),
+		EnteredCode: ($, { code }) => $.evolve({ code: () => code, entered: () => true }),
+		ChangedSeats: ($, { seats }) => $.evolve({ seats: () => seats }),
+		SavedSeats: ($, { seats }) => $.evolve({ saved: () => seats }),
+	},
+	view: (h, model) =>
+		h.view.children(
+			Checkbox(h, { label: "Remember me", checked: model.remember, onToggle: (checked) => ChoiceMessage.ToggledRemember({ checked }) }),
+			CheckboxGroup(h, {
+				legend: "Email me about",
+				all: "Everything",
+				value: model.topics,
+				min: 1,
+				max: 2,
+				...(h.props.showErrors === true ? { showErrors: true } : {}),
+				options: [{ value: "news", label: "News" }, { value: "tips", label: "Tips", description: "Once a week" }, { value: "sales", label: "Sales" }],
+				onChange: (topics) => ChoiceMessage.ChangedTopics({ topics }),
+			}),
+			OneTimeCode(h, {
+				label: "Verification code",
+				value: Redacted.make(model.code),
+				hint: "We sent it to your phone",
+				testID: "code",
+				onChange: (code) => ChoiceMessage.ChangedCode({ code: Redacted.value(code) }),
+				onComplete: (code) => ChoiceMessage.EnteredCode({ code: Redacted.value(code) }),
+			}),
+			NumberInput(h, {
+				label: "Seats",
+				value: model.seats,
+				min: 1,
+				max: 3,
+				testID: "seats",
+				onChange: (seats) => ChoiceMessage.ChangedSeats({ seats }),
+				onCommit: (seats) => ChoiceMessage.SavedSeats({ seats }),
+			}),
+			h.text.children(`topics ${model.topics.join(",")};`),
+			h.text.children(`code ${model.code} ${model.entered ? "entered" : "open"};`),
+		),
+})
+
+/** The element with this test id, holding this value or state. */
+const holding = (testID: string, key: "value" | "accessibilityState", want: unknown) =>
+	Locator.make(`${testID} ${key}=${JSON.stringify(want)}`, (root) =>
+		Locator.elements(root).filter((node) => node.props?.testID === testID && JSON.stringify(node.props?.[key]) === JSON.stringify(want)),
+	)
+
+describe("native checkboxes, codes and numbers", () => {
+	it("Checkbox: one stop named by its label; a press asks to tick it", () => {
+		const s = Scene.start(Choices, {})
+		const remember = role("checkbox", { name: "Remember me" })
+		expect(styleOf(s.get(remember)).accessibilityState).toEqual({ checked: false })
+		s.fire(remember, "press", tap)
+		expect(styleOf(s.get(remember)).accessibilityState).toEqual({ checked: true })
+	})
+
+	it("CheckboxGroup: All shows mixed, ticks every choice, and max holds the rest", () => {
+		const s = Scene.start(Choices, {})
+		s.expect(role("group", { name: "Email me about" })).toExist()
+		const all = role("checkbox", { name: "Everything · 1 of 3" })
+		expect(styleOf(s.get(all)).accessibilityState).toEqual({ checked: "mixed" })
+		expect(styleOf(s.get(role("checkbox", { name: "Tips" }))).accessibilityHint).toBe("Once a week")
+		s.fire(role("checkbox", { name: "Tips" }), "press", tap)
+		s.expect(Locator.text("topics news,tips;")).toExist().expect(Locator.text("That's 2, the most you can choose.")).toExist()
+		expect(styleOf(s.get(role("checkbox", { name: "Sales" }))).accessibilityState).toEqual({ checked: false, disabled: true })
+		s.fire(role("checkbox", { name: "News" }), "press", tap)
+		s.fire(role("checkbox", { name: "Tips" }), "press", tap)
+		s.expect(Locator.text("topics ;")).toExist()
+
+		const shown = Scene.start(Choices, { showErrors: true })
+		shown.fire(role("checkbox", { name: "News" }), "press", tap)
+		shown.expect(Locator.text("Choose at least 1.")).toExist()
+	})
+
+	it("OneTimeCode: one input over the boxes keeps only digits, and a full code completes", () => {
+		const s = Scene.start(Choices, {})
+		const input = Locator.testId("code")
+		expect(styleOf(s.get(input)).accessibilityLabel).toBe("Verification code")
+		expect(styleOf(s.get(input)).accessibilityHint).toBe("We sent it to your phone")
+		s.fire(input, "input", { value: "12a" })
+		s.expect(Locator.text("code 12 open;")).toExist()
+		s.expect(Locator.text("2")).toExist()
+		s.fire(input, "input", { value: "123 4567" })
+		s.expect(Locator.text("code 123456 entered;")).toExist()
+	})
+
+	it("NumberInput: steps hold to the range, typing keeps its text until the field is left", () =>
+		Effect.gen(function* () {
+					const play = yield* Play.make(Choices, {})
+					yield* play.fire(role("button", { name: "Increase Seats" }), "press", tap)
+					expect(play.root.model()?.seats).toBe(3)
+					expect(play.root.model()?.saved).toBe(3)
+					// at the top of the range + can't be pressed
+					yield* play.expect(Locator.make("Increase Seats, disabled", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Increase Seats" && (n.props?.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true))).toExist()
+					// at the top of the range + can't be pressed
+					yield* play.expect(Locator.make("Increase Seats, disabled", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Increase Seats" && (n.props?.accessibilityState as { disabled?: boolean } | undefined)?.disabled === true))).toExist()
+					const field = Locator.testId("seats")
+					yield* play.fire(field, "input", { value: "1." })
+					expect(play.root.model()?.seats).toBe(1)
+					yield* play.expect(holding("seats", "value", "1.")).toExist()
+					yield* play.fire(field, "blur", {})
+					yield* play.expect(holding("seats", "value", "1")).toExist()
+					expect(play.root.model()?.saved).toBe(1)
+		}).pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise))
+
+	it("parses and steps numbers in a locale", () => {
+		expect(parsed("1.234,5", "de-DE")).toBe(1234.5)
+		expect(parsed("1,234.5", "en-US")).toBe(1234.5)
+		expect(parsed("−3", "en-US")).toBe(-3)
+		expect(parsed("15", "en-US", { style: "percent" })).toBe(0.15)
+		expect(parsed("", "en-US")).toBeNull()
+		expect(stepped(0.1, 0.2)).toBe(0.3)
+		expect(stepped(null, 1, 5)).toBe(5)
+		expect(stepped(9, 5, 0, 10)).toBe(10)
+	})
+})
+
+// ---- Sliders and tags ---------------------------------------------------------------------------
+
+const MoreMessage = UiSchema.TaggedEnum({
+	MovedVolume: { volume: Schema.Number },
+	SavedVolume: { volume: Schema.Number },
+	MovedPrice: { low: Schema.Number, high: Schema.Number },
+	ChangedLabels: { tags: Schema.Array(Schema.String) },
+})
+
+const More = Native.component({
+	name: "More",
+	model: Schema.Struct({ volume: Schema.Number, saved: Schema.NullOr(Schema.Number), price: Schema.Tuple([Schema.Number, Schema.Number]), labels: Schema.Array(Schema.String) }),
+	message: MoreMessage,
+	reads: { theme: themeSource },
+}).make({
+	init: () => ({ volume: 40, saved: null, price: [20, 60] as const, labels: ["design"] }),
+	update: {
+		MovedVolume: ($, { volume }) => $.evolve({ volume: () => volume }),
+		SavedVolume: ($, { volume }) => $.evolve({ saved: () => volume }),
+		MovedPrice: ($, { low, high }) => $.evolve({ price: () => [low, high] as const }),
+		ChangedLabels: ($, { tags }) => $.evolve({ labels: () => tags }),
+	},
+	view: (h, model) =>
+		h.view.children(
+			Slider(h, {
+				key: "volume",
+				label: "Volume",
+				value: model.volume,
+				step: 10,
+				format: (n) => `${n}%`,
+				testID: "volume",
+				onMove: (volume) => MoreMessage.MovedVolume({ volume }),
+				onCommit: (volume) => MoreMessage.SavedVolume({ volume }),
+			}),
+			Slider(h, {
+				key: "price",
+				label: "Price",
+				value: model.price,
+				minStepsBetween: 10,
+				marks: [{ value: 0, label: "$0" }, { value: 100, label: "$100" }],
+				onMove: ([low, high]) => MoreMessage.MovedPrice({ low, high }),
+			}),
+			TagInput(h, {
+				props: { label: "Labels", tags: model.labels, suggestions: ["design", "docs", "api"], max: 3 },
+				onEmit: { RequestedChange: ({ tags }) => MoreMessage.ChangedLabels({ tags }) },
+			}),
+		),
+})
+
+const runPlay = <A, E>(effect: Effect.Effect<A, E, Scope.Scope | TestHost.TestHost>) => effect.pipe(Effect.scoped, Effect.provide(TestHost.layer()), Effect.runPromise)
+const gesture = (dx: number) => ({ x0: 0, y0: 0, moveX: dx, moveY: 0, dx, dy: 0, vx: 0, vy: 0, numberActiveTouches: 1 })
+
+describe("native sliders and tags", () => {
+	it("Slider: a drag moves by steps across the track's width, and letting go commits", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(More, {})
+				const thumb = Locator.testId("volume-0")
+				yield* play.expect(role("slider", { name: "Volume" })).toExist()
+				yield* play.fire(Locator.testId("volume-track"), "layout", { layout: { x: 0, y: 0, width: 200, height: 44 } })
+				yield* play.fire(thumb, "panStart", gesture(0))
+				yield* play.fire(thumb, "pan", gesture(52))
+				expect(play.root.model()?.volume).toBe(70)
+				yield* play.fire(thumb, "panEnd", gesture(52))
+				expect(play.root.model()?.saved).toBe(70)
+				// a screen reader's swipe steps it
+				yield* play.fire(thumb, "accessibilityAction", { actionName: "decrement" })
+				expect(play.root.model()?.volume).toBe(60)
+			}),
+		))
+
+	it("Slider: a range names its thumbs and keeps them apart", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(More, {})
+				yield* play.expect(role("slider", { name: "Price, minimum" })).toExist()
+				yield* play.expect(Locator.text("$100")).toExist()
+				for (let i = 0; i < 40; i++) yield* play.fire(role("slider", { name: "Price, minimum" }), "accessibilityAction", { actionName: "increment" })
+				expect(play.root.model()?.price).toEqual([50, 60])
+			}),
+		))
+
+	it("TagInput: return and commas add, suggestions add on a press, chips remove, and the rules hold", () =>
+		runPlay(
+			Effect.gen(function* () {
+				const play = yield* Play.make(More, {})
+				const input = Locator.make("tag field", (root) => Locator.elements(root).filter((n) => n.props?.accessibilityLabel === "Add Labels"))
+				yield* play.expect(role("list", { name: "Labels" })).toExist()
+				yield* play.fire(input, "input", { value: "do" })
+				yield* play.fire(role("button", { name: "docs" }), "press", tap)
+				expect(play.root.model()?.labels).toEqual(["design", "docs"])
+				yield* play.fire(input, "input", { value: "design," })
+				yield* play.expect(Locator.text("“design” is already added.")).toExist()
+				yield* play.fire(input, "input", { value: "api, ux" })
+				expect(play.root.model()?.labels).toEqual(["design", "docs", "api"])
+				yield* play.fire(role("button", { name: "Remove docs" }), "press", tap)
+				expect(play.root.model()?.labels).toEqual(["design", "api"])
+				yield* play.fire(input, "submit", { value: "ux" })
+				expect(play.root.model()?.labels).toEqual(["design", "api", "ux"])
+			}),
+		))
+})
