@@ -167,3 +167,23 @@ export const Button = <M>(h: Html.H<M>, options: ButtonOptions = {}) =>
  */
 export const ButtonLink = <M>(h: Html.H<M>, href: string, options: Omit<ButtonOptions, "type"> = {}) =>
 	h.a.attrs({ href, ...sx(...buttonStyle(options)) })
+
+const labelStyles = stylex.create({
+	// both labels share one cell, so the button is as wide as the wider of the two
+	stack: { display: "inline-grid" },
+	label: { gridRow: "1", gridColumn: "1", textAlign: "center" },
+	hidden: { visibility: "hidden" },
+})
+
+/**
+ * A label that changes while the button works, such as Save and Saving…: the button keeps the width
+ * of the wider one, so it doesn't jump under the pointer and the buttons beside it stay put. The
+ * hidden label isn't read out; it is still in the button's text, so find the button by its role and name.
+ *
+ *   Button(h, { tone: "primary" }).disabled(saving).children(ButtonLabel(h, saving, "Save", "Saving…"))
+ */
+export const ButtonLabel = <M>(h: Pick<Html.H<M>, "span">, busy: boolean, label: string, busyLabel: string) =>
+	h.span.attrs(sx(labelStyles.stack)).children(
+		h.span.attrs({ "aria-hidden": busy ? "true" : undefined, ...sx(labelStyles.label, busy && labelStyles.hidden) }).children(label),
+		h.span.attrs({ "aria-hidden": busy ? undefined : "true", ...sx(labelStyles.label, !busy && labelStyles.hidden) }).children(busyLabel),
+	)
