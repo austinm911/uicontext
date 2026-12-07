@@ -139,6 +139,37 @@ describe("RunHistory", () => {
 			}),
 		))
 
+	it("colors a relabeled status with its statusTone, and keeps the status's own tone otherwise", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const degraded: RunSummary = { ...ok, id: "r4", statusLabel: "Degraded", statusTone: "warning" }
+				const waiting: RunSummary = { ...ok, id: "r5", status: "waiting" }
+				const { html } = yield* HtmlServer.renderToHtml(RunHistory, { ...history, runs: [ok, degraded, waiting] })
+				// the tone shows in the badge's dot, the span just before its label
+				const dot = (page: string, label: string) => page.match(new RegExp(`<span aria-hidden="true" class="([^"]+)"></span>${label}</span>`))?.[1]
+				expect(dot(html, "Degraded")).toBeDefined()
+				expect(dot(html, "Degraded")).toBe(dot(html, "Waiting for you"))
+				expect(dot(html, "Succeeded")).not.toBe(dot(html, "Degraded"))
+				const detail = yield* HtmlServer.renderToHtml(RunDetail, { run: degraded, steps: [], timeZone: "UTC" })
+				expect(dot(detail.html, "Degraded")).toBe(dot(html, "Waiting for you"))
+			}),
+		))
+
+	it("draws no actions column when no run has an action", () =>
+		Effect.runPromise(
+			Effect.gen(function* () {
+				const idle = history.runs.map((r): RunSummary => ({ ...r, can: [] }))
+				const none = yield* HtmlServer.renderToHtml(RunHistory, { ...history, selectable: false, runs: idle })
+				expect(none.html).not.toContain(">Actions</span></th>")
+				expect(none.html.match(/scope="col"/g)).toHaveLength(6)
+				expect(none.html.match(/scope="rowgroup" colspan="6"/g)).toHaveLength(2)
+				expect(none.html.match(/<td[\s>]/g)).toHaveLength(idle.length * 6)
+				const some = yield* HtmlServer.renderToHtml(RunHistory, { ...history, selectable: false, runs: [...idle.slice(1), failed] })
+				expect(some.html).toContain(">Actions</span></th>")
+				expect(some.html.match(/scope="col"/g)).toHaveLength(7)
+			}),
+		))
+
 	it("shows the loading and empty states", () =>
 		Effect.runPromise(
 			Effect.gen(function* () {

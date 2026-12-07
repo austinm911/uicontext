@@ -9,7 +9,7 @@ import { Menu } from "./Menu.ts"
 import { sx } from "./Sx.ts"
 import { touchArea } from "./touch.stylex.ts"
 import { color, corner, font, space, stroke, density } from "./tokens.stylex.ts"
-import type { Tone } from "./variants.ts"
+import { Tone } from "./variants.ts"
 import { LoadMore } from "./QueryView.ts"
 import { EmptyState } from "./States.ts"
 import { SkeletonList } from "./Skeleton.ts"
@@ -48,6 +48,8 @@ export const RunSummary = Schema.Struct({
 	status: RunStatus,
 	/** the product's word for the status: "Needs action", "Halted", "Errored" */
 	statusLabel: Schema.optional(Schema.String),
+	/** the badge's tone when the label overrides the status, such as a succeeded run shown as Degraded */
+	statusTone: Schema.optional(Tone),
 	/** why it failed, was skipped or stopped: "Rate limit exceeded", "Stopped by Ada" */
 	reason: Schema.optional(Schema.String),
 	/** what started it: "Schedule", "Webhook", "Mentioned in #support" */
@@ -610,7 +612,9 @@ export const RunHistory = Html.component({
 		const showTrigger = !hidden.includes("trigger")
 		const showDuration = !hidden.includes("duration")
 		const showCost = !hidden.includes("cost")
-		const columnCount = 4 + Number(selectable) + Number(showTrigger) + Number(showDuration) + Number(showCost)
+		// a history where no run can be acted on draws no actions column, not an empty pinned one
+		const showActions = p.runs.some((r) => r.can.length > 0)
+		const columnCount = 3 + Number(showActions) + Number(selectable) + Number(showTrigger) + Number(showDuration) + Number(showCost)
 		const allChecked = shown.length > 0 && shown.every((r) => model.checked.includes(r.id))
 		const confirming = model.confirming
 		const confirmRuns = confirming === null ? [] : p.runs.filter((r) => confirming.ids.includes(r.id))
@@ -636,7 +640,7 @@ export const RunHistory = Html.component({
 						.key("status")
 						.attrs(sx(styles.td, styles.cellPhone, styles.statusArea))
 						.children(
-							StatusBadge(h, { tone: statusTone[run.status], label: run.statusLabel ?? statusWords[run.status] }),
+							StatusBadge(h, { tone: run.statusTone ?? statusTone[run.status], label: run.statusLabel ?? statusWords[run.status] }),
 						),
 					h.td.key("run").attrs(sx(styles.td, styles.cellPhone, styles.runArea)).children(
 						h.div.attrs(sx(styles.titleCell)).children(
@@ -672,7 +676,7 @@ export const RunHistory = Html.component({
 							.key("cost")
 							.attrs(sx(styles.td, styles.num, styles.cellPhone, styles.costArea))
 							.children(run.cost === undefined ? "" : formatAmount(run.cost, p.locale)),
-					h.td.key("actions").attrs(sx(styles.td, styles.actionsCell, p.selected === run.id && styles.actionsSelected, styles.cellPhone, styles.actionsArea)).children(
+					showActions && h.td.key("actions").attrs(sx(styles.td, styles.actionsCell, p.selected === run.id && styles.actionsSelected, styles.cellPhone, styles.actionsArea)).children(
 						h.div.attrs(sx(styles.actions, styles.actionsStart)).children(
 							canStop(run) &&
 								Button(h, { size: "sm" })
@@ -762,7 +766,7 @@ export const RunHistory = Html.component({
 							showDuration &&
 								h.th.key("duration").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.wide) }).children(t(h, "runs.duration")),
 							showCost && h.th.key("cost").attrs({ scope: "col", ...sx(styles.th, styles.num, styles.headCell) }).children(t(h, "runs.cost")),
-							h.th.key("actions").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(VisuallyHidden(h, "Actions")),
+							showActions && h.th.key("actions").attrs({ scope: "col", ...sx(styles.th, styles.headCell) }).children(VisuallyHidden(h, "Actions")),
 						),
 					),
 					...groups.map((g, i) =>
@@ -1013,7 +1017,7 @@ export const RunDetail = Html.component({
 			h.header.attrs(sx(styles.head)).children(
 				h.h2.attrs(sx(styles.h)).children(run.title),
 				run.test && h.span.attrs(sx(styles.tag)).children(t(h, "runs.test")),
-				StatusBadge(h, { tone: statusTone[run.status], label: run.statusLabel ?? statusWords[run.status] }),
+				StatusBadge(h, { tone: run.statusTone ?? statusTone[run.status], label: run.statusLabel ?? statusWords[run.status] }),
 				canStop(run) && Button(h, { size: "sm" }).on("click", RunDetailMessage.ClickedStop()).children(t(h, "runs.stop")),
 				canReplay(run, "failed") &&
 					Button(h, { size: "sm" })
