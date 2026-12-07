@@ -79,6 +79,35 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 	meter: { title: "Meter", views: { native: ["src/native/Meter.ts"] } },
 	alert: { title: "Alert", views: { native: ["src/native/Callout.ts"] } },
 	"empty-state": { title: "Empty State", views: { native: ["src/native/EmptyState.ts"] } },
+	dialog: { title: "Dialog", views: { native: ["src/native/Dialog.ts"] } },
+	menu: {
+		title: "Menu",
+		core: "src/Menu.core.ts",
+		views: { native: ["src/native/Menu.ts"] },
+		props: "MenuProps",
+		skips: {
+			native: {
+				align: "the menu opens as a sheet from the bottom, not beside its button",
+				tabbable: "a phone has no Tab order",
+			},
+		},
+	},
+	"context-menu": { title: "Context Menu", views: { native: ["src/native/ContextMenu.ts"] } },
+	toast: { title: "Toast", views: { native: ["src/native/Toast.ts"] } },
+	popover: { title: "Popover", views: { native: ["src/native/Popover.ts"] } },
+	glyphs: { title: "Glyphs", views: { native: ["src/native/Glyph.ts"] } },
+	combobox: {
+		title: "Combobox",
+		core: "src/Picker.core.ts",
+		views: { native: ["src/native/Picker.ts"] },
+		props: "PickerProps",
+		skips: {
+			native: {
+				agentId: "agents reach the browser's picker; a phone has no agent transport yet",
+				agent: "agents reach the browser's picker; a phone has no agent transport yet",
+			},
+		},
+	},
 }
 
 /** Files native pieces draw with, installed with each that imports them: the theme, its generated values and the icons. */
@@ -97,6 +126,7 @@ export const webOnly: Readonly<Record<string, string>> = {
 	"shortcut-editor": "a phone has no hardware keyboard to map",
 	menubar: "a phone has no menu bar",
 	"hover-card": "a phone has no hover",
+	tooltip: "a phone has no hover; the hint belongs in the control's label",
 }
 
 /** Folders whose files load only on their host: the browser's "all" item leaves them out. */
