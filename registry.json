@@ -68790,11 +68790,13 @@
       "registryDependencies": [
         "checkfu/uicontext/agent-list",
         "checkfu/uicontext/agent-tools",
+        "checkfu/uicontext/alert",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/app-shell",
         "checkfu/uicontext/approval",
         "checkfu/uicontext/avatar",
+        "checkfu/uicontext/bar-list",
         "checkfu/uicontext/button",
         "checkfu/uicontext/checkbox",
         "checkfu/uicontext/composer",
@@ -68806,6 +68808,7 @@
         "checkfu/uicontext/dialog",
         "checkfu/uicontext/document-blocks",
         "checkfu/uicontext/empty-state",
+        "checkfu/uicontext/fact-grid",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/locale",
@@ -69162,6 +69165,16 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/pages/today/TodayPage.ts"
         },
         {
+          "path": "src/templates/bot-console/pages/usage/UsagePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/pages/usage/UsagePage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/GetUsage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/GetUsage.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/ListMemory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListMemory.ts"
@@ -69245,6 +69258,11 @@
           "path": "src/templates/bot-console/team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/team.ts"
+        },
+        {
+          "path": "src/templates/bot-console/usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/usage.ts"
         },
         {
           "path": "src/templates/bot-console/writes.ts",
@@ -78948,6 +78966,11 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
           "path": "src/direction/key.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/direction/key.ts"
@@ -79233,6 +79256,11 @@
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
+          "path": "src/native/BarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarList.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
@@ -79286,6 +79314,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/FactGrid.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/FactGrid.ts"
         },
         {
           "path": "src/native/Glyph.ts",
@@ -79503,6 +79536,16 @@
           "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Today.ts"
         },
         {
+          "path": "src/templates/bot-console/native/screens/Usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/native/screens/Usage.ts"
+        },
+        {
+          "path": "src/templates/bot-console/queries/GetUsage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/queries/GetUsage.ts"
+        },
+        {
           "path": "src/templates/bot-console/queries/ListMemory.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/queries/ListMemory.ts"
@@ -79586,6 +79629,11 @@
           "path": "src/templates/bot-console/team.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/bot-console/team.ts"
+        },
+        {
+          "path": "src/templates/bot-console/usage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/bot-console/usage.ts"
         },
         {
           "path": "src/templates/bot-console/writes.ts",
