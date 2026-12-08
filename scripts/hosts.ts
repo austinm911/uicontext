@@ -240,6 +240,12 @@ export const multiHost: Readonly<Record<string, MultiHostPiece>> = {
 		views: { native: ["src/native/RunPolicy.ts"] },
 		props: "RunPolicyProps",
 	},
+	"replay-input": {
+		title: "Replay Input",
+		core: "src/ReplayInput.core.ts",
+		views: { native: ["src/native/ReplayInput.ts"] },
+		props: "ReplayInputProps",
+	},
 	"trigger-address": {
 		title: "Trigger Address",
 		core: "src/TriggerAddress.core.ts",
