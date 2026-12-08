@@ -69321,6 +69321,7 @@
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/status-and-presence",
         "checkfu/uicontext/thread-pane",
+        "checkfu/uicontext/upload-queue",
         "checkfu/uicontext/workspace-rail"
       ],
       "files": [
