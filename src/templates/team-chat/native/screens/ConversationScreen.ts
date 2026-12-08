@@ -7,6 +7,8 @@ import { ChannelMessage, toggleReaction } from "../../../../Channel.core.ts"
 import { Actor } from "../../../../domain/Actor.ts"
 import { only } from "../../../../Emit.ts"
 import { localeSource } from "../../../../locale/key.ts"
+import { localeRead } from "../../../../locale/labels.ts"
+import { Avatar } from "../../../../native/Avatar.ts"
 import { Button } from "../../../../native/Button.ts"
 import { Icon } from "../../../../native/Icon.ts"
 import { Composer } from "../../../../native/Composer.ts"
@@ -17,7 +19,7 @@ import { TextField } from "../../../../native/TextField.ts"
 import { Channel } from "../../../../native/Channel.ts"
 import { ChatScreen, ConversationView } from "../../../../native/Conversation.ts"
 import { themed, themeOf, themeSource } from "../../../../native/Theme.ts"
-import { agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { typingIn, agentsIn, type Conversation, conversationLabel, forwardTargets, type ConversationDetail, MessagesTag, type Person, SavedTag, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
 import { GetConversation } from "../../queries/GetConversation.ts"
 import { GetMe } from "../../queries/GetMe.ts"
@@ -26,6 +28,7 @@ import { GetWorkspace } from "../../queries/GetWorkspace.ts"
 import { ReloadChat } from "../../queries/ReloadChat.ts"
 import { TeamChatRoute } from "../../routes.ts"
 import { sharedFiles } from "../../domain/Files.ts"
+import { presenceLine } from "../../domain/Presence.ts"
 import { Chat } from "../../services/Chat.ts"
 import { Loaded } from "../Loaded.ts"
 
@@ -308,8 +311,8 @@ export const ConversationScreen = Native.component({
 	// who's typing here, as others start and stop
 	subscriptions: ({ props }) => [
 		Subscription.make("team-chat-typing", props.id, () => chatEvents.pipe(
-			Stream.filter((event) => event._tag === "Typing" && event.conversation === props.id),
-			Stream.map((event) => ConversationScreenMessage.ChangedTyping({ actor: event.actor, on: event._tag === "Typing" && event.on })),
+			Stream.filter(typingIn(props.id)),
+			Stream.map((event) => ConversationScreenMessage.ChangedTyping({ actor: event.actor, on: event.on })),
 		)),
 	],
 	view: (h, model) => {
@@ -480,7 +483,17 @@ export const ConversationScreen = Native.component({
 						const body = readOnly
 							? timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers)
 							: ChatScreen(h, { thread: timeline(detail.conversation, detail.messages, detail.lastRead, detail.readers), composer: composer(field) })
-						return channelLike ? h.view.style(s.screen).children(detailsRow(), body, detailsSheet(detail.conversation, sharedFiles(detail.messages).length)) : body
+						if (channelLike) return h.view.style(s.screen).children(detailsRow(), body, detailsSheet(detail.conversation, sharedFiles(detail.messages).length))
+						const ws = AsyncResult.isSuccess(h.queries.workspace) ? h.queries.workspace.value : undefined
+						const other = detail.conversation.kind === "dm" ? ws?.people.find((p) => p.id !== me?.id && detail.conversation.members.includes(p.id)) : undefined
+						if (ws === undefined || other === undefined || other.kind !== "person") return body
+						return h.view.style(s.screen).children(
+							h.view.style(s.detailsRow).prop("testID", "dm-presence").children(
+								Avatar(h, { id: other.id, name: other.name, size: "xs", presence: other.presence, decorative: true }),
+								h.text.style(s.detailsTopic).prop("numberOfLines", 1).children(presenceLine(other, ws.call, ws.conversations, h.props.now, localeRead(h)?.locale)),
+							),
+							body,
+						)
 					}
 					return Loaded(h, h.queries.thread, {
 						label: "Loading replies",

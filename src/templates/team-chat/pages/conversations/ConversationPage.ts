@@ -27,7 +27,7 @@ import { ChannelList } from "../../components/ChannelList.ts"
 import { ChannelDetailsDialog } from "../../components/ChannelDetailsDialog.ts"
 import { ForwardDialog } from "../../components/ForwardDialog.ts"
 import { ScheduleDialog } from "../../components/ScheduleDialog.ts"
-import { agentsIn, Conversation, conversationLabel, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
+import { agentsIn, Conversation, conversationLabel, typingIn, workflows, type ConversationDetail, MessagesTag, MeTag, Person, SavedTag, ScheduledTag, type Tools, ToolsTag, WorkspaceTag } from "../../domain/Chat.ts"
 import { ListItem, ListStatus, ListView } from "../../domain/ChannelTools.ts"
 import { fromLocalInput, sendLaterChoices, timeProblem, toLocalInput, whenPhrase } from "../../domain/Schedule.ts"
 import { chatEvents } from "../../queries/ChatEvents.ts"
@@ -41,7 +41,7 @@ import { Chat, ChatLive } from "../../services/Chat.ts"
 import { safeArea } from "../../../../safeArea.stylex.ts"
 import { iconStroke } from "../../../../IconStroke.ts"
 import { only } from "../../../../Emit.ts"
-import { localeOf, localeSource } from "../../../../Locale.ts"
+import { given, localeOf, localeSource } from "../../../../Locale.ts"
 
 
 // `/c/:id` and `/c/:id/t/:thread`: one conversation. It opens at the "New" line when there's
@@ -403,6 +403,8 @@ const ConversationPageProps = Schema.Struct({
 	me: Schema.Struct({ id: Schema.String, name: Schema.String }),
 	people: Schema.Array(Person),
 	conversations: Schema.Array(Conversation),
+	/** a DM's other person: "Away · 4:12 PM their time", under their name */
+	presence: Schema.optional(Schema.String),
 	/** the conversation's huddle: who's in it and whether the reader is */
 	call: Schema.NullOr(Schema.Struct({ people: Schema.Number, joined: Schema.Boolean, names: Schema.Array(Schema.String) })),
 })
@@ -566,8 +568,8 @@ export const ConversationPageNoDeps = Html.component({
 			PageAgent($),
 			// who's typing here, as others start and stop
 			Subscription.make("team-chat-typing", $.props.id, () => chatEvents.pipe(
-				Stream.filter((event) => event._tag === "Typing" && event.conversation === $.props.id),
-				Stream.map((event) => (event._tag === "Typing" && event.on ? ConversationPageMessage.StartedTyping({ actor: event.actor }) : ConversationPageMessage.StoppedTyping({ actor: event.actor }))),
+				Stream.filter(typingIn($.props.id)),
+				Stream.map((event) => (event.on ? ConversationPageMessage.StartedTyping({ actor: event.actor }) : ConversationPageMessage.StoppedTyping({ actor: event.actor }))),
 			)),
 			// Escape marks the conversation read: the "New" line goes
 			$.props.thread === null && $.model.unreadFrom !== undefined && $.model.unreadFrom !== null &&
@@ -925,7 +927,7 @@ export const ConversationPageNoDeps = Html.component({
 					name: conversation?.name ?? props.id,
 					kind: conversation?.kind ?? "public",
 					id: dmWith?.id ?? props.id,
-					...(conversation?.topic === undefined ? {} : { topic: conversation.topic }),
+					...given("topic", conversation?.topic ?? props.presence),
 					...(dmWith === undefined ? {} : { presence: dmWith.presence, ...(dmWith.status === undefined ? {} : { status: dmWith.status.emoji }) }),
 					...(conversation === undefined ? {} : { members: { total: conversation.memberCount, faces: membersOf.slice(0, 3).map((p) => ({ id: p.id, name: p.name, kind: p.kind })) } }),
 					call: call === null ? null : { people: call.people, joined: call.joined },
