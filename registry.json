@@ -64371,6 +64371,7 @@
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/app-shell",
+        "checkfu/uicontext/approval",
         "checkfu/uicontext/bar-list",
         "checkfu/uicontext/button",
         "checkfu/uicontext/chip",
@@ -64412,6 +64413,11 @@
           "path": "LICENSE",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Approval.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Approval.core.ts"
         },
         {
           "path": "src/Conversation.core.ts",
@@ -64459,6 +64465,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -64492,6 +64503,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
           "path": "src/domain/Proposal.ts",
@@ -64529,6 +64545,11 @@
           "target": "~/src/ui/uicontext/components/templates/automation-builder/agent.ts"
         },
         {
+          "path": "src/templates/automation-builder/approvalCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/approvalCard.ts"
+        },
+        {
           "path": "src/templates/automation-builder/components/WorkflowHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/components/WorkflowHeader.ts"
@@ -64552,6 +64573,11 @@
           "path": "src/templates/automation-builder/pages/WorkflowsPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/WorkflowsPage.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/pages/approvals/ApprovalsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/pages/approvals/ApprovalsPage.ts"
         },
         {
           "path": "src/templates/automation-builder/pages/connections/ConnectionsPage.ts",
@@ -64602,6 +64628,11 @@
           "path": "src/templates/automation-builder/queries/GetWorkflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetWorkflow.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/ListApprovals.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListApprovals.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListConnections.ts",
@@ -71725,6 +71756,11 @@
           "target": "~/src/ui/uicontext/LICENSE"
         },
         {
+          "path": "src/Approval.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Approval.core.ts"
+        },
+        {
           "path": "src/Conversation.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/Conversation.core.ts"
@@ -71770,6 +71806,11 @@
           "target": "~/src/ui/uicontext/components/domain/Actor.ts"
         },
         {
+          "path": "src/domain/Approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Approval.ts"
+        },
+        {
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
@@ -71803,6 +71844,11 @@
           "path": "src/domain/Outcome.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Outcome.ts"
+        },
+        {
+          "path": "src/domain/Permission.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Permission.ts"
         },
         {
           "path": "src/domain/Proposal.ts",
@@ -71853,6 +71899,11 @@
           "path": "src/locale/en/appFrame.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
+        },
+        {
+          "path": "src/locale/en/approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/approval.ts"
         },
         {
           "path": "src/locale/en/callout.ts",
@@ -71943,6 +71994,16 @@
           "path": "src/native/AppShell.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/AppShell.ts"
+        },
+        {
+          "path": "src/native/Approval.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Approval.ts"
+        },
+        {
+          "path": "src/native/Avatar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
           "path": "src/native/Badge.ts",
@@ -72070,6 +72131,11 @@
           "target": "~/src/ui/uicontext/components/native/tokens.ts"
         },
         {
+          "path": "src/templates/automation-builder/approvalCard.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/approvalCard.ts"
+        },
+        {
           "path": "src/templates/automation-builder/domain/Apps.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/domain/Apps.ts"
@@ -72098,6 +72164,11 @@
           "path": "src/templates/automation-builder/native/parts.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/native/parts.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/native/screens/ApprovalList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/native/screens/ApprovalList.ts"
         },
         {
           "path": "src/templates/automation-builder/native/screens/RunList.ts",
@@ -72143,6 +72214,11 @@
           "path": "src/templates/automation-builder/queries/GetWorkflow.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/GetWorkflow.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/ListApprovals.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListApprovals.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListConnections.ts",
