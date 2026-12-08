@@ -23,12 +23,15 @@ export const AvatarPerson = /* @__PURE__ */ Schema.Struct({
 	image: Schema.optional(Schema.String),
 	/** Whether they're here: a dot on the avatar's corner, and a word in its name. */
 	presence: Schema.optional(AvatarPresence),
+	/** In a call: a headphones badge takes the presence dot's place, and "in a call" joins its name. */
+	inCall: Schema.optional(Schema.Boolean),
 	/** An agent: a rounded square with the agent mark. */
 	agent: Schema.optional(Schema.Boolean),
 })
 export type AvatarPerson = typeof AvatarPerson.Type
 
 export const presenceWords: Record<AvatarPresence, string> = { active: "online", away: "away", dnd: "do not disturb", offline: "offline" }
+export const inCallWords = "in a call"
 
 // the list stays light with a thousand members: the first ones, then a count of the rest
 export const LISTED = 50
