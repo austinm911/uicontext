@@ -34224,6 +34224,16 @@
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
+          "path": "src/canvas/TextBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextBar.ts"
+        },
+        {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -34564,6 +34574,11 @@
           "path": "src/canvas/Spacing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
         },
         {
           "path": "src/canvas/ToolPalette.ts",
@@ -40036,6 +40051,16 @@
           "path": "src/canvas/StylePanel.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/StylePanel.ts"
+        },
+        {
+          "path": "src/canvas/TextBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextBar.ts"
+        },
+        {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
         },
         {
           "path": "src/canvas/ToolPalette.ts",
@@ -54591,6 +54616,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -54678,6 +54708,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -54746,6 +54781,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/canvas/TextBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/TextBar.ts"
         },
         {
           "path": "src/native/canvas/Toolbar.ts",
@@ -67341,6 +67381,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -76692,6 +76737,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
         },
         {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
+        },
+        {
           "path": "src/canvas/Viewport.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Viewport.core.ts"
@@ -76982,6 +77032,11 @@
           "target": "~/src/ui/uicontext/components/native/canvas/Properties.ts"
         },
         {
+          "path": "src/native/canvas/TextBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/TextBar.ts"
+        },
+        {
           "path": "src/native/canvas/Toolbar.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/canvas/Toolbar.ts"
@@ -77167,6 +77222,11 @@
           "path": "src/canvas/Spacing.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Spacing.ts"
+        },
+        {
+          "path": "src/canvas/TextFormat.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/TextFormat.ts"
         },
         {
           "path": "src/canvas/Viewport.core.ts",
@@ -77422,6 +77482,11 @@
           "path": "src/native/Theme.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/canvas/TextBar.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/canvas/TextBar.ts"
         },
         {
           "path": "src/native/canvas/Toolbar.ts",
