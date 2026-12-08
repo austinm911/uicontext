@@ -200,7 +200,7 @@ describe("bots: sample service", () => {
 			const joined = yield* sol()
 			expect(joined.where).toEqual(["Direct messages", "#cafes", "#orders"])
 			expect(channelRowsOf(joined).filter((r) => r.joined).map((r) => `${r.name}:${r.answersAll}`)).toEqual(["orders:true", "cafes:false"])
-			expect(channelsSummary(joined)).toBe("In #orders and #cafes. Answers when mentioned, or every message where it's set to.")
+			expect(channelsSummary(joined)).toBe("In #orders and #cafes. Answers every message in #orders, and elsewhere when mentioned.")
 			yield* bots.changeChannels("sol", { _tag: "Disconnect" })
 			const out = yield* sol()
 			expect(out.where).toEqual(["Direct messages"])
@@ -232,6 +232,14 @@ describe("bots: sample service", () => {
 			const added = (yield* bots.memory("juno")).filter((e) => e.source?.label === "Imported from notes.md")
 			expect(added).toMatchObject([{ text: "Bea is vegetarian", state: "proposed", group: "Bea" }])
 			expect((yield* Effect.flip(bots.changeMemory("juno", { _tag: "Import", notes: [{ text: known }], from: "again.md" }))).reason).toBe("Nothing new in again.md: it's all remembered already.")
+		})))
+
+	it("refuses handing back a screen you don't have", () =>
+		run(Effect.gen(function* () {
+			const bots = yield* Bots
+			expect(yield* Effect.flip(bots.control("sol", "agent"))).toMatchObject({ reason: "You don't have Sol's screen." })
+			yield* bots.control("sol", "person")
+			yield* bots.control("sol", "agent")
 		})))
 
 	it("prints and reads the pages' addresses", () => {
