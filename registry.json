@@ -63760,6 +63760,7 @@
         "checkfu/uicontext/menu",
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/progress",
+        "checkfu/uicontext/pull-request",
         "checkfu/uicontext/query-view",
         "checkfu/uicontext/record-detail",
         "checkfu/uicontext/record-links",
@@ -63870,6 +63871,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
         },
         {
           "path": "src/domain/Comment.ts",
@@ -70922,6 +70928,11 @@
           "path": "src/domain/Chat.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/domain/Chat.ts"
+        },
+        {
+          "path": "src/domain/Checks.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Checks.ts"
         },
         {
           "path": "src/domain/Comment.ts",
