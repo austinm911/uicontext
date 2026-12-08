@@ -75862,6 +75862,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
         },
         {
+          "path": "src/locale/en/reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/reactions.ts"
+        },
+        {
           "path": "src/locale/en/sheet.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/sheet.ts"
@@ -75955,6 +75960,11 @@
           "path": "src/native/Prose.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Prose.ts"
+        },
+        {
+          "path": "src/native/Reactions.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Reactions.ts"
         },
         {
           "path": "src/native/Sheet.ts",
