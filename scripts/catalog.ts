@@ -397,6 +397,7 @@ export const catalog: Readonly<Record<string, Readonly<Record<string, CatalogEnt
 		"step-panel": ["Step Panel", "Set up one workflow step in three stages: Setup, Configure and Test. Later steps map fields from its test output.", "src/StepPanel.ts"],
 		"step-picker": ["Step Picker", "Choose what a workflow step does from a searchable catalog of apps and events.", "src/StepPicker.ts"],
 		"run-history": ["Run History", "Every run of an automation, its status, and each step's result.", "src/Runs.ts"],
+		"trigger-address": ["Trigger Address", "Where an automation listens: a webhook URL or email address to copy, and whether anything has arrived.", "src/TriggerAddress.ts"],
 		"run-policy": ["Run Policy", "What an automation does on its own when runs fail: retry, turn itself off, stop over a budget.", "src/RunPolicy.ts"],
 		routines: [
 			"Routines",
@@ -554,6 +555,7 @@ export const whenInstead: Readonly<Record<string, readonly [instead: string, whe
 	"image-compare": ["lightbox", "the pictures aren't two takes of the same thing"],
 	lightbox: ["gallery", "the pictures stand for records to open, not photos to look at"],
 	gallery: ["masonry", "the cards are pictures with no fields"],
+	"trigger-address": ["copy-button", "you only need one value copied, with nothing to wait for and no new address"],
 	"record-chart": ["bar-chart", "the numbers don't come from records the person filters"],
 	timeline: ["calendar", "records happen on a day, not over a span"],
 	"record-detail": ["description-list", "the facts are read-only"],
