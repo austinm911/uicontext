@@ -885,6 +885,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/heatmap.ts"
         },
         {
+          "path": "src/locale/en/heldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
+        },
+        {
           "path": "src/locale/en/histogram.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/histogram.ts"
@@ -2168,6 +2173,11 @@
           "path": "src/locale/en/heatmap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/heatmap.ts"
+        },
+        {
+          "path": "src/locale/en/heldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
         },
         {
           "path": "src/locale/en/histogram.ts",
@@ -3460,6 +3470,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/heatmap.ts"
         },
         {
+          "path": "src/locale/en/heldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
+        },
+        {
           "path": "src/locale/en/histogram.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/histogram.ts"
@@ -4748,6 +4763,11 @@
           "path": "src/locale/en/heatmap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/heatmap.ts"
+        },
+        {
+          "path": "src/locale/en/heldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
         },
         {
           "path": "src/locale/en/histogram.ts",
@@ -6043,6 +6063,11 @@
           "path": "src/locale/en/heatmap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/heatmap.ts"
+        },
+        {
+          "path": "src/locale/en/heldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
         },
         {
           "path": "src/locale/en/histogram.ts",
@@ -34292,6 +34317,101 @@
       ]
     },
     {
+      "name": "held-runs",
+      "type": "registry:item",
+      "title": "Held Runs",
+      "description": "Events an automation kept while it was off: run them all, or discard them after a confirmation.",
+      "dependencies": [
+        "@stylexjs/stylex@0.19.2",
+        "effect@4.2.0"
+      ],
+      "registryDependencies": [
+        "checkfu/uicontext/button"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/Direction.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Direction.ts"
+        },
+        {
+          "path": "src/Emit.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Emit.ts"
+        },
+        {
+          "path": "src/HeldRuns.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/HeldRuns.core.ts"
+        },
+        {
+          "path": "src/HeldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/HeldRuns.ts"
+        },
+        {
+          "path": "src/Locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Locale.ts"
+        },
+        {
+          "path": "src/Sx.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Sx.ts"
+        },
+        {
+          "path": "src/direction/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/direction/key.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/heldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
+        },
+        {
+          "path": "src/locale/en/locale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/locale.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/tokens.stylex.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/tokens.stylex.ts"
+        }
+      ]
+    },
+    {
       "name": "trigger-address",
       "type": "registry:item",
       "title": "Trigger Address",
@@ -39433,6 +39553,16 @@
           "target": "~/src/ui/uicontext/components/GroupHeader.ts"
         },
         {
+          "path": "src/HeldRuns.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/HeldRuns.core.ts"
+        },
+        {
+          "path": "src/HeldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/HeldRuns.ts"
+        },
+        {
           "path": "src/HoverCard.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/HoverCard.ts"
@@ -41661,6 +41791,11 @@
           "path": "src/locale/en/heatmap.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/heatmap.ts"
+        },
+        {
+          "path": "src/locale/en/heldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
         },
         {
           "path": "src/locale/en/histogram.ts",
@@ -49302,6 +49437,119 @@
           "path": "src/native/TextField.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/TextField.ts"
+        },
+        {
+          "path": "src/native/Theme.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Theme.ts"
+        },
+        {
+          "path": "src/native/tokens.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/tokens.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        },
+        {
+          "path": "src/variants.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/variants.ts"
+        }
+      ]
+    },
+    {
+      "name": "held-runs-core",
+      "type": "registry:item",
+      "title": "Held Runs core",
+      "description": "The held runs's Model, messages and update, with no host: write a view for any host.",
+      "dependencies": [
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/HeldRuns.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/HeldRuns.core.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/theme/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/theme/key.ts"
+        }
+      ]
+    },
+    {
+      "name": "held-runs-native",
+      "type": "registry:item",
+      "title": "Held Runs for Effect UI Native",
+      "description": "The held runs for Effect UI Native: its core and a native view.",
+      "dependencies": [
+        "@effect/ui-native@4.2.0",
+        "effect@4.2.0"
+      ],
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/LICENSE"
+        },
+        {
+          "path": "src/HeldRuns.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/HeldRuns.core.ts"
+        },
+        {
+          "path": "src/domain/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/domain/Format.ts"
+        },
+        {
+          "path": "src/locale/en/count.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/count.ts"
+        },
+        {
+          "path": "src/locale/en/heldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
+        },
+        {
+          "path": "src/locale/key.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/key.ts"
+        },
+        {
+          "path": "src/locale/labels.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/labels.ts"
+        },
+        {
+          "path": "src/native/AccessibilityState.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/AccessibilityState.ts"
+        },
+        {
+          "path": "src/native/Button.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/HeldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/HeldRuns.ts"
         },
         {
           "path": "src/native/Theme.ts",
@@ -64135,6 +64383,7 @@
         "checkfu/uicontext/empty-state",
         "checkfu/uicontext/flow-diagram",
         "checkfu/uicontext/glyphs",
+        "checkfu/uicontext/held-runs",
         "checkfu/uicontext/inline-notice",
         "checkfu/uicontext/input",
         "checkfu/uicontext/locale",
@@ -64363,6 +64612,11 @@
           "path": "src/templates/automation-builder/queries/ListFolders.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListFolders.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/ListHeld.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListHeld.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListHistory.ts",
@@ -71481,6 +71735,11 @@
           "target": "~/src/ui/uicontext/components/CopyButton.core.ts"
         },
         {
+          "path": "src/HeldRuns.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/HeldRuns.core.ts"
+        },
+        {
           "path": "src/ReplayInput.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/ReplayInput.core.ts"
@@ -71621,6 +71880,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
         },
         {
+          "path": "src/locale/en/heldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/heldRuns.ts"
+        },
+        {
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
@@ -71719,6 +71983,11 @@
           "path": "src/native/EmptyState.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/EmptyState.ts"
+        },
+        {
+          "path": "src/native/HeldRuns.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/HeldRuns.ts"
         },
         {
           "path": "src/native/Icon.ts",
@@ -71884,6 +72153,11 @@
           "path": "src/templates/automation-builder/queries/ListFolders.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListFolders.ts"
+        },
+        {
+          "path": "src/templates/automation-builder/queries/ListHeld.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/automation-builder/queries/ListHeld.ts"
         },
         {
           "path": "src/templates/automation-builder/queries/ListHistory.ts",
