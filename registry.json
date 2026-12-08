@@ -64221,6 +64221,7 @@
         "checkfu/uicontext/board",
         "checkfu/uicontext/burn-chart",
         "checkfu/uicontext/button",
+        "checkfu/uicontext/checkbox",
         "checkfu/uicontext/color-dot",
         "checkfu/uicontext/command-menu",
         "checkfu/uicontext/comments",
@@ -64506,6 +64507,11 @@
           "path": "src/templates/issue-tracker/components/Notifications.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/Notifications.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/components/ProjectEditor.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ProjectEditor.ts"
         },
         {
           "path": "src/templates/issue-tracker/components/ProjectParts.ts",
@@ -71619,6 +71625,11 @@
           "target": "~/src/ui/uicontext/components/Mention.ts"
         },
         {
+          "path": "src/Picker.core.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/Picker.core.ts"
+        },
+        {
           "path": "src/RecordLinks.core.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/RecordLinks.core.ts"
@@ -71784,6 +71795,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/checkboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -71842,6 +71858,11 @@
           "path": "src/locale/en/pageHeader.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/pageHeader.ts"
+        },
+        {
+          "path": "src/locale/en/picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/picker.ts"
         },
         {
           "path": "src/locale/en/property.ts",
@@ -71929,6 +71950,16 @@
           "target": "~/src/ui/uicontext/components/native/Button.ts"
         },
         {
+          "path": "src/native/Checkbox.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CheckboxGroup.ts"
+        },
+        {
           "path": "src/native/Chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Chip.ts"
@@ -72002,6 +72033,11 @@
           "path": "src/native/NumberInput.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/NumberInput.ts"
+        },
+        {
+          "path": "src/native/Picker.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Picker.ts"
         },
         {
           "path": "src/native/Progress.ts",
@@ -72172,6 +72208,11 @@
           "path": "src/templates/issue-tracker/native/screens/Plans.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Plans.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/ProjectSheet.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/ProjectSheet.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Search.ts",
