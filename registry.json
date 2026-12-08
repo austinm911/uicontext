@@ -68089,6 +68089,7 @@
         "checkfu/uicontext/agent-tools",
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-shell",
+        "checkfu/uicontext/avatar",
         "checkfu/uicontext/button",
         "checkfu/uicontext/call",
         "checkfu/uicontext/channel",
@@ -68111,6 +68112,7 @@
         "checkfu/uicontext/locale",
         "checkfu/uicontext/markdown",
         "checkfu/uicontext/menu",
+        "checkfu/uicontext/multi-select",
         "checkfu/uicontext/page-keys",
         "checkfu/uicontext/popover",
         "checkfu/uicontext/query-view",
@@ -68294,6 +68296,11 @@
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelCanvas.ts"
         },
         {
+          "path": "src/templates/team-chat/components/ChannelDetailsDialog.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelDetailsDialog.ts"
+        },
+        {
           "path": "src/templates/team-chat/components/ChannelList.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/components/ChannelList.ts"
@@ -68357,6 +68364,11 @@
           "path": "src/templates/team-chat/pages/conversations/ConversationPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/pages/conversations/ConversationPage.ts"
+        },
+        {
+          "path": "src/templates/team-chat/pages/new-message/NewMessagePage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/pages/new-message/NewMessagePage.ts"
         },
         {
           "path": "src/templates/team-chat/pages/saved/SavedPage.ts",
@@ -77898,6 +77910,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/channelBrowser.ts"
         },
         {
+          "path": "src/locale/en/checkboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
+        },
+        {
           "path": "src/locale/en/chip.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/chip.ts"
@@ -78011,6 +78028,11 @@
           "path": "src/native/Checkbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Checkbox.ts"
+        },
+        {
+          "path": "src/native/CheckboxGroup.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/CheckboxGroup.ts"
         },
         {
           "path": "src/native/Chip.ts",
@@ -78201,6 +78223,11 @@
           "path": "src/templates/team-chat/native/screens/ConversationsScreen.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/ConversationsScreen.ts"
+        },
+        {
+          "path": "src/templates/team-chat/native/screens/NewMessageScreen.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/team-chat/native/screens/NewMessageScreen.ts"
         },
         {
           "path": "src/templates/team-chat/native/screens/SavedScreen.ts",

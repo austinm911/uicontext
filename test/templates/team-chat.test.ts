@@ -119,6 +119,21 @@ describe("team chat: the sample workspace", () => {
 			expect(yield* inSidebar(id)).toBe(true)
 			expect(yield* Effect.flip(chat.createChannel({ name: "#launch-q4", private: false, topic: "" }))).toMatchObject({ reason: "#launch-q4 already exists." })
 			expect(channelNameOf("  #Big News_2027!! ")).toBe("big-news-2027")
+			yield* chat.addMembers("eng-platform", ["rosa", "ben", "nobody"])
+			expect((yield* chat.workspace).conversations.find((c) => c.id === "eng-platform")).toMatchObject({ memberCount: 24 })
+			expect(yield* Effect.flip(chat.addMembers("general", ["rosa"]))).toMatchObject({ reason: "Everyone is in #general." })
+			expect(yield* Effect.flip(chat.addMembers("book-club", ["rosa"]))).toMatchObject({ reason: "Join #book-club to add people." })
+		})))
+
+	it("opens the DM or group that exists, or starts one", () =>
+		run(Effect.gen(function* () {
+			const chat = yield* Chat
+			expect(yield* chat.openDm(["ben"])).toBe("dm-ben")
+			expect(yield* chat.openDm(["dana", "mira"])).toBe("group-review")
+			const id = yield* chat.openDm(["rosa", "sam", "rosa"])
+			expect((yield* chat.workspace).conversations.find((c) => c.id === id)).toMatchObject({ kind: "group", name: "Rosa Alvarez, Sam Lee", memberCount: 3 })
+			expect(yield* chat.openDm(["sam", "rosa"])).toBe(id)
+			expect(yield* Effect.flip(chat.openDm([]))).toMatchObject({ reason: "Pick at least one person." })
 		})))
 
 	it("refuses a post where only admins write", () =>
