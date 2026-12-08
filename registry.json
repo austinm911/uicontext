@@ -34885,6 +34885,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
           "path": "src/canvas/Sketch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
@@ -35114,6 +35119,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Hit.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
           "path": "src/canvas/Properties.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Properties.ts"
@@ -35220,6 +35230,11 @@
           "path": "src/canvas/Geometry.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Sketch.ts",
@@ -40752,6 +40767,11 @@
           "path": "src/canvas/Paint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Properties.ts",
@@ -56504,6 +56524,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Geometry.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
           "path": "src/canvas/Sketch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
@@ -56584,6 +56609,11 @@
           "path": "src/canvas/Paint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Rulers.ts",
@@ -69407,6 +69437,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
           "path": "src/canvas/Sketch.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Sketch.ts"
@@ -69635,6 +69670,11 @@
           "path": "src/canvas/Paint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Sketch.ts",
@@ -79763,6 +79803,11 @@
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
         },
         {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
+        },
+        {
           "path": "src/canvas/Properties.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Properties.ts"
@@ -80263,6 +80308,11 @@
           "path": "src/canvas/Paint.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/canvas/Paint.ts"
+        },
+        {
+          "path": "src/canvas/Path.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/canvas/Path.ts"
         },
         {
           "path": "src/canvas/Rulers.ts",
