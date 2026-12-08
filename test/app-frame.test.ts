@@ -6,13 +6,13 @@ import { AppFrame } from "../src/AppFrame.ts"
 import { run, ssr, withAgent } from "./kit-harness.ts"
 
 // AppFrame's sidebar options: a frame without a sidebar, for a page that draws its own navigation,
-// and a link group pinned to the sidebar's foot.
+// a link group pinned to the sidebar's foot, and a page that runs edge to edge.
 
 const Message = UiSchema.TaggedEnum({ Heard: { event: Schema.String } })
 
 const Frame = Html.component({
 	name: "Frame",
-	props: Schema.Struct({ bare: Schema.Boolean, pinned: Schema.Boolean }),
+	props: Schema.Struct({ bare: Schema.Boolean, pinned: Schema.Boolean, flush: Schema.optional(Schema.Boolean) }),
 	model: Schema.Struct({}),
 	message: Message,
 }).make({
@@ -29,6 +29,7 @@ const Frame = Html.component({
 			current: "inbox",
 			account: { name: "Ada Park", meta: "Owner" },
 			...(h.props.bare ? { sidebar: false as const } : {}),
+			...(h.props.flush === true ? { page: "flush" as const } : {}),
 			rail: h.nav.attrs({ "aria-label": "Places" }).children(h.a.attrs({ href: "#home" }).children("Home")),
 			main: h.p.children("the page"),
 		}),
@@ -92,5 +93,19 @@ describe("AppFrame's pinned link group", () => {
 		expect(navClass(pinned)).not.toBe(navClass(plain))
 		const help = /<div[^>]*class="([^"]*)"[^>]*><span[^>]*>Help<\/span>/u
 		expect(classOf(pinned, help)).not.toBe(classOf(plain, help))
+	})
+})
+
+describe("AppFrame with page: flush", () => {
+	it("keeps the sidebar and the page, and draws the page's area without the inset card", async () => {
+		const inset = await ssr(Frame, { bare: false, pinned: false })
+		const flush = await ssr(Frame, { bare: false, pinned: false, flush: true })
+		expect(flush).toContain('data-shell-region="sidebar"')
+		expect(flush).toContain("the page")
+		// the element that holds the page: the shell's card, or none
+		const area = (html: string) => /<div class="([^"]*)"><main/u.exec(html)?.[1]
+		expect(area(inset)).toBeDefined()
+		expect(area(flush)).toBeDefined()
+		expect(area(flush)).not.toBe(area(inset))
 	})
 })

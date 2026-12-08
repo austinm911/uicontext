@@ -184,6 +184,8 @@ export interface AppFrameOptions<M, Main, Panel, Top, Rail = never, Tabs = never
 	 * phone then gets no row of its own for the button
 	 */
 	readonly sidebarId?: string | undefined
+	/** "flush" runs the page edge to edge instead of in an inset card, e.g. for maps and canvases */
+	readonly page?: "inset" | "flush" | undefined
 }
 
 const initials = (name: string) => name.split(/\s+/u).map((part) => part[0] ?? "").join("").slice(0, 2).toUpperCase()
@@ -210,6 +212,7 @@ export const AppFrame = <
 			...(options.shortcuts === undefined ? {} : { shortcuts: options.shortcuts }),
 			...(panel?.header === false ? { panelHeader: false } : {}),
 			...(options.sidebarId === undefined ? {} : { sidebarId: options.sidebarId, headerToggle: true }),
+			...(options.page === undefined ? {} : { page: options.page }),
 		},
 		onEmit: (event) => (event._tag === "RequestedClosePanel" ? panel?.closed : event._tag === "RequestedTogglePanel" ? panel?.toggled : undefined),
 		slots: {

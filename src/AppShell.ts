@@ -109,6 +109,11 @@ export const AppShellProps = /* @__PURE__ */ Schema.Struct({
 	 * a phone gets one header row instead of the shell's bar above the page's. Give `sidebarId` too.
 	 */
 	headerToggle: Schema.optional(Schema.Boolean),
+	/**
+	 * How the page sits in the frame: "inset" (default) sets it in from the edges as a bordered, rounded
+	 * card; "flush" runs it edge to edge against the rail and the window, e.g. for maps and canvases
+	 */
+	page: Schema.optional(Schema.Literals(["inset", "flush"])),
 	/** the sidebar's element id, for a `SidebarButton` the page draws; generated when left out */
 	sidebarId: Schema.optional(Schema.String),
 	/**
@@ -691,7 +696,7 @@ const styles = stylex.create({
 	},
 	// the status bar sits right under the card
 	centerAboveStatus: { marginBlockEnd: { default: space.sm, [narrowQuery]: 0 } },
-	// no sidebar: the page draws its own navigation and its own card, so the shell draws none around it
+	// no sidebar (the page draws its own navigation and its own card) or a flush page: the shell draws no card around it
 	centerBare: { marginBlock: 0, marginInlineEnd: 0, borderRadius: 0, borderWidth: 0, backgroundColor: "transparent", boxShadow: "none" },
 	tabs: {
 		display: "flex",
@@ -1115,7 +1120,7 @@ const AppShellNoDeps = /* @__PURE__ */ Html.component({
 							h.div.attrs(sx(styles.sidebarBody)).children(h.slots.sidebar),
 							!model.collapsed && resizer("sidebar", model.sidebar, label.toLowerCase(), sidebarId),
 						),
-					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus, !hasSidebar && styles.centerBare)).children(
+					h.div.attrs(sx(styles.center, filled.status && styles.centerAboveStatus, (!hasSidebar || props.page === "flush") && styles.centerBare)).children(
 						filled.tabs &&
 							h.section
 								.attrs({ "aria-label": props.tabsLabel ?? t(h, "appShell.tabs"), "data-shell-region": "tabs", ...sx(styles.tabs) })

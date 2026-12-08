@@ -34,9 +34,10 @@ parity<Accepts<ScrollAreaOptions<never>, Omit<WebScrollAreaOptions<never, never>
 
 // left out: the rail, the brand slot, stored widths, keyboard shortcuts, the agent and document tabs
 // are a desktop's; `sidebarId` places the browser's drawer button, which the phone's bar always has;
-// the panel opens as a sheet, so it has no ⌘. toggle and always its own header
+// the panel opens as a sheet, so it has no ⌘. toggle and always its own header; a phone's page already
+// runs edge to edge, so it has no `page` to choose
 parity<Accepts<AppFrameOptions<never>, Omit<WebAppFrameOptions<never, never, never, never, never, never, never, never, never>,
-	"agentId" | "rail" | "sidebarHeader" | "storageKey" | "shortcuts" | "sidebarId" | "panel" | "tabs">>>(true)
+	"agentId" | "rail" | "sidebarHeader" | "storageKey" | "shortcuts" | "sidebarId" | "panel" | "tabs" | "page">>>(true)
 
 const Message = UiSchema.TaggedEnum({
 	ChangedTab: { tab: Schema.String },
