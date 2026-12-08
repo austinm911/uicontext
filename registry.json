@@ -64813,6 +64813,7 @@
         "checkfu/uicontext/app-bootstrap",
         "checkfu/uicontext/app-frame",
         "checkfu/uicontext/avatar",
+        "checkfu/uicontext/bar-list",
         "checkfu/uicontext/board",
         "checkfu/uicontext/burn-chart",
         "checkfu/uicontext/button",
@@ -64846,6 +64847,7 @@
         "checkfu/uicontext/segmented-control",
         "checkfu/uicontext/skeleton",
         "checkfu/uicontext/sla-badge",
+        "checkfu/uicontext/stat",
         "checkfu/uicontext/suggestions",
         "checkfu/uicontext/switch",
         "checkfu/uicontext/timeline",
@@ -65119,6 +65121,11 @@
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/ProjectParts.ts"
         },
         {
+          "path": "src/templates/issue-tracker/components/TeamTabs.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TeamTabs.ts"
+        },
+        {
           "path": "src/templates/issue-tracker/components/TrackerCommands.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/components/TrackerCommands.ts"
@@ -65152,6 +65159,11 @@
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Insights.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Insights.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Issue.ts",
@@ -65232,6 +65244,11 @@
           "path": "src/templates/issue-tracker/pages/initiatives/InitiativesPage.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/initiatives/InitiativesPage.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/pages/insights/InsightsPage.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/pages/insights/InsightsPage.ts"
         },
         {
           "path": "src/templates/issue-tracker/pages/issues/IssuePage.ts",
@@ -72319,6 +72336,31 @@
           "target": "~/src/ui/uicontext/components/Toast.core.ts"
         },
         {
+          "path": "src/charts/ChartLayout.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/ChartLayout.ts"
+        },
+        {
+          "path": "src/charts/Data.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Data.ts"
+        },
+        {
+          "path": "src/charts/Format.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Format.ts"
+        },
+        {
+          "path": "src/charts/Scale.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Scale.ts"
+        },
+        {
+          "path": "src/charts/Shapes.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/charts/Shapes.ts"
+        },
+        {
           "path": "src/dates/DateMath.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/dates/DateMath.ts"
@@ -72459,6 +72501,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/appFrame.ts"
         },
         {
+          "path": "src/locale/en/chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/chart.ts"
+        },
+        {
           "path": "src/locale/en/checkboxGroup.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/checkboxGroup.ts"
@@ -72507,6 +72554,11 @@
           "path": "src/locale/en/formControls.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/formControls.ts"
+        },
+        {
+          "path": "src/locale/en/frame.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/frame.ts"
         },
         {
           "path": "src/locale/en/inbox.ts",
@@ -72574,6 +72626,11 @@
           "target": "~/src/ui/uicontext/components/locale/en/sla.ts"
         },
         {
+          "path": "src/locale/en/sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/locale/en/sparkline.ts"
+        },
+        {
           "path": "src/locale/en/suggest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/locale/en/suggest.ts"
@@ -72614,9 +72671,19 @@
           "target": "~/src/ui/uicontext/components/native/Avatar.ts"
         },
         {
+          "path": "src/native/BarList.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/BarList.ts"
+        },
+        {
           "path": "src/native/Button.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Button.ts"
+        },
+        {
+          "path": "src/native/Chart.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Chart.ts"
         },
         {
           "path": "src/native/Checkbox.ts",
@@ -72764,6 +72831,16 @@
           "target": "~/src/ui/uicontext/components/native/SlaBadge.ts"
         },
         {
+          "path": "src/native/Sparkline.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/Sparkline.ts"
+        },
+        {
+          "path": "src/native/StatTile.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/StatTile.ts"
+        },
+        {
           "path": "src/native/Suggest.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Suggest.ts"
@@ -72794,6 +72871,11 @@
           "target": "~/src/ui/uicontext/components/native/Theme.ts"
         },
         {
+          "path": "src/native/TileRow.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/native/TileRow.ts"
+        },
+        {
           "path": "src/native/Toast.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/native/Toast.ts"
@@ -72822,6 +72904,11 @@
           "path": "src/templates/issue-tracker/domain/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Inbox.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/domain/Insights.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/domain/Insights.ts"
         },
         {
           "path": "src/templates/issue-tracker/domain/Issue.ts",
@@ -72872,6 +72959,11 @@
           "path": "src/templates/issue-tracker/native/screens/Inbox.ts",
           "type": "registry:file",
           "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Inbox.ts"
+        },
+        {
+          "path": "src/templates/issue-tracker/native/screens/Insights.ts",
+          "type": "registry:file",
+          "target": "~/src/ui/uicontext/components/templates/issue-tracker/native/screens/Insights.ts"
         },
         {
           "path": "src/templates/issue-tracker/native/screens/Issue.ts",
