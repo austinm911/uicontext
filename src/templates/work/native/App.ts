@@ -19,14 +19,15 @@ import { WorkLive } from "../services/Work.ts"
 import { HomeScreen } from "./screens/Home.ts"
 import { ScheduledScreen } from "./screens/Scheduled.ts"
 import { TaskScreen } from "./screens/Task.ts"
-import { AnswerAsk, DeleteSchedule, GrantApps, MarkTaskRead, PauseSchedule, RunSchedule, SendFollowUp, StartTask, StopTask } from "../writes.ts"
+import { AnswerAsk, CreateSchedule, DeleteSchedule, GrantApps, MarkTaskRead, PauseSchedule, RunSchedule, SendFollowUp, StartTask, StopTask } from "../writes.ts"
 
 // Work on a phone: a stack of screens over the same routes, queries and service as the browser's.
 // Tasks is the bottom screen, with the composer that starts one; a task pushes over it. The tab bar
 // holds Tasks and Scheduled, and the drawer your tasks by what they need from you.
 
 /** what the screens need, together */
-type Screens = WatchOverview | WatchTask | StartTask | SendFollowUp | AnswerAsk | GrantApps | StopTask | MarkTaskRead | PauseSchedule | DeleteSchedule | RunSchedule | Router.Services
+// the screens toast from inside the Toaster this app draws around them
+type Screens = WatchOverview | WatchTask | StartTask | SendFollowUp | AnswerAsk | GrantApps | StopTask | MarkTaskRead | PauseSchedule | DeleteSchedule | RunSchedule | CreateSchedule | Router.Services | Component.Shared<"ToastProvider">
 
 const WorkMessage = UiSchema.TaggedEnum({
 	Navigated: { navigation: RouterStack.Navigation(WorkRoute) },
@@ -133,7 +134,7 @@ const WorkNoDeps = Native.component({
 
 const services = Layer.mergeAll(
 	WatchOverview.layer, WatchTask.layer, StartTask.layer, SendFollowUp.layer, AnswerAsk.layer, GrantApps.layer,
-	StopTask.layer, MarkTaskRead.layer, PauseSchedule.layer, DeleteSchedule.layer, RunSchedule.layer,
+	StopTask.layer, MarkTaskRead.layer, PauseSchedule.layer, DeleteSchedule.layer, RunSchedule.layer, CreateSchedule.layer,
 )
 
 /** The root for a native entry: the stack comes from the Router the entry provides. */
